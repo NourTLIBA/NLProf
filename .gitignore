@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.ipynb_checkpoints/
+data/raw/
+data/corpus/*.jsonl
+*.safetensors
+*.bin
+*.pt
+faiss_index/

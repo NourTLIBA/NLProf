@@ -1,0 +1,2263 @@
+{
+ "meta": {
+  "drive_root": "https://drive.google.com/drive/folders/1q2rIwdL0wHrRGLMCzxO_wrvy-XjgxgLG",
+  "generated": "2026-11-29",
+  "how_to_query": "find topic id -> follow 'covers' edges backwards to resources"
+ },
+ "nodes": [
+  {
+   "id": "P",
+   "type": "project",
+   "title": "NLProf: Adaptive learning system for the NLP course",
+   "deadline": "2027-01-02T23:59:00 (Google Classroom, no late submissions)",
+   "grading": {
+    "paper": 0.4,
+    "code_and_notebook": 0.1,
+    "demo_and_qa": 0.5
+   },
+   "deliverables": [
+    "Scientific paper (course template)",
+    "Explained Jupyter/Python notebooks + code",
+    "Compressed archive (report + code)",
+    "Live demo + individual Q&A"
+   ],
+   "directives": [
+    "Team leader elected",
+    "Periodic meetings with minutes (present/absent, agenda, decisions, tasks)",
+    "Individual marks depend on contribution and Q&A"
+   ]
+  },
+  {
+   "id": "C1",
+   "type": "component",
+   "title": "Data collection & curation (slides, papers, notebooks, Q&A dataset)"
+  },
+  {
+   "id": "C2",
+   "type": "component",
+   "title": "LLM adaptation & fine-tuning (content, code, reasoning)"
+  },
+  {
+   "id": "C3",
+   "type": "component",
+   "title": "Interactive app (chatbot w/ LaTeX+code, quiz/exam generator, evaluator, instructor dashboard)"
+  },
+  {
+   "id": "C4",
+   "type": "component",
+   "title": "Safety & trust (verification, secure code, plagiarism, marking-scheme alignment)"
+  },
+  {
+   "id": "C5",
+   "type": "component",
+   "title": "System evaluation (grading consistency vs experts, retention, helpfulness)"
+  },
+  {
+   "id": "A1",
+   "type": "approach",
+   "title": "Classical RAG pipeline (chunk -> embed -> retrieve -> generate)"
+  },
+  {
+   "id": "A2",
+   "type": "approach",
+   "title": "MoE with task-level routers (route request to summarizer / explainer / exercise-gen / grader experts)"
+  },
+  {
+   "id": "T01",
+   "type": "topic",
+   "title": "Intro to NLP & text processing"
+  },
+  {
+   "id": "T02",
+   "type": "topic",
+   "title": "Regex, tokenization, edit distance, BPE"
+  },
+  {
+   "id": "T03",
+   "type": "topic",
+   "title": "N-gram language models"
+  },
+  {
+   "id": "T04",
+   "type": "topic",
+   "title": "Text classification (Naive Bayes, logistic regression)"
+  },
+  {
+   "id": "T05",
+   "type": "topic",
+   "title": "Vector semantics & embeddings"
+  },
+  {
+   "id": "T06",
+   "type": "topic",
+   "title": "Neural networks & backprop"
+  },
+  {
+   "id": "T07",
+   "type": "topic",
+   "title": "RNNs / LSTMs"
+  },
+  {
+   "id": "T08",
+   "type": "topic",
+   "title": "Transformers & attention"
+  },
+  {
+   "id": "T09",
+   "type": "topic",
+   "title": "LLMs & pretraining"
+  },
+  {
+   "id": "T10",
+   "type": "topic",
+   "title": "Masked LMs (BERT)"
+  },
+  {
+   "id": "T11",
+   "type": "topic",
+   "title": "QA, IR & RAG"
+  },
+  {
+   "id": "T12",
+   "type": "topic",
+   "title": "Parsing (constituency, dependency)"
+  },
+  {
+   "id": "T13",
+   "type": "topic",
+   "title": "Fine-tuning, PEFT (LoRA), instruction tuning, RLHF"
+  },
+  {
+   "id": "T14",
+   "type": "topic",
+   "title": "Evaluation of NLP systems"
+  },
+  {
+   "id": "T15",
+   "type": "topic",
+   "title": "Mixture of Experts"
+  },
+  {
+   "id": "T16",
+   "type": "topic",
+   "title": "LLMs in education"
+  },
+  {
+   "id": "T17",
+   "type": "topic",
+   "title": "Agents & tool use"
+  },
+  {
+   "id": "T18",
+   "type": "topic",
+   "title": "Interpretability"
+  },
+  {
+   "id": "T19",
+   "type": "topic",
+   "title": "Deployment (API, front-end)"
+  },
+  {
+   "id": "T20",
+   "type": "topic",
+   "title": "Exam / quiz bank (Q&A pairs)"
+  },
+  {
+   "id": "F_books",
+   "type": "folder",
+   "title": "Books",
+   "url": "https://drive.google.com/drive/folders/1Xg_qwfXbo241rZdX_R1ECjPr15w1m8Gq"
+  },
+  {
+   "id": "F_slides",
+   "type": "folder",
+   "title": "Lectures_slides (course chapters + Modern NLP workshop decks)",
+   "url": "https://drive.google.com/drive/folders/1Os6kRjkwxW2FWpRIM0XRQ0_z0yaDwwdk"
+  },
+  {
+   "id": "F_cs224n",
+   "type": "folder",
+   "title": "cs224n_slides/cs224n_slides (Stanford CS224N 2025)",
+   "url": "https://drive.google.com/drive/folders/1tj8n_mgUXbDsMgrsTLpn3gSNgtQEwxoW"
+  },
+  {
+   "id": "F_extexams",
+   "type": "folder",
+   "title": "cs224n_slides/exams (external exams w/ solutions)",
+   "url": "https://drive.google.com/drive/folders/1_Oala-kssXGstcZcuIJQZZ1xptAEstds"
+  },
+  {
+   "id": "F_exams",
+   "type": "folder",
+   "title": "Exams (course exams & quizzes)",
+   "url": "https://drive.google.com/drive/folders/1wXRvs4jGRxql98TxvjGI4GIfy68u5Gr1"
+  },
+  {
+   "id": "F_papers",
+   "type": "folder",
+   "title": "Research_papers",
+   "url": "https://drive.google.com/drive/folders/1javdfjh289zmcJQgcP8ViwARbDEsYi3p"
+  },
+  {
+   "id": "F_tuto",
+   "type": "folder",
+   "title": "Tutorial_exercises",
+   "url": "https://drive.google.com/drive/folders/13JfC5p6UOHHLynK6AcdYyNYOD4nTtha2"
+  },
+  {
+   "id": "F_code",
+   "type": "folder",
+   "title": "Code_&_notebooks",
+   "url": "https://drive.google.com/drive/folders/1TNxfLf_UIWPs6e1qIQrt7-3SsdhhtP70"
+  },
+  {
+   "id": "F_karpathy",
+   "type": "folder",
+   "title": "Code_&_notebooks/Karpathy-Neural-Networks-Zero-to-Hero",
+   "url": "https://drive.google.com/drive/folders/1rFqa7WczMRgm_22_2TG-3Prd_jm1HXRM"
+  },
+  {
+   "id": "F_hf",
+   "type": "folder",
+   "title": "Code_&_notebooks/huggin_face_notebooks",
+   "url": "https://drive.google.com/drive/folders/1qZlvpuZmv_xxJZg2ay2kmzJNHQ5vXsTI"
+  },
+  {
+   "id": "L01",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch01 Introduction TALN",
+   "url": "https://drive.google.com/file/d/1Pp7JyguOVqCi4YTbXIugE0nO3Z2gIKZX/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L02",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch02 Regex, Tokenization, Edit Distance (parts 1-2)",
+   "url": "https://drive.google.com/file/d/1YMfXZNZVuLVi-OOL8k6cwbNW5EjfI4wJ/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L03",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch03 Language Modeling",
+   "url": "https://drive.google.com/file/d/1QRMJMdW0jZ97MvEOL7GwriCBpETtIWdd/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L04",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch04 Naive Bayes, Text Classification, Sentiment",
+   "url": "https://drive.google.com/file/d/1jz6ug7deAv7zGIAgIEi3bjHMlbmzTZ5-/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L04b",
+   "type": "resource",
+   "kind": "file",
+   "title": "slp04 (Naive Bayes & sentiment, with HW1 grading notes)",
+   "url": "https://drive.google.com/file/d/1p7sGaYhnhpa5I2c08b5PpCZj5e2IVJ8E/view",
+   "folder": "slides",
+   "note": "contains a real marking-penalty example (useful for grader rubric)"
+  },
+  {
+   "id": "L05",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch05 Logistic Regression",
+   "url": "https://drive.google.com/file/d/1_As4PyGwBsEDNAo4saK5pKxYwFjRgZP6/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L06",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch06 Vector Semantics & Embeddings",
+   "url": "https://drive.google.com/file/d/1e6JiDIM6qh8cpdW4RlgbDMMV3OJXAgyo/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L07",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch07 Neural Networks",
+   "url": "https://drive.google.com/file/d/1M6jvYG9UMPyOpXgBbVer5ysA2SXYN9Wv/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L08",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch08 RNNs & LSTMs",
+   "url": "https://drive.google.com/file/d/1TBknbit0J74_DPMrXxPXVA670odRSjUA/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L09",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch09 The Transformer",
+   "url": "https://drive.google.com/file/d/1ishCvV1f0r0hNsArxfteZ2YQYxpbujhf/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L10",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch10 Large Language Models",
+   "url": "https://drive.google.com/file/d/1hRv2NET1JuS-NVFEgBiQIQmt9D-lxZNu/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L11",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch11 Masked Language Models",
+   "url": "https://drive.google.com/file/d/1ZFCBvUAd3syUNjXZa4ViM0NsZFrOH_iU/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L14",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch14 Question Answering, IR and RAG",
+   "url": "https://drive.google.com/file/d/1eQO0urV3g5bb5bY0mggz-2fW78W0t3uo/view",
+   "folder": "slides",
+   "note": "core reference for approach A1"
+  },
+  {
+   "id": "L18",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch18 CFGs & Constituency Parsing",
+   "url": "https://drive.google.com/file/d/1yY494lBFxHZrTCUG6_8AG4i4xkROnidf/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "L19",
+   "type": "resource",
+   "kind": "file",
+   "title": "Ch19 Dependency Parsing",
+   "url": "https://drive.google.com/file/d/1b9plytzAzoea2nzO7UmkYacRZl-BI39e/view",
+   "folder": "slides",
+   "note": "course lecture"
+  },
+  {
+   "id": "W11",
+   "type": "resource",
+   "kind": "file",
+   "title": "Modern NLP D1 AM: intro, tools, Python strings",
+   "url": "https://drive.google.com/file/d/1CCDC36VUPbnXEPzkmzvzYUNPJfSvuG9V/view",
+   "folder": "slides",
+   "note": "workshop deck"
+  },
+  {
+   "id": "W12",
+   "type": "resource",
+   "kind": "file",
+   "title": "Modern NLP D1 PM: ML 101, text processing",
+   "url": "https://drive.google.com/file/d/1kqeX3u-eNdwjuDj248XDFEpo8LwhQ4LO/view",
+   "folder": "slides",
+   "note": "workshop deck"
+  },
+  {
+   "id": "W11s",
+   "type": "resource",
+   "kind": "file",
+   "title": "011-02 Python basics (solution)",
+   "url": "https://drive.google.com/file/d/1FZnQbvoGG-EmIOKwBkOR7KBCZ2TvFZQj/view",
+   "folder": "slides",
+   "note": "exercise solution"
+  },
+  {
+   "id": "W12s",
+   "type": "resource",
+   "kind": "file",
+   "title": "012-03 NLP text processing (solution)",
+   "url": "https://drive.google.com/file/d/192N_1tj-pvJ1gfsKO2290Mcv61D1S1x0/view",
+   "folder": "slides",
+   "note": "exercise solution"
+  },
+  {
+   "id": "W21",
+   "type": "resource",
+   "kind": "file",
+   "title": "Modern NLP D2 AM: deep learning, embeddings",
+   "url": "https://drive.google.com/file/d/1vgvNaPbma6e4NZP8TD5ATfHJtshCVspG/view",
+   "folder": "slides",
+   "note": "workshop deck"
+  },
+  {
+   "id": "W21s",
+   "type": "resource",
+   "kind": "file",
+   "title": "021-02 NLP embedding (solution)",
+   "url": "https://drive.google.com/file/d/1evUqbNh96wRxXRDLVoGn3Zt2SLOWWKx_/view",
+   "folder": "slides",
+   "note": "exercise solution"
+  },
+  {
+   "id": "W22",
+   "type": "resource",
+   "kind": "file",
+   "title": "Modern NLP D2 PM: FastAPI back-end, Streamlit front-end",
+   "url": "https://drive.google.com/file/d/1mamRU9audEhuj7PBSm9mtJydxWcVj-QG/view",
+   "folder": "slides",
+   "note": "useful template for app services"
+  },
+  {
+   "id": "W32",
+   "type": "resource",
+   "kind": "file",
+   "title": "Modern NLP D3 PM: pretrained transformers, fine-tuning",
+   "url": "https://drive.google.com/file/d/1Wp4pC8rQ3iu8Bp7krKoptff7sAJiyIeA/view",
+   "folder": "slides",
+   "note": "workshop deck"
+  },
+  {
+   "id": "W32s",
+   "type": "resource",
+   "kind": "file",
+   "title": "032-02 Pretrained models (solution)",
+   "url": "https://drive.google.com/file/d/140SG_o7ktDmnt0V1GsReuno6hhVJYo60/view",
+   "folder": "slides",
+   "note": "exercise solution"
+  },
+  {
+   "id": "W42",
+   "type": "resource",
+   "kind": "file",
+   "title": "Modern NLP D4 PM: LLMs, ChatGPT, ecosystem, agents",
+   "url": "https://drive.google.com/file/d/1IGjncUXoQE4fxBgRpep1pQ5iFkH5VPSP/view",
+   "folder": "slides",
+   "note": "workshop deck"
+  },
+  {
+   "id": "W51",
+   "type": "resource",
+   "kind": "file",
+   "title": "Modern NLP D5 AM: evaluation test & project conditions",
+   "url": "https://drive.google.com/file/d/1EGpoXE9TE4iBqdTlnUtn9T4zLKGH3zSA/view",
+   "folder": "slides",
+   "note": "workshop deck"
+  },
+  {
+   "id": "S01",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L01 Word vectors 1",
+   "url": "https://drive.google.com/file/d/1filvi3xjXb4tD8nFj-3ft5ERpM8I_4F5/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S02",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L02 Word vectors 2",
+   "url": "https://drive.google.com/file/d/19pz63rwUST3St9X-4wtaS8z4O_yMNoDG/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S03",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L03 Neural nets",
+   "url": "https://drive.google.com/file/d/1KpZxHtMtMGnU5hOyKfBr3C0ag5sgnn0S/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S04",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L04 Dependency parsing",
+   "url": "https://drive.google.com/file/d/1chizp-NZNyDTy_-mQbJnmGr9yQtrYL5F/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S05",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L05 RNN LM",
+   "url": "https://drive.google.com/file/d/1nUeDk6XxvIhWiWluIKMTe8LYJoR0eaMK/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S06",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L06 Fancy RNNs",
+   "url": "https://drive.google.com/file/d/1Zr4FDzVFHKhNp8OuZ6g8Hfsjh9PIx-mZ/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S07",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L07 Final project",
+   "url": "https://drive.google.com/file/d/1hHbmMQGzupnZZEaFKYIiibjE37l1g-CR/view",
+   "folder": "cs224n",
+   "note": "project methodology tips"
+  },
+  {
+   "id": "S08",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L08 Transformers",
+   "url": "https://drive.google.com/file/d/1XMyhirX9m7oqBqWnc8guWt-AadcLImPh/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S09",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L09 Pretraining",
+   "url": "https://drive.google.com/file/d/1PzhP197BAVM3yO2Ym_Npth0grxKDKMVe/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S10",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L10 Instruction tuning & RLHF",
+   "url": "https://drive.google.com/file/d/1FLvZtHbeFHfkJKo1XdWc8QJdNXwrx4yh/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S11",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L11 Adaptation",
+   "url": "https://drive.google.com/file/d/1J7q6VbQJ6MeSyq4c4SsFbXd4Z8hEnPtf/view",
+   "folder": "cs224n",
+   "note": "PEFT / LoRA background for C2"
+  },
+  {
+   "id": "S12",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L12 Evaluation",
+   "url": "https://drive.google.com/file/d/1iEgJx7L9NeAtr2tLzAFnulsvIQnnvwJl/view",
+   "folder": "cs224n",
+   "note": "metrics for C5"
+  },
+  {
+   "id": "S13",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N L13 QA",
+   "url": "https://drive.google.com/file/d/1ke2HPqKTa-wSxLcleCAvyp7QcDox0_9a/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "S14",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N guest lecture: interpretability",
+   "url": "https://drive.google.com/file/d/10cSn6TuaS2QpJHxx8uTMwxf_fkoHGtwM/view",
+   "folder": "cs224n",
+   "note": ""
+  },
+  {
+   "id": "E01",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLP all previous exams",
+   "url": "https://drive.google.com/file/d/1hhkIRV1VcCUTINwfGC5IIQR7mcNvAHjZ/view",
+   "folder": "exams",
+   "note": "seed for problem-solution dataset"
+  },
+  {
+   "id": "E02",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLP quiz",
+   "url": "https://drive.google.com/file/d/16RYP1JscPL3_8-REVT1RPK0yk0AkXbcc/view",
+   "folder": "exams",
+   "note": ""
+  },
+  {
+   "id": "E03",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLP midterm exam with answers",
+   "url": "https://drive.google.com/file/d/1se2DlDp_QUzJP-vmoNTFGVFodihaAygj/view",
+   "folder": "exams",
+   "note": "gold answers -> grader eval"
+  },
+  {
+   "id": "E04",
+   "type": "resource",
+   "kind": "file",
+   "title": "Quiz questions with answers",
+   "url": "https://drive.google.com/file/d/1hTYGSrQGUmLD-Agr5a1_HBlqWQ8lRAEF/view",
+   "folder": "exams",
+   "note": "gold answers -> grader eval"
+  },
+  {
+   "id": "E05",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLP final exam with answers (22 Jan 2024)",
+   "url": "https://drive.google.com/file/d/1ndzV_HqTXxuMfxCeonh8CIhjBBxFq9Sx/view",
+   "folder": "exams",
+   "note": "gold answers -> grader eval"
+  },
+  {
+   "id": "X01",
+   "type": "resource",
+   "kind": "file",
+   "title": "CS224N midterm 2018 solution",
+   "url": "https://drive.google.com/file/d/1qqoHoNbURHv4GjzIr1Jv6w0T2A8J8b4n/view",
+   "folder": "extexams",
+   "note": ""
+  },
+  {
+   "id": "X02",
+   "type": "resource",
+   "kind": "file",
+   "title": "UT CS388 fa23 midterm solutions",
+   "url": "https://drive.google.com/file/d/1DjwOPtKdFKpvRHehOcFwTlg-QUVURDhn/view",
+   "folder": "extexams",
+   "note": ""
+  },
+  {
+   "id": "X03",
+   "type": "resource",
+   "kind": "file",
+   "title": "UT CS371N fa23 midterm solutions",
+   "url": "https://drive.google.com/file/d/1J7pMiAAoQDnRaOTB6tFm0J-awYFh35EF/view",
+   "folder": "extexams",
+   "note": ""
+  },
+  {
+   "id": "X04",
+   "type": "resource",
+   "kind": "file",
+   "title": "Practice midterm",
+   "url": "https://drive.google.com/file/d/1UxVcC6z9ckXIlHRFdDR71CijGjqkLi4H/view",
+   "folder": "extexams",
+   "note": ""
+  },
+  {
+   "id": "X05",
+   "type": "resource",
+   "kind": "file",
+   "title": "MIT 6.8610 100-question challenge",
+   "url": "https://drive.google.com/file/d/1I4Fk6pR_6mX7Vurx8CkruaOav3qDEipD/view",
+   "folder": "extexams",
+   "note": "large question pool"
+  },
+  {
+   "id": "X06",
+   "type": "resource",
+   "kind": "file",
+   "title": "15_review",
+   "url": "https://drive.google.com/file/d/12WnkJ4P0Q5G3yTQghkaY1fHLivs4a3aq/view",
+   "folder": "extexams",
+   "note": "review deck"
+  },
+  {
+   "id": "X07",
+   "type": "resource",
+   "kind": "file",
+   "title": "10-apps",
+   "url": "https://drive.google.com/file/d/1wXdaeC8GVB6EH-H2EBVc3yJ816YHubJj/view",
+   "folder": "extexams",
+   "note": ""
+  },
+  {
+   "id": "U01",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLP Tutorial Sheet 1",
+   "url": "https://drive.google.com/file/d/1kHDBP6nNbANm9tdiEUgjSzDQu1RlV37I/view",
+   "folder": "tuto",
+   "note": "exercise style reference for generator"
+  },
+  {
+   "id": "U02",
+   "type": "resource",
+   "kind": "file",
+   "title": "HW1",
+   "url": "https://drive.google.com/file/d/1Z97jU-zGsqwNkaITBjyDpjY49sgM4i26/view",
+   "folder": "tuto",
+   "note": "coding assignment -> code grader test case"
+  },
+  {
+   "id": "R01",
+   "type": "resource",
+   "kind": "file",
+   "title": "Attention Is All You Need (1706.03762)",
+   "url": "https://drive.google.com/file/d/1dGk_J7z_vXmi3MTxNHUtlUC5Raj7PhZH/view",
+   "folder": "papers",
+   "note": ""
+  },
+  {
+   "id": "R02",
+   "type": "resource",
+   "kind": "file",
+   "title": "BERT (1810.04805)",
+   "url": "https://drive.google.com/file/d/1ub2LeMuiH3vdBkgZD1GNh334o8faHtfn/view",
+   "folder": "papers",
+   "note": ""
+  },
+  {
+   "id": "R03",
+   "type": "resource",
+   "kind": "file",
+   "title": "GPT-3: LMs are few-shot learners (2005.14165)",
+   "url": "https://drive.google.com/file/d/1NVan73RfOlYy5DlQYQeyPm6L8uhcyGdP/view",
+   "folder": "papers",
+   "note": ""
+  },
+  {
+   "id": "R04",
+   "type": "resource",
+   "kind": "file",
+   "title": "LoRA (2106.09685)",
+   "url": "https://drive.google.com/file/d/1gXn4KjTWBglL_y7HlSjzScQa-Nsaf0aw/view",
+   "folder": "papers",
+   "note": "fine-tuning method for experts"
+  },
+  {
+   "id": "R05",
+   "type": "resource",
+   "kind": "file",
+   "title": "LLMs for Education: survey & outlook (2403.18105)",
+   "url": "https://drive.google.com/file/d/1AHAYCUmPD_Xf5PF1e2stWZE84bhOE_1n/view",
+   "folder": "papers",
+   "note": "related work for paper"
+  },
+  {
+   "id": "R06",
+   "type": "resource",
+   "kind": "file",
+   "title": "Mixture of Experts in LLMs, review (2507.11181)",
+   "url": "https://drive.google.com/file/d/1FONMJKzRd2za6ofnRZjyPRXiPm3cOIlb/view",
+   "folder": "papers",
+   "note": "core reference for approach A2"
+  },
+  {
+   "id": "R07",
+   "type": "resource",
+   "kind": "file",
+   "title": "Unified acoustic-speech-language embedding space (Nature Hum. Behav.)",
+   "url": "https://drive.google.com/file/d/14O0lDwVgDSbO9yS4oWhRgVtw5RrQcr-I/view",
+   "folder": "papers",
+   "note": "low relevance"
+  },
+  {
+   "id": "R08",
+   "type": "resource",
+   "kind": "file",
+   "title": "Studying memory narratives with NLP",
+   "url": "https://drive.google.com/file/d/1MXOdVYXobYtMCIB2cofvvNhsmtzQKZzf/view",
+   "folder": "papers",
+   "note": "low relevance"
+  },
+  {
+   "id": "R09",
+   "type": "resource",
+   "kind": "file",
+   "title": "TechWord: technology lexical database via NLP",
+   "url": "https://drive.google.com/file/d/1k7nnqAUP2QIVXgXQ-o3NhJmG5EzDYlbA/view",
+   "folder": "papers",
+   "note": "low relevance"
+  },
+  {
+   "id": "B01",
+   "type": "resource",
+   "kind": "file",
+   "title": "Jurafsky & Martin, Speech and Language Processing (copy 1)",
+   "url": "https://drive.google.com/file/d/1ASUOvMaKeE4q2NgPCCTnjuoq1pu0DC9n/view",
+   "folder": "books",
+   "note": "course textbook"
+  },
+  {
+   "id": "B02",
+   "type": "resource",
+   "kind": "file",
+   "title": "Jurafsky & Martin, Speech and Language Processing (copy 2)",
+   "url": "https://drive.google.com/file/d/1VgEaLgdfiQlP0D9EQ3U-qpK1wINQh1Pq/view",
+   "folder": "books",
+   "note": "duplicate edition"
+  },
+  {
+   "id": "B03",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLP with Transformers (Tunstall et al., Hugging Face)",
+   "url": "https://drive.google.com/file/d/1yI5Mkr39smyJ1OUrsRESV6IoxgTZHYEa/view",
+   "folder": "books",
+   "note": "practical HF reference"
+  },
+  {
+   "id": "B04",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLP with Python / NLTK (Bird, Klein, Loper)",
+   "url": "https://drive.google.com/file/d/1Hus-OSIPDjYDihqrGmJpPQ1di07mh9eH/view",
+   "folder": "books",
+   "note": ""
+  },
+  {
+   "id": "B05",
+   "type": "resource",
+   "kind": "file",
+   "title": "Deep Learning for NLP (Brownlee)",
+   "url": "https://drive.google.com/file/d/1frtcrwJrJWhhvrgG-ewPaw29eOi6PqJI/view",
+   "folder": "books",
+   "note": ""
+  },
+  {
+   "id": "B06",
+   "type": "resource",
+   "kind": "file",
+   "title": "Python NLP Exercises: Basics to BERT (Cage)",
+   "url": "https://drive.google.com/file/d/15U2pQp2PujozbM730q9lXmsOmVYKZw2H/view",
+   "folder": "code",
+   "note": "coding-exercise source"
+  },
+  {
+   "id": "B07",
+   "type": "resource",
+   "kind": "file",
+   "title": "LNAI 3230 EsTAL 2004 proceedings",
+   "url": "https://drive.google.com/file/d/1XQ2tPxCqBPzSbjAKhFrgRpneIHMgSBR3/view",
+   "folder": "books",
+   "note": "226 MB, low relevance"
+  },
+  {
+   "id": "B08",
+   "type": "resource",
+   "kind": "file",
+   "title": "LNCS 3999 NLDB 2006 proceedings",
+   "url": "https://drive.google.com/file/d/1d3L4nArhQCb2iukFkNmZnrYkSihie0xf/view",
+   "folder": "books",
+   "note": "low relevance"
+  },
+  {
+   "id": "B09",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLDB 10th conf. proceedings",
+   "url": "https://drive.google.com/file/d/1U99pjkyQwcTYwogFC_7jXxx8mmhEfC4W/view",
+   "folder": "books",
+   "note": "low relevance"
+  },
+  {
+   "id": "B10",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLDB 5th conf. proceedings",
+   "url": "https://drive.google.com/file/d/18bpQHTMFJFKWUSIV7SA3MdwE165cgKD6/view",
+   "folder": "books",
+   "note": "low relevance"
+  },
+  {
+   "id": "B11",
+   "type": "resource",
+   "kind": "file",
+   "title": "NLDB 16th conf. proceedings",
+   "url": "https://drive.google.com/file/d/1JqdY__XDNn6TZRiTZmb9bCmMutUKvJYS/view",
+   "folder": "books",
+   "note": "low relevance"
+  },
+  {
+   "id": "B12",
+   "type": "resource",
+   "kind": "file",
+   "title": "Progress in Machine Translation",
+   "url": "https://drive.google.com/file/d/1XVnStxkhnvtR0O5z1OvAiNRBV0_fadTY/view",
+   "folder": "books",
+   "note": "low relevance"
+  },
+  {
+   "id": "B13",
+   "type": "resource",
+   "kind": "file",
+   "title": "NL Understanding & Logic Programming I",
+   "url": "https://drive.google.com/file/d/13bbOtxGLwJLbvBC3FnjGnSxUFbrB9iDl/view",
+   "folder": "books",
+   "note": "low relevance"
+  },
+  {
+   "id": "B14",
+   "type": "resource",
+   "kind": "file",
+   "title": "NL Understanding & Logic Programming II",
+   "url": "https://drive.google.com/file/d/1s8M2EEChbAAMBctx8rWWDD7BcjFHHNRu/view",
+   "folder": "books",
+   "note": "low relevance"
+  },
+  {
+   "id": "B15",
+   "type": "resource",
+   "kind": "file",
+   "title": "NL Understanding & Logic Programming III",
+   "url": "https://drive.google.com/file/d/1z0T_9RHBPKyJ4KJaotFCy9zCtxKCFGW-/view",
+   "folder": "books",
+   "note": "low relevance"
+  },
+  {
+   "id": "K01",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 001 micrograd",
+   "url": "https://drive.google.com/drive/folders/1B-mkQCcKKLa2gunyDlVshVHM9bg5WPuY",
+   "folder": "karpathy",
+   "note": "code-execution-prediction examples"
+  },
+  {
+   "id": "K02",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 002 makemore bigrams",
+   "url": "https://drive.google.com/drive/folders/17vzBTm44nLYomQXz31LefLhOQKXqb4Ud",
+   "folder": "karpathy",
+   "note": ""
+  },
+  {
+   "id": "K03",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 003 makemore MLP",
+   "url": "https://drive.google.com/drive/folders/1fwWF9uDl1ygPPDIPNhqTNCFH04v19TN3",
+   "folder": "karpathy",
+   "note": ""
+  },
+  {
+   "id": "K04",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 004 makemore BatchNorm",
+   "url": "https://drive.google.com/drive/folders/1CaIOYegm2OzM2IIrJGCCtHOQF0SvSI7i",
+   "folder": "karpathy",
+   "note": ""
+  },
+  {
+   "id": "K05",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 005 backprop ninja",
+   "url": "https://drive.google.com/drive/folders/1bJX-6P8SqVWbXp_eePbV5vwjHT3Y4eSx",
+   "folder": "karpathy",
+   "note": "derivation-step examples"
+  },
+  {
+   "id": "K06",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 006 WaveNet",
+   "url": "https://drive.google.com/drive/folders/1qfk9cknbFOB6nYV3knMGSfACUrGm2gGU",
+   "folder": "karpathy",
+   "note": ""
+  },
+  {
+   "id": "K07",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 007 GPT from scratch",
+   "url": "https://drive.google.com/drive/folders/1cNrx0_RidBY06RPPLNFh6peTJH3O3Uj_",
+   "folder": "karpathy",
+   "note": ""
+  },
+  {
+   "id": "K08",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 008 minBPE",
+   "url": "https://drive.google.com/drive/folders/1Gh81Az6sn96GYv7r8RqevmOKmRZz9JSZ",
+   "folder": "karpathy",
+   "note": ""
+  },
+  {
+   "id": "K09",
+   "type": "resource",
+   "kind": "folder",
+   "title": "Karpathy 009 GPT-2",
+   "url": "https://drive.google.com/drive/folders/1IgsqfLN5Dy4sjNf0oq055BfmhXluAwu6",
+   "folder": "karpathy",
+   "note": ""
+  },
+  {
+   "id": "H01",
+   "type": "resource",
+   "kind": "folder",
+   "title": "HF LLM course notebooks (chapters 1-13)",
+   "url": "https://drive.google.com/drive/folders/14Qzjvkl3gBdb_8WEI1xz81IKaH39itYR",
+   "folder": "hf",
+   "note": "fine-tuning recipes"
+  },
+  {
+   "id": "H02",
+   "type": "resource",
+   "kind": "folder",
+   "title": "HF smolagents docs notebooks",
+   "url": "https://drive.google.com/drive/folders/14A922di_-slIK3EHHQNWO6UzgYlPFwCQ",
+   "folder": "hf",
+   "note": "router/agent patterns for A2"
+  },
+  {
+   "id": "H03",
+   "type": "resource",
+   "kind": "folder",
+   "title": "HF transformers docs notebooks",
+   "url": "https://drive.google.com/drive/folders/1GlXHRuOvJs1CtI1UhJQmwfKChLD6wdVI",
+   "folder": "hf",
+   "note": ""
+  }
+ ],
+ "edges": [
+  {
+   "src": "P",
+   "dst": "C1",
+   "rel": "has_component"
+  },
+  {
+   "src": "P",
+   "dst": "C2",
+   "rel": "has_component"
+  },
+  {
+   "src": "P",
+   "dst": "C3",
+   "rel": "has_component"
+  },
+  {
+   "src": "P",
+   "dst": "C4",
+   "rel": "has_component"
+  },
+  {
+   "src": "P",
+   "dst": "C5",
+   "rel": "has_component"
+  },
+  {
+   "src": "P",
+   "dst": "A1",
+   "rel": "evaluates_approach"
+  },
+  {
+   "src": "P",
+   "dst": "A2",
+   "rel": "evaluates_approach"
+  },
+  {
+   "src": "T05",
+   "dst": "C1",
+   "rel": "supports"
+  },
+  {
+   "src": "T05",
+   "dst": "A1",
+   "rel": "supports"
+  },
+  {
+   "src": "T11",
+   "dst": "C1",
+   "rel": "supports"
+  },
+  {
+   "src": "T11",
+   "dst": "C2",
+   "rel": "supports"
+  },
+  {
+   "src": "T11",
+   "dst": "C3",
+   "rel": "supports"
+  },
+  {
+   "src": "T11",
+   "dst": "A1",
+   "rel": "supports"
+  },
+  {
+   "src": "T13",
+   "dst": "C2",
+   "rel": "supports"
+  },
+  {
+   "src": "T13",
+   "dst": "A2",
+   "rel": "supports"
+  },
+  {
+   "src": "T14",
+   "dst": "C5",
+   "rel": "supports"
+  },
+  {
+   "src": "T15",
+   "dst": "C2",
+   "rel": "supports"
+  },
+  {
+   "src": "T15",
+   "dst": "A2",
+   "rel": "supports"
+  },
+  {
+   "src": "T16",
+   "dst": "C3",
+   "rel": "supports"
+  },
+  {
+   "src": "T16",
+   "dst": "C5",
+   "rel": "supports"
+  },
+  {
+   "src": "T17",
+   "dst": "C3",
+   "rel": "supports"
+  },
+  {
+   "src": "T17",
+   "dst": "A2",
+   "rel": "supports"
+  },
+  {
+   "src": "T19",
+   "dst": "C3",
+   "rel": "supports"
+  },
+  {
+   "src": "T20",
+   "dst": "C1",
+   "rel": "supports"
+  },
+  {
+   "src": "T20",
+   "dst": "C3",
+   "rel": "supports"
+  },
+  {
+   "src": "T20",
+   "dst": "C4",
+   "rel": "supports"
+  },
+  {
+   "src": "T20",
+   "dst": "C5",
+   "rel": "supports"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L01",
+   "rel": "contains"
+  },
+  {
+   "src": "L01",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L02",
+   "rel": "contains"
+  },
+  {
+   "src": "L02",
+   "dst": "T02",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L03",
+   "rel": "contains"
+  },
+  {
+   "src": "L03",
+   "dst": "T03",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L04",
+   "rel": "contains"
+  },
+  {
+   "src": "L04",
+   "dst": "T04",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L04b",
+   "rel": "contains"
+  },
+  {
+   "src": "L04b",
+   "dst": "T04",
+   "rel": "covers"
+  },
+  {
+   "src": "L04b",
+   "dst": "T03",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L05",
+   "rel": "contains"
+  },
+  {
+   "src": "L05",
+   "dst": "T04",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L06",
+   "rel": "contains"
+  },
+  {
+   "src": "L06",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L07",
+   "rel": "contains"
+  },
+  {
+   "src": "L07",
+   "dst": "T06",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L08",
+   "rel": "contains"
+  },
+  {
+   "src": "L08",
+   "dst": "T07",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L09",
+   "rel": "contains"
+  },
+  {
+   "src": "L09",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L10",
+   "rel": "contains"
+  },
+  {
+   "src": "L10",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L11",
+   "rel": "contains"
+  },
+  {
+   "src": "L11",
+   "dst": "T10",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L14",
+   "rel": "contains"
+  },
+  {
+   "src": "L14",
+   "dst": "T11",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L18",
+   "rel": "contains"
+  },
+  {
+   "src": "L18",
+   "dst": "T12",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "L19",
+   "rel": "contains"
+  },
+  {
+   "src": "L19",
+   "dst": "T12",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W11",
+   "rel": "contains"
+  },
+  {
+   "src": "W11",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W12",
+   "rel": "contains"
+  },
+  {
+   "src": "W12",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "W12",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W11s",
+   "rel": "contains"
+  },
+  {
+   "src": "W11s",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W12s",
+   "rel": "contains"
+  },
+  {
+   "src": "W12s",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "W12s",
+   "dst": "T02",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W21",
+   "rel": "contains"
+  },
+  {
+   "src": "W21",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "W21",
+   "dst": "T06",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W21s",
+   "rel": "contains"
+  },
+  {
+   "src": "W21s",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W22",
+   "rel": "contains"
+  },
+  {
+   "src": "W22",
+   "dst": "T19",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W32",
+   "rel": "contains"
+  },
+  {
+   "src": "W32",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "W32",
+   "dst": "T13",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W32s",
+   "rel": "contains"
+  },
+  {
+   "src": "W32s",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W42",
+   "rel": "contains"
+  },
+  {
+   "src": "W42",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "W42",
+   "dst": "T17",
+   "rel": "covers"
+  },
+  {
+   "src": "F_slides",
+   "dst": "W51",
+   "rel": "contains"
+  },
+  {
+   "src": "W51",
+   "dst": "T14",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S01",
+   "rel": "contains"
+  },
+  {
+   "src": "S01",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S02",
+   "rel": "contains"
+  },
+  {
+   "src": "S02",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S03",
+   "rel": "contains"
+  },
+  {
+   "src": "S03",
+   "dst": "T06",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S04",
+   "rel": "contains"
+  },
+  {
+   "src": "S04",
+   "dst": "T12",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S05",
+   "rel": "contains"
+  },
+  {
+   "src": "S05",
+   "dst": "T07",
+   "rel": "covers"
+  },
+  {
+   "src": "S05",
+   "dst": "T03",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S06",
+   "rel": "contains"
+  },
+  {
+   "src": "S06",
+   "dst": "T07",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S07",
+   "rel": "contains"
+  },
+  {
+   "src": "S07",
+   "dst": "T14",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S08",
+   "rel": "contains"
+  },
+  {
+   "src": "S08",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S09",
+   "rel": "contains"
+  },
+  {
+   "src": "S09",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "S09",
+   "dst": "T10",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S10",
+   "rel": "contains"
+  },
+  {
+   "src": "S10",
+   "dst": "T13",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S11",
+   "rel": "contains"
+  },
+  {
+   "src": "S11",
+   "dst": "T13",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S12",
+   "rel": "contains"
+  },
+  {
+   "src": "S12",
+   "dst": "T14",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S13",
+   "rel": "contains"
+  },
+  {
+   "src": "S13",
+   "dst": "T11",
+   "rel": "covers"
+  },
+  {
+   "src": "F_cs224n",
+   "dst": "S14",
+   "rel": "contains"
+  },
+  {
+   "src": "S14",
+   "dst": "T18",
+   "rel": "covers"
+  },
+  {
+   "src": "F_exams",
+   "dst": "E01",
+   "rel": "contains"
+  },
+  {
+   "src": "E01",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_exams",
+   "dst": "E02",
+   "rel": "contains"
+  },
+  {
+   "src": "E02",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_exams",
+   "dst": "E03",
+   "rel": "contains"
+  },
+  {
+   "src": "E03",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_exams",
+   "dst": "E04",
+   "rel": "contains"
+  },
+  {
+   "src": "E04",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_exams",
+   "dst": "E05",
+   "rel": "contains"
+  },
+  {
+   "src": "E05",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_extexams",
+   "dst": "X01",
+   "rel": "contains"
+  },
+  {
+   "src": "X01",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_extexams",
+   "dst": "X02",
+   "rel": "contains"
+  },
+  {
+   "src": "X02",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_extexams",
+   "dst": "X03",
+   "rel": "contains"
+  },
+  {
+   "src": "X03",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_extexams",
+   "dst": "X04",
+   "rel": "contains"
+  },
+  {
+   "src": "X04",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_extexams",
+   "dst": "X05",
+   "rel": "contains"
+  },
+  {
+   "src": "X05",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_extexams",
+   "dst": "X06",
+   "rel": "contains"
+  },
+  {
+   "src": "X06",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_extexams",
+   "dst": "X07",
+   "rel": "contains"
+  },
+  {
+   "src": "X07",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "F_tuto",
+   "dst": "U01",
+   "rel": "contains"
+  },
+  {
+   "src": "U01",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "U01",
+   "dst": "T02",
+   "rel": "covers"
+  },
+  {
+   "src": "U01",
+   "dst": "T03",
+   "rel": "covers"
+  },
+  {
+   "src": "F_tuto",
+   "dst": "U02",
+   "rel": "contains"
+  },
+  {
+   "src": "U02",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "U02",
+   "dst": "T03",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R01",
+   "rel": "contains"
+  },
+  {
+   "src": "R01",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R02",
+   "rel": "contains"
+  },
+  {
+   "src": "R02",
+   "dst": "T10",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R03",
+   "rel": "contains"
+  },
+  {
+   "src": "R03",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R04",
+   "rel": "contains"
+  },
+  {
+   "src": "R04",
+   "dst": "T13",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R05",
+   "rel": "contains"
+  },
+  {
+   "src": "R05",
+   "dst": "T16",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R06",
+   "rel": "contains"
+  },
+  {
+   "src": "R06",
+   "dst": "T15",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R07",
+   "rel": "contains"
+  },
+  {
+   "src": "R07",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R08",
+   "rel": "contains"
+  },
+  {
+   "src": "R08",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_papers",
+   "dst": "R09",
+   "rel": "contains"
+  },
+  {
+   "src": "R09",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B01",
+   "rel": "contains"
+  },
+  {
+   "src": "B01",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "B01",
+   "dst": "T03",
+   "rel": "covers"
+  },
+  {
+   "src": "B01",
+   "dst": "T04",
+   "rel": "covers"
+  },
+  {
+   "src": "B01",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "B01",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "B01",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "B01",
+   "dst": "T11",
+   "rel": "covers"
+  },
+  {
+   "src": "B01",
+   "dst": "T12",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B02",
+   "rel": "contains"
+  },
+  {
+   "src": "B02",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "B02",
+   "dst": "T03",
+   "rel": "covers"
+  },
+  {
+   "src": "B02",
+   "dst": "T04",
+   "rel": "covers"
+  },
+  {
+   "src": "B02",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "B02",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "B02",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "B02",
+   "dst": "T11",
+   "rel": "covers"
+  },
+  {
+   "src": "B02",
+   "dst": "T12",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B03",
+   "rel": "contains"
+  },
+  {
+   "src": "B03",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "B03",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "B03",
+   "dst": "T13",
+   "rel": "covers"
+  },
+  {
+   "src": "B03",
+   "dst": "T19",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B04",
+   "rel": "contains"
+  },
+  {
+   "src": "B04",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "B04",
+   "dst": "T02",
+   "rel": "covers"
+  },
+  {
+   "src": "B04",
+   "dst": "T04",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B05",
+   "rel": "contains"
+  },
+  {
+   "src": "B05",
+   "dst": "T05",
+   "rel": "covers"
+  },
+  {
+   "src": "B05",
+   "dst": "T06",
+   "rel": "covers"
+  },
+  {
+   "src": "B05",
+   "dst": "T07",
+   "rel": "covers"
+  },
+  {
+   "src": "F_code",
+   "dst": "B06",
+   "rel": "contains"
+  },
+  {
+   "src": "B06",
+   "dst": "T20",
+   "rel": "covers"
+  },
+  {
+   "src": "B06",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "B06",
+   "dst": "T10",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B07",
+   "rel": "contains"
+  },
+  {
+   "src": "B07",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B08",
+   "rel": "contains"
+  },
+  {
+   "src": "B08",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B09",
+   "rel": "contains"
+  },
+  {
+   "src": "B09",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B10",
+   "rel": "contains"
+  },
+  {
+   "src": "B10",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B11",
+   "rel": "contains"
+  },
+  {
+   "src": "B11",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B12",
+   "rel": "contains"
+  },
+  {
+   "src": "B12",
+   "dst": "T01",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B13",
+   "rel": "contains"
+  },
+  {
+   "src": "B13",
+   "dst": "T12",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B14",
+   "rel": "contains"
+  },
+  {
+   "src": "B14",
+   "dst": "T12",
+   "rel": "covers"
+  },
+  {
+   "src": "F_books",
+   "dst": "B15",
+   "rel": "contains"
+  },
+  {
+   "src": "B15",
+   "dst": "T12",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K01",
+   "rel": "contains"
+  },
+  {
+   "src": "K01",
+   "dst": "T06",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K02",
+   "rel": "contains"
+  },
+  {
+   "src": "K02",
+   "dst": "T03",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K03",
+   "rel": "contains"
+  },
+  {
+   "src": "K03",
+   "dst": "T06",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K04",
+   "rel": "contains"
+  },
+  {
+   "src": "K04",
+   "dst": "T06",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K05",
+   "rel": "contains"
+  },
+  {
+   "src": "K05",
+   "dst": "T06",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K06",
+   "rel": "contains"
+  },
+  {
+   "src": "K06",
+   "dst": "T07",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K07",
+   "rel": "contains"
+  },
+  {
+   "src": "K07",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K08",
+   "rel": "contains"
+  },
+  {
+   "src": "K08",
+   "dst": "T02",
+   "rel": "covers"
+  },
+  {
+   "src": "F_karpathy",
+   "dst": "K09",
+   "rel": "contains"
+  },
+  {
+   "src": "K09",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "F_hf",
+   "dst": "H01",
+   "rel": "contains"
+  },
+  {
+   "src": "H01",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "H01",
+   "dst": "T09",
+   "rel": "covers"
+  },
+  {
+   "src": "H01",
+   "dst": "T13",
+   "rel": "covers"
+  },
+  {
+   "src": "H01",
+   "dst": "T11",
+   "rel": "covers"
+  },
+  {
+   "src": "F_hf",
+   "dst": "H02",
+   "rel": "contains"
+  },
+  {
+   "src": "H02",
+   "dst": "T17",
+   "rel": "covers"
+  },
+  {
+   "src": "F_hf",
+   "dst": "H03",
+   "rel": "contains"
+  },
+  {
+   "src": "H03",
+   "dst": "T08",
+   "rel": "covers"
+  },
+  {
+   "src": "H03",
+   "dst": "T13",
+   "rel": "covers"
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"rubric","type":"object",
+ "required":["id","criteria"],
+ "properties":{"id":{"type":"string"},
+  "criteria":{"type":"array","items":{"type":"object","required":["name","points","type"],
+   "properties":{"name":{"type":"string"},"points":{"type":"number"},"expected":{"type":"string"},
+    "type":{"enum":["concept","maths","code_test"]}}}}}}

@@ -1,0 +1,5 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"chunk","type":"object",
+ "required":["id","text","source","page","topic_ids"],
+ "properties":{"id":{"type":"string"},"text":{"type":"string"},"source":{"type":"string"},
+  "page":{"type":"integer"},"chapter":{"type":"string"},
+  "topic_ids":{"type":"array","items":{"type":"string"}}}}

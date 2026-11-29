@@ -1,0 +1,9 @@
+{"$schema":"https://json-schema.org/draft/2020-12/schema","title":"qa_item","type":"object",
+ "required":["id","type","topic_ids","difficulty","question_md","reference_answer_md","rubric_id","source"],
+ "properties":{"id":{"type":"string"},
+  "type":{"enum":["theory","derivation","code_debug","code_output","mcq"]},
+  "topic_ids":{"type":"array","items":{"type":"string","pattern":"^T[0-9]{2}$"}},
+  "difficulty":{"type":"integer","minimum":1,"maximum":3},
+  "question_md":{"type":"string"},"reference_answer_md":{"type":"string"},
+  "code":{"type":"string"},"tests":{"type":"string"},"rubric_id":{"type":"string"},
+  "source":{"type":"string","description":"knowledge-graph resource id, e.g. E05"}}}

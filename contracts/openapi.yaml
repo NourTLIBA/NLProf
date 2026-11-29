@@ -1,0 +1,68 @@
+openapi: 3.1.0
+info: {title: NLProf services, version: 0.1.0, description: "Draft v0.1. Freeze as v1 at M0 (Thu 3 Dec). See docs/PLAN.md section 5."}
+paths:
+  /v1/chat:
+    post:
+      summary: Tutor answer (implemented by services/rag and services/moe)
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/ChatRequest'}}}}
+      responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/ChatResponse'}}}}}
+  /v1/retrieve:
+    post:
+      summary: Top-k course chunks (services/rag)
+      requestBody: {content: {application/json: {schema: {type: object, required: [query], properties: {query: {type: string}, k: {type: integer, default: 5}, filters: {type: array, items: {type: string}}}}}}}
+      responses: {'200': {content: {application/json: {schema: {type: object, properties: {chunks: {type: array, items: {$ref: 'schemas/chunk.json'}}}}}}}}
+  /v1/exercises:
+    post:
+      summary: Generate exercises (services/moe)
+      requestBody: {content: {application/json: {schema: {type: object, required: [topic, difficulty, type], properties: {topic: {type: string}, difficulty: {type: integer, minimum: 1, maximum: 3}, type: {enum: [mcq, theory, code]}, n: {type: integer, default: 3}}}}}}
+      responses: {'200': {content: {application/json: {schema: {type: object, properties: {items: {type: array, items: {$ref: 'schemas/qa_item.json'}}}}}}}}
+  /v1/grade:
+    post:
+      summary: Grade a submission (services/grader)
+      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/GradeRequest'}}}}
+      responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/GradeResponse'}}}}}
+  /v1/verify:
+    post:
+      summary: Safety and best-practice check (services/grader)
+      requestBody: {content: {application/json: {schema: {type: object, required: [content, kind], properties: {content: {type: string}, kind: {enum: [code, answer]}}}}}}
+      responses: {'200': {content: {application/json: {schema: {type: object, properties: {ok: {type: boolean}, issues: {type: array, items: {type: object, properties: {rule: {type: string}, severity: {enum: [low, medium, high]}, line: {type: integer}}}}}}}}}}
+  /v1/stats:
+    get:
+      summary: Instructor dashboard aggregates (services/grader)
+      responses: {'200': {content: {application/json: {schema: {type: object}}}}}
+components:
+  schemas:
+    ChatRequest:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+        history: {type: array, items: {type: object, properties: {role: {enum: [user, assistant]}, content: {type: string}}}}
+        task: {enum: [summarize, explain, exercise, feedback, general]}
+        level: {enum: [beginner, intermediate, advanced]}
+    ChatResponse:
+      type: object
+      required: [answer_md, task]
+      properties:
+        answer_md: {type: string, description: "Markdown with LaTeX ($...$, $$...$$) and fenced code"}
+        sources: {type: array, items: {type: object, properties: {doc: {type: string}, page: {type: integer}, score: {type: number}}}}
+        task: {type: string}
+        expert: {type: string, description: "MoE expert or 'rag'"}
+        latency_ms: {type: integer}
+    GradeRequest:
+      type: object
+      required: [student_id]
+      properties:
+        item_id: {type: string}
+        item: {$ref: 'schemas/qa_item.json'}
+        answer_text: {type: string}
+        answer_code: {type: string}
+        student_id: {type: string}
+    GradeResponse:
+      type: object
+      properties:
+        score: {type: number}
+        max_score: {type: number}
+        criteria: {type: array, items: {type: object, properties: {name: {type: string}, points: {type: number}, awarded: {type: number}, comment: {type: string}}}}
+        feedback_md: {type: string}
+        plagiarism: {type: object, properties: {flag: {type: boolean}, similarity: {type: number}, match: {type: string}}}
