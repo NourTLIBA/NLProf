@@ -46,17 +46,17 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 
 ### Nour: MoE approach, contracts and integration
 
-- [ ] 1.1 Repo skeleton, CI (`ruff` + `pytest`) green on `main` · Fri 11 Dec
-- [ ] 1.2 `contracts/openapi.yaml` v1 + JSON schemas reviewed by all owners · Sat 12 Dec (M0)
-- [ ] 1.3 `docker-compose.yml` starting every service (mocks allowed) · Sat 12 Dec
-- [ ] 2.1 Base model choice (e.g. Qwen2.5-3B-Instruct, 4-bit) with VRAM and speed notes in `services/moe/MODEL_CHOICE.md` · Sat 12 Dec
-- [ ] 2.2 Four expert training sets (≥ 200 examples each) + dataset card · Thu 17 Dec (M1)
+- [x] 1.1 Repo skeleton, CI (`ruff` + `pytest`) green on `main` · Fri 11 Dec (`.github/workflows/ci.yml`; green on `nour`, goes green on `main` at merge)
+- [ ] 1.2 `contracts/openapi.yaml` v1 + JSON schemas reviewed by all owners · Sat 12 Dec (M0). _v1 written; each owner ticks their line in [`contracts/CHANGELOG.md`](contracts/CHANGELOG.md) (1/5 so far)_
+- [x] 1.3 `docker-compose.yml` starting every service (mocks allowed) · Sat 12 Dec (mock server in `services/mock`)
+- [ ] 2.1 Base model choice (e.g. Qwen2.5-3B-Instruct, 4-bit) with VRAM and speed notes in `services/moe/MODEL_CHOICE.md` · Sat 12 Dec. _Decided: Qwen3-4B-Instruct-2507, 4-bit; run `bench_model.py` on a T4 to fill in the measured numbers_
+- [ ] 2.2 Four expert training sets (≥ 200 examples each) + dataset card · Thu 17 Dec (M1). _Builder and dataset card done; sets fill up as 5.1, 5.3, 3.3 and 5.5 land_
 - [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec
 - [ ] 2.4 QLoRA experts 1–2 (explainer, summariser) · Sat 19 Dec
 - [ ] 2.5 QLoRA experts 3–4 (exercise generator, grading feedback) · Mon 21 Dec
 - [ ] 2.6 `services/moe` serves `/v1/chat` and `/v1/exercises`, contract tests pass · Tue 22 Dec (M2)
 - [ ] 2.7 Ablation: learned router vs. oracle routing vs. single adapter → `results/moe_ablation.md` · Thu 24 Dec
-- [ ] 1.4 Integration: merge PRs and run the smoke test · every Sat and Tue
+- [ ] 1.4 Integration: merge PRs and run the smoke test · every Sat and Tue. _Smoke test ready (`tools/smoke_test.py`), log in [`docs/integration.md`](docs/integration.md)_
 - [ ] Paper: System architecture, Approach B method, model card · Mon 28 Dec
 - [ ] 1.5 Final archive (code + paper PDF) and submission · Thu 31 Dec (M5)
 
@@ -126,6 +126,21 @@ git push
 
 Then open a pull request from your branch to `main` on GitHub. One reviewer, CI must pass. After a merge, update your branch: `git pull origin main`.
 
+**Run the stack and the checks locally** (same as CI):
+
+```bash
+pip install -r requirements-dev.txt
+ruff check . && ruff format --check .
+pytest                                   # contract tests + every service's tests
+docker compose up -d --build --wait      # rag :8001, moe :8002, grader :8003 (mocks until replaced)
+python tools/smoke_test.py               # calls every endpoint and checks it against the contract
+docker compose down
+```
+
+Until your service is real, build against the mock: `cd services/mock && SERVICE=all uvicorn app:app --port 8000`. To check your own responses against the contract in your tests: `from tests.contract import response_validator`.
+
+Where things stand and what comes next: [`CONTEXT.md`](CONTEXT.md).
+
 **Rules**
 
 - Stay in your own folder (`services/<name>/`, plus the `data/`, `eval/`, `paper/` parts you own).
@@ -139,17 +154,19 @@ Then open a pull request from your branch to `main` on GitHub. One reviewer, CI 
 
 ```
 NLProf/
-├── contracts/     openapi.yaml, schemas/ (chunk, qa_item, rubric)
+├── contracts/     openapi.yaml (v1), schemas/ (chunk, qa_item, rubric), CHANGELOG.md
 ├── services/
 │   ├── rag/       Approach A
 │   ├── moe/       Approach B (router + experts)
 │   ├── grader/    grading, plagiarism, safety verification
-│   └── frontend/  Streamlit app + instructor dashboard
+│   ├── frontend/  Streamlit app + instructor dashboard
+│   └── mock/      mock server for every endpoint (used until the real services exist)
 ├── data/          manifests, qa/, rubrics/ (small files only)
 ├── eval/          evaluation harness, red-team set
 ├── results/       tables and figures
 ├── notebooks/     explained notebooks for the submission
 ├── paper/         report sources (sections/ in Markdown)
-├── tools/         helper scripts (knowledge-graph builder)
-└── docs/          PLAN.md, knowledge-graph/, day-plans/, meetings/
+├── tests/         contract tests + shared validator (tests/contract.py)
+├── tools/         helper scripts (knowledge-graph builder, smoke test)
+└── docs/          PLAN.md, integration.md, knowledge-graph/, day-plans/, meetings/
 ```
