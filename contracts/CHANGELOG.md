@@ -1,0 +1,28 @@
+# Contract changelog
+
+## v1.0.0 (9 Dec 2026, frozen at M0 once every owner has ticked the review below)
+
+Changes from draft v0.1:
+
+- Added `GET /health` on every service (used by `docker compose` and the smoke test).
+- Every inline request/response body now has a named schema in `components` (`RetrieveRequest`, `RetrieveResponse`, `ExercisesRequest`, `ExercisesResponse`, `VerifyRequest`, `VerifyResponse`, `StatsResponse`, `Source`, `Criterion`, `Message`).
+- `ChatResponse.task` is now an enum (same values as `ChatRequest.task`).
+- `RetrieveResponse.chunks[]` carries a `score`.
+- `GradeResponse` fields are now required, `plagiarism.flag` is required.
+- `VerifyResponse.issues[]` gains an optional `message`.
+- `StatsResponse` is defined (was an empty object): `n_submissions`, `per_topic`, `common_mistakes`, `plagiarism_flags`.
+- `schemas/*.json` unchanged (`rubric.json` stays with Cylia, task 4.1).
+
+## Owner review (task 1.2)
+
+Each owner checks the endpoints they implement or call, then ticks their line in a PR.
+
+- [x] Nour (moe: `/v1/chat`, `/v1/exercises`; integration)
+- [ ] Massa (rag: `/v1/chat`, `/v1/retrieve`; `chunk.json`)
+- [ ] Cylia (grader: `/v1/grade`, `/v1/verify`, `/v1/stats`; `rubric.json`)
+- [ ] Abderraouf (`qa_item.json`; the harness calls `/v1/chat`, `/v1/grade`)
+- [ ] Randa (front-end calls every endpoint)
+
+## Rule after M0
+
+Any change needs a PR touching this file, approved by every owner who uses the endpoint. Bump the minor version for additive changes, the major version for breaking ones.
