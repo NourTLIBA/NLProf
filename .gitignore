@@ -9,3 +9,5 @@ data/corpus/*.jsonl
 *.bin
 *.pt
 faiss_index/
+services/moe/data/experts/
+results/model_bench*.json.tmp
