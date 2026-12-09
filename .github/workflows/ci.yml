@@ -1,0 +1,38 @@
+name: CI
+
+on:
+  push:
+    branches: [main, nour, massa, cylia, abderraouf, randa]
+  pull_request:
+    branches: [main]
+
+jobs:
+  lint-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (ruff)
+        run: ruff check . && ruff format --check .
+      - name: Tests (contracts + mock)
+        run: pytest
+
+  compose:
+    runs-on: ubuntu-latest
+    needs: lint-test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install jsonschema referencing PyYAML
+      - name: Start stack
+        run: docker compose up -d --build --wait
+      - name: Smoke test
+        run: python tools/smoke_test.py
+      - if: always()
+        run: docker compose down
