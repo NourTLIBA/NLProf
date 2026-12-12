@@ -75,7 +75,7 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 ### Cylia: grading, plagiarism and safety
 
 - [x] 4.1 Rubric format `contracts/schemas/rubric.json` (criteria, points, expected elements, code tests) · Sat 12 Dec (M0)
-- [ ] 4.2 Sandboxed Python runner (Docker, no network, time and memory limits); malicious sample is blocked · Tue 15 Dec
+- [x] 4.2 Sandboxed Python runner (Docker, no network, time and memory limits); malicious sample is blocked · Tue 15 Dec
 - [ ] 4.3 Unit-test based code scoring with failing-test report · Thu 17 Dec
 - [ ] 4.4 Theory scoring: LLM-as-judge against the rubric (temperature 0, JSON output) · Sat 19 Dec
 - [ ] 4.5 Plagiarism check: code (AST/token similarity) + text (embedding similarity) · Mon 21 Dec
