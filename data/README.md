@@ -189,19 +189,6 @@ Parts of one exercise share data, so each exercise stays in a single split. The 
 | medium | 50% | 49% | 43% |
 | hard | 6% | 7% | 6% |
 
-## 7. Using the dataset
-
-```python
-import json
-rows = lambda p: [json.loads(l) for l in open(p, encoding="utf-8")]
-train = rows("data/split_v1/train.jsonl")
-dev   = rows("data/split_v1/dev.jsonl")
-test  = rows("data/split_v1/test.jsonl")           # final evaluation only
-rubrics = {r["id"]: r for r in rows("data/split_v1/test_rubrics.jsonl")}
-```
-
-- Tune prompts, retrieval and models on **dev**; report final scores on **test**.
-- Re-running `split_dataset.ipynb` with the same settings reproduces the same split.
 
 ### Note for the RAG owner: using the test set
 
