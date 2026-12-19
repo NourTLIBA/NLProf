@@ -1,0 +1,121 @@
+{
+  "rubric_id": "rubric_ml_bias_variance_01",
+  "title": "Bias-Variance Tradeoff and Regularization",
+  "version": "1.0",
+  "question_type": "theory",
+  "topic_ids": ["T01"],
+  "total_points": 10,
+  "description": "Evaluates a student's conceptual and mathematical understanding of the bias-variance tradeoff and how L2 regularization mitigates overfitting.",
+  "general_guidelines": "Evaluate conceptual accuracy semantically. Do not penalize minor notation differences (e.g., lambda vs. alpha for regularization strength) as long as the meaning is consistent.",
+  "criteria": [
+    {
+      "id": "c1_definitions",
+      "name": "Bias and Variance Definitions",
+      "description": "Accurately defines bias and variance in the context of expected generalization error.",
+      "criterion_type": "concept",
+      "points": 4,
+      "evaluation_method": "llm_semantic",
+      "expected_elements": [
+        "Bias is the error from erroneous assumptions or underfitting, measuring how far average predictions deviate from the true function.",
+        "Variance is the error from sensitivity to small fluctuations in the training set (overfitting).",
+        "Total expected error decomposes into bias squared, variance, and irreducible noise."
+      ],
+      "grading_guidelines": "Award full points if both concepts are clearly distinguished and linked to underfitting/overfitting. Mentioning irreducible error is expected for full credit unless omitted only with otherwise rigorous mathematical definitions.",
+      "performance_levels": [
+        {
+          "label": "Exemplary",
+          "points": 4,
+          "description": "Defines both bias and variance accurately, connects them to underfitting/overfitting, and notes irreducible noise.",
+          "exemplar": "Bias is the systematic error from overly simple model assumptions (underfitting), whereas variance measures how much the learned model changes across different training samples (overfitting). Expected MSE = Bias^2 + Variance + irreducible noise."
+        },
+        {
+          "label": "Proficient",
+          "points": 3,
+          "description": "Accurately defines bias and variance and links them to underfitting/overfitting, but omits irreducible noise."
+        },
+        {
+          "label": "Developing",
+          "points": 2,
+          "description": "Correctly defines only one of bias or variance, or gives vague intuition without linking to training-set sensitivity."
+        },
+        {
+          "label": "Beginning",
+          "points": 0,
+          "description": "Confuses bias with variance or provides an incorrect/irrelevant answer."
+        }
+      ],
+      "partial_credit_rules": [
+        {
+          "condition": "Correctly defines bias (underfitting) but omits or misstates variance",
+          "points": 1.5
+        },
+        {
+          "condition": "Correctly defines variance (overfitting) but omits or misstates bias",
+          "points": 1.5
+        }
+      ],
+      "accepted_alternatives": [
+        "Formulating bias and variance in terms of expectation over training datasets D: E_D[(f_hat(x; D) - f(x))^2].",
+        "Using dartboard target analogy provided the underlying statistical meaning (accuracy vs. spread across training sets) is explicitly stated."
+      ],
+      "common_misconceptions": [
+        {
+          "description": "Equating bias with the intercept/bias term b in w^T x + b.",
+          "feedback": "Statistical bias in the bias-variance decomposition refers to systematic prediction error, not the scalar intercept parameter in a linear model.",
+          "penalty_points": 1
+        },
+        {
+          "description": "Claiming variance is the variance of the input features X.",
+          "feedback": "Model variance measures sensitivity of the estimator to different training samples, not the spread of the input features."
+        }
+      ]
+    },
+    {
+      "id": "c2_tradeoff_complexity",
+      "name": "Model Complexity Tradeoff",
+      "description": "Explains how increasing model capacity affects bias, variance, and test error.",
+      "criterion_type": "concept",
+      "points": 3,
+      "evaluation_method": "llm_semantic",
+      "expected_elements": [
+        "Increasing model complexity typically decreases bias while increasing variance.",
+        "Test error follows a U-shaped curve, achieving a minimum at an intermediate complexity."
+      ],
+      "grading_guidelines": "Accept explanations framed via polynomial degree, tree depth, or parameter count.",
+      "partial_credit_rules": [
+        {
+          "condition": "States the inverse relationship between bias and variance with complexity, without explaining the resulting U-shaped test error",
+          "points": 2
+        }
+      ],
+      "accepted_alternatives": [
+        "Discussing the double-descent phenomenon in overparameterized neural networks as a modern caveat, after stating the classical U-shaped tradeoff."
+      ]
+    },
+    {
+      "id": "c3_regularization",
+      "name": "Effect of L2 Regularization",
+      "description": "Explains how L2 (Ridge) regularization shifts the bias-variance balance.",
+      "criterion_type": "maths",
+      "points": 3,
+      "evaluation_method": "llm_semantic",
+      "expected_elements": [
+        "L2 regularization adds a penalty proportional to ||w||_2^2 to the loss function.",
+        "Increasing the regularization hyperparameter shrinks weights toward zero, reducing variance at the cost of slightly higher bias."
+      ],
+      "grading_guidelines": "Full credit requires both the mechanism (shrinking weights / constraining hypothesis space) and the effect (lower variance, higher bias).",
+      "partial_credit_rules": [
+        {
+          "condition": "States that L2 regularization prevents overfitting without explaining the weight-shrinkage mechanism or bias increase",
+          "points": 1.5
+        }
+      ],
+      "common_misconceptions": [
+        {
+          "description": "Stating that L2 regularization drives weights to exact zero (sparsity).",
+          "feedback": "L2 regularization shrinks weights smoothly toward zero, whereas L1 regularization induces exact sparsity."
+        }
+      ]
+    }
+  ]
+}

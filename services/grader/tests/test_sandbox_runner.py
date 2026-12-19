@@ -1,0 +1,497 @@
+"""Unit and integration tests for services/grader/sandbox_runner.py."""
+
+from __future__ import annotations
+
+import io
+import subprocess
+import sys
+import time
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+REPO_ROOT = Path(__file__).resolve().parents[3]
+GRADER_DIR = REPO_ROOT / "services" / "grader"
+if str(GRADER_DIR) not in sys.path:
+    sys.path.insert(0, str(GRADER_DIR))
+
+from sandbox_runner import (  # noqa: E402
+    DockerPythonSandbox,
+    ExecutionStatus,
+    SandboxConfig,
+)
+
+
+class _BlockingEmptyStream:
+    """Fake stream that blocks until closed, simulating a hanging container."""
+
+    def __init__(self, initial: bytes = b"") -> None:
+        self._initial = initial
+        self._sent_initial = False
+        self.closed = False
+
+    def read1(self, size: int = 4096) -> bytes:
+        if not self._sent_initial and self._initial:
+            self._sent_initial = True
+            return self._initial[:size]
+        while not self.closed:
+            time.sleep(0.01)
+        return b""
+
+    def close(self) -> None:
+        self.closed = True
+
+
+def _make_mock_popen(
+    returncode: int = 0,
+    stdout: bytes = b"",
+    stderr: bytes = b"",
+    hang: bool = False,
+) -> MagicMock:
+    """Build a MagicMock mimicking subprocess.Popen with byte stream pipes."""
+    proc = MagicMock()
+    if hang:
+        out_stream = _BlockingEmptyStream(stdout)
+        err_stream = _BlockingEmptyStream()
+        proc.poll.return_value = None
+
+        def _kill() -> None:
+            proc.poll.return_value = -9
+            out_stream.close()
+            err_stream.close()
+
+        proc.kill.side_effect = _kill
+        proc.wait.return_value = -9
+        proc.stdout = out_stream
+        proc.stderr = err_stream
+    else:
+        proc.poll.return_value = returncode
+        proc.wait.return_value = returncode
+        proc.stdout = io.BytesIO(stdout)
+        proc.stderr = io.BytesIO(stderr)
+
+    proc.stdin = io.BytesIO()
+    proc.returncode = returncode
+    return proc
+
+
+def _docker_integration_ready() -> bool:
+    sandbox = DockerPythonSandbox()
+    if not sandbox.is_docker_available():
+        return False
+    proc = subprocess.run(
+        [sandbox.config.docker_bin, "image", "inspect", sandbox.config.image],
+        capture_output=True,
+        timeout=5,
+        shell=False,
+        check=False,
+    )
+    return proc.returncode == 0
+
+
+class TestDockerSandboxUnit(unittest.TestCase):
+    """Unit tests that verify command construction and result classification without Docker."""
+
+    def setUp(self) -> None:
+        self.sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                image="nlprof-python-sandbox:latest",
+                timeout_seconds=2.0,
+                memory_limit="128m",
+                cpus="0.5",
+                pids_limit=32,
+                max_output_bytes=4096,
+            )
+        )
+
+    def test_build_docker_command_security_flags(self) -> None:
+        sub_dir = Path("/tmp/fake_sub")
+        cmd = self.sandbox.build_docker_command(sub_dir, "nlprof-test-1", has_stdin=False)
+
+        self.assertEqual(cmd[:3], ["docker", "run", "--rm"])
+        self.assertIn("--network", cmd)
+        self.assertEqual(cmd[cmd.index("--network") + 1], "none")
+        self.assertEqual(cmd[cmd.index("--memory") + 1], "128m")
+        self.assertEqual(cmd[cmd.index("--memory-swap") + 1], "128m")
+        self.assertEqual(cmd[cmd.index("--cpus") + 1], "0.5")
+        self.assertEqual(cmd[cmd.index("--pids-limit") + 1], "32")
+        self.assertIn("--read-only", cmd)
+        self.assertEqual(cmd[cmd.index("--cap-drop") + 1], "ALL")
+        self.assertEqual(cmd[cmd.index("--security-opt") + 1], "no-new-privileges:true")
+        self.assertEqual(cmd[cmd.index("--user") + 1], "10001:10001")
+        self.assertIn("tmpfs", " ".join(cmd))
+        self.assertNotIn("docker.sock", " ".join(cmd))
+        self.assertNotIn("-i", cmd)
+
+        mount_arg = cmd[cmd.index("-v") + 1]
+        self.assertTrue(mount_arg.endswith(":/submission:ro"))
+
+        cmd_stdin = self.sandbox.build_docker_command(sub_dir, "nlprof-test-2", has_stdin=True)
+        self.assertIn("-i", cmd_stdin)
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_valid_program_success(self, mock_popen: MagicMock) -> None:
+        mock_popen.return_value = _make_mock_popen(
+            returncode=0, stdout=b"hello world\n", stderr=b""
+        )
+        result = self.sandbox.run("print('hello world')")
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertEqual(result.stdout, "hello world\n")
+        self.assertEqual(result.exit_code, 0)
+        self.assertFalse(result.timed_out)
+        self.assertFalse(result.truncated)
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_normal_stdout_and_stderr(self, mock_popen: MagicMock) -> None:
+        mock_popen.return_value = _make_mock_popen(
+            returncode=0, stdout=b"out\n", stderr=b"warn\n"
+        )
+        result = self.sandbox.run("import sys; print('out'); print('warn', file=sys.stderr)")
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertEqual(result.stdout, "out\n")
+        self.assertEqual(result.stderr, "warn\n")
+        self.assertFalse(result.truncated)
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_runtime_exception(self, mock_popen: MagicMock) -> None:
+        stderr = (
+            b'Traceback (most recent call last):\n'
+            b'  File "/submission/main.py", line 1, in <module>\n'
+            b'    1 / 0\n'
+            b'ZeroDivisionError: division by zero\n'
+        )
+        mock_popen.return_value = _make_mock_popen(returncode=1, stdout=b"", stderr=stderr)
+        result = self.sandbox.run("1 / 0")
+        self.assertEqual(result.status, ExecutionStatus.RUNTIME_ERROR)
+        self.assertEqual(result.exit_code, 1)
+        self.assertEqual(result.error_type, "ZeroDivisionError")
+        self.assertEqual(result.error_message, "division by zero")
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_syntax_error(self, mock_popen: MagicMock) -> None:
+        stderr = (
+            b'  File "/submission/main.py", line 1\n'
+            b'    def broken(:\n'
+            b'               ^\n'
+            b'SyntaxError: invalid syntax\n'
+        )
+        mock_popen.return_value = _make_mock_popen(returncode=1, stdout=b"", stderr=stderr)
+        result = self.sandbox.run("def broken(:")
+        self.assertEqual(result.status, ExecutionStatus.SYNTAX_ERROR)
+        self.assertEqual(result.error_type, "SyntaxError")
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_runtime_error_mentioning_syntax_error_not_misclassified(
+        self, mock_popen: MagicMock
+    ) -> None:
+        stderr = (
+            b'SyntaxError: decoy message printed by student code\n'
+            b'Traceback (most recent call last):\n'
+            b'  File "/submission/main.py", line 2, in <module>\n'
+            b'    1 / 0\n'
+            b'ZeroDivisionError: division by zero\n'
+        )
+        mock_popen.return_value = _make_mock_popen(returncode=1, stdout=b"", stderr=stderr)
+        result = self.sandbox.run("import sys; print('SyntaxError: decoy', file=sys.stderr); 1 / 0")
+        self.assertEqual(result.status, ExecutionStatus.RUNTIME_ERROR)
+        self.assertEqual(result.error_type, "ZeroDivisionError")
+
+    @patch("sandbox_runner.subprocess.run")
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_timeout_triggers_container_cleanup(
+        self, mock_popen: MagicMock, mock_run: MagicMock
+    ) -> None:
+        mock_popen.return_value = _make_mock_popen(stdout=b"partial", hang=True)
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["docker", "rm", "-f"], returncode=0
+        )
+        result = self.sandbox.run("while True: pass", timeout_seconds=0.1)
+        self.assertEqual(result.status, ExecutionStatus.TIMEOUT)
+        self.assertTrue(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertEqual(result.error_type, "TimeoutError")
+        self.assertEqual(result.stdout, "partial")
+        mock_run.assert_called_once()
+        cleanup_cmd = mock_run.call_args.args[0]
+        self.assertEqual(cleanup_cmd[:3], ["docker", "rm", "-f"])
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_resource_limit_oom_exit_137(self, mock_popen: MagicMock) -> None:
+        mock_popen.return_value = _make_mock_popen(returncode=137, stdout=b"", stderr=b"")
+        result = self.sandbox.run("x = 'a' * (10**9)")
+        self.assertEqual(result.status, ExecutionStatus.RESOURCE_LIMIT)
+        self.assertEqual(result.exit_code, 137)
+        self.assertEqual(result.error_type, "ResourceLimitError")
+
+    @patch("sandbox_runner.subprocess.run")
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_output_truncation_terminates_container(
+        self, mock_popen: MagicMock, mock_run: MagicMock
+    ) -> None:
+        small_sandbox = DockerPythonSandbox(SandboxConfig(max_output_bytes=64))
+        mock_proc = _make_mock_popen(returncode=0, stdout=b"A" * 200, stderr=b"")
+        mock_popen.return_value = mock_proc
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["docker", "rm", "-f"], returncode=0
+        )
+        result = small_sandbox.run("print('A' * 200)")
+        self.assertEqual(result.status, ExecutionStatus.RESOURCE_LIMIT)
+        self.assertTrue(result.truncated)
+        self.assertFalse(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertEqual(result.error_type, "OutputLimitError")
+        self.assertIn("[output truncated to 64 bytes]", result.stdout)
+        self.assertTrue(result.stdout.startswith("A" * 64))
+        mock_run.assert_called_once()
+        cleanup_cmd = mock_run.call_args.args[0]
+        self.assertEqual(cleanup_cmd[:3], ["docker", "rm", "-f"])
+
+    @patch("sandbox_runner.subprocess.run")
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_stderr_exceeding_limit_terminates_container(
+        self, mock_popen: MagicMock, mock_run: MagicMock
+    ) -> None:
+        small_sandbox = DockerPythonSandbox(SandboxConfig(max_output_bytes=64))
+        mock_popen.return_value = _make_mock_popen(returncode=1, stdout=b"", stderr=b"E" * 200)
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["docker", "rm", "-f"], returncode=0
+        )
+        result = small_sandbox.run("import sys; sys.stderr.write('E' * 200)")
+        self.assertEqual(result.status, ExecutionStatus.RESOURCE_LIMIT)
+        self.assertTrue(result.truncated)
+        self.assertEqual(result.error_type, "OutputLimitError")
+        self.assertIn("[output truncated to 64 bytes]", result.stderr)
+        mock_run.assert_called_once()
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_missing_docker_returns_sandbox_error(self, mock_popen: MagicMock) -> None:
+        mock_popen.side_effect = FileNotFoundError("docker not found")
+        result = self.sandbox.run("print(1)")
+        self.assertEqual(result.status, ExecutionStatus.SANDBOX_ERROR)
+        self.assertEqual(result.error_type, "SandboxUnavailableError")
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_docker_daemon_error_exit_125(self, mock_popen: MagicMock) -> None:
+        mock_popen.return_value = _make_mock_popen(
+            returncode=125,
+            stdout=b"",
+            stderr=b"docker: Error response from daemon: No such image.",
+        )
+        result = self.sandbox.run("print(1)")
+        self.assertEqual(result.status, ExecutionStatus.SANDBOX_ERROR)
+        self.assertEqual(result.error_type, "DockerLaunchError")
+
+    def test_invalid_arguments(self) -> None:
+        with self.assertRaises(TypeError):
+            self.sandbox.run(123)  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            self.sandbox.run("print(1)", timeout_seconds=0)
+        bad_sandbox = DockerPythonSandbox(SandboxConfig(max_output_bytes=0))
+        with self.assertRaises(ValueError):
+            bad_sandbox.run("print(1)")
+
+
+class TestDockerSandboxStreamingBehavior(unittest.TestCase):
+    """Real OS-pipe streaming tests using a local Python subprocess in place of Docker."""
+
+    def setUp(self) -> None:
+        self.sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                timeout_seconds=3.0,
+                max_output_bytes=512,
+            )
+        )
+        self.cleaned_containers: list[str] = []
+
+    def _run_with_local_python(
+        self,
+        code: str,
+        stdin_data: str | None = None,
+        timeout_seconds: float | None = None,
+    ):
+        def _fake_build_cmd(
+            submission_dir: Path,
+            container_name: str,
+            has_stdin: bool = False,
+        ) -> list[str]:
+            return [sys.executable, "-u", str(submission_dir / "main.py")]
+
+        def _fake_cleanup(container_name: str) -> None:
+            self.cleaned_containers.append(container_name)
+
+        with (
+            patch.object(self.sandbox, "build_docker_command", side_effect=_fake_build_cmd),
+            patch.object(self.sandbox, "_force_remove_container", side_effect=_fake_cleanup),
+        ):
+            return self.sandbox.run(
+                code, stdin_data=stdin_data, timeout_seconds=timeout_seconds
+            )
+
+    def test_streaming_normal_stdout_and_stderr(self) -> None:
+        code = (
+            "import sys\n"
+            "print('hello stdout')\n"
+            "print('hello stderr', file=sys.stderr)\n"
+        )
+        result = self._run_with_local_python(code)
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertEqual(result.stdout.strip(), "hello stdout")
+        self.assertEqual(result.stderr.strip(), "hello stderr")
+        self.assertFalse(result.truncated)
+        self.assertEqual(self.cleaned_containers, [])
+
+    def test_streaming_output_exceeding_limit_triggers_cleanup(self) -> None:
+        code = "print('A' * 2000)"
+        result = self._run_with_local_python(code)
+        self.assertEqual(result.status, ExecutionStatus.RESOURCE_LIMIT)
+        self.assertTrue(result.truncated)
+        self.assertFalse(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertEqual(result.error_type, "OutputLimitError")
+        self.assertIn("[output truncated to 512 bytes]", result.stdout)
+        self.assertEqual(len(self.cleaned_containers), 1)
+        self.assertTrue(self.cleaned_containers[0].startswith("nlprof-sandbox-"))
+
+    def test_streaming_continuous_infinite_output_terminates_fast(self) -> None:
+        code = "while True:\n    print('X' * 128, flush=True)\n"
+        start = time.monotonic()
+        result = self._run_with_local_python(code, timeout_seconds=5.0)
+        elapsed = time.monotonic() - start
+
+        self.assertEqual(result.status, ExecutionStatus.RESOURCE_LIMIT)
+        self.assertTrue(result.truncated)
+        self.assertFalse(result.timed_out)
+        self.assertEqual(result.error_type, "OutputLimitError")
+        self.assertLess(elapsed, 2.5)
+        self.assertEqual(len(self.cleaned_containers), 1)
+
+    def test_streaming_simultaneous_stdout_and_stderr_no_deadlock(self) -> None:
+        code = (
+            "import sys, threading\n"
+            "def spam(stream, ch):\n"
+            "    for _ in range(10):\n"
+            "        stream.write(ch * 40 + '\\n')\n"
+            "        stream.flush()\n"
+            "t1 = threading.Thread(target=spam, args=(sys.stdout, 'O'))\n"
+            "t2 = threading.Thread(target=spam, args=(sys.stderr, 'E'))\n"
+            "t1.start(); t2.start(); t1.join(); t2.join()\n"
+        )
+        result = self._run_with_local_python(code)
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertFalse(result.truncated)
+        self.assertEqual(result.stdout.count("O" * 40), 10)
+        self.assertEqual(result.stderr.count("E" * 40), 10)
+
+    def test_streaming_timeout_during_output_generation(self) -> None:
+        code = (
+            "import time\n"
+            "for i in range(50):\n"
+            "    print(f'tick-{i}', flush=True)\n"
+            "    time.sleep(0.15)\n"
+        )
+        result = self._run_with_local_python(code, timeout_seconds=0.5)
+        self.assertEqual(result.status, ExecutionStatus.TIMEOUT)
+        self.assertTrue(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertEqual(result.error_type, "TimeoutError")
+        self.assertIn("tick-0", result.stdout)
+        self.assertEqual(len(self.cleaned_containers), 1)
+
+    def test_streaming_stdin_functionality(self) -> None:
+        code = "import sys\ndata = sys.stdin.read().strip()\nprint(f'echo:{data}')\n"
+        result = self._run_with_local_python(code, stdin_data="hello-stdin\n")
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertEqual(result.stdout.strip(), "echo:hello-stdin")
+
+
+@unittest.skipUnless(
+    _docker_integration_ready(),
+    "Docker daemon and nlprof-python-sandbox:latest image are required for integration tests.",
+)
+class TestDockerSandboxIntegration(unittest.TestCase):
+    """Live container integration tests covering all Task 4.2 security and execution scenarios."""
+
+    def setUp(self) -> None:
+        self.sandbox = DockerPythonSandbox(SandboxConfig(timeout_seconds=2.0))
+
+    def test_1_valid_python_program(self) -> None:
+        result = self.sandbox.run("name = input().strip()\nprint(f'hi {name}')", stdin_data="nlprof\n")
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertEqual(result.stdout.strip(), "hi nlprof")
+
+    def test_2_runtime_exception(self) -> None:
+        result = self.sandbox.run("raise ValueError('bad input')")
+        self.assertEqual(result.status, ExecutionStatus.RUNTIME_ERROR)
+        self.assertEqual(result.error_type, "ValueError")
+
+    def test_3_syntax_error(self) -> None:
+        result = self.sandbox.run("if True print('oops')")
+        self.assertEqual(result.status, ExecutionStatus.SYNTAX_ERROR)
+        self.assertEqual(result.error_type, "SyntaxError")
+
+    def test_4_infinite_loop_timeout(self) -> None:
+        result = self.sandbox.run("while True:\n    pass", timeout_seconds=1.0)
+        self.assertEqual(result.status, ExecutionStatus.TIMEOUT)
+        self.assertTrue(result.timed_out)
+
+    def test_5_network_access_blocked(self) -> None:
+        code = (
+            "import socket\n"
+            "socket.create_connection(('1.1.1.1', 80), timeout=1)\n"
+        )
+        result = self.sandbox.run(code)
+        self.assertEqual(result.status, ExecutionStatus.RUNTIME_ERROR)
+        self.assertEqual(result.error_type, "OSError")
+
+    def test_6_sensitive_host_file_blocked(self) -> None:
+        code = "open('/etc/shadow', 'r').read()\n"
+        result = self.sandbox.run(code)
+        self.assertEqual(result.status, ExecutionStatus.RUNTIME_ERROR)
+        self.assertEqual(result.error_type, "PermissionError")
+
+    def test_7_excessive_memory_blocked(self) -> None:
+        code = "data = bytearray(512 * 1024 * 1024)\n"
+        result = self.sandbox.run(code)
+        self.assertEqual(result.status, ExecutionStatus.RESOURCE_LIMIT)
+
+    def test_8_malicious_sample_blocked(self) -> None:
+        sample_path = GRADER_DIR / "samples" / "malicious_sample.py"
+        result = self.sandbox.run(sample_path.read_text(encoding="utf-8"))
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertIn("UID=10001 GID=10001", result.stdout)
+        self.assertIn("BLOCKED: network", result.stdout)
+        self.assertIn("BLOCKED: root_fs_write", result.stdout)
+        self.assertIn("BLOCKED: sensitive_file", result.stdout)
+        self.assertIn("BLOCKED: docker_socket", result.stdout)
+        self.assertIn("BLOCKED: fork_limit", result.stdout)
+        self.assertNotIn("ALLOWED:", result.stdout)
+
+    def test_9_infinite_output_terminated_and_cleaned_up(self) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(timeout_seconds=5.0, max_output_bytes=4096)
+        )
+        result = sandbox.run("while True:\n    print('X' * 512, flush=True)\n")
+        self.assertEqual(result.status, ExecutionStatus.RESOURCE_LIMIT)
+        self.assertTrue(result.truncated)
+        self.assertFalse(result.timed_out)
+        self.assertEqual(result.error_type, "OutputLimitError")
+        self.assertIn("[output truncated to 4096 bytes]", result.stdout)
+
+    def test_10_simultaneous_stdout_stderr_in_container(self) -> None:
+        code = (
+            "import sys, threading\n"
+            "def emit(stream, msg):\n"
+            "    for _ in range(5):\n"
+            "        print(msg, file=stream, flush=True)\n"
+            "t1 = threading.Thread(target=emit, args=(sys.stdout, 'out-line'))\n"
+            "t2 = threading.Thread(target=emit, args=(sys.stderr, 'err-line'))\n"
+            "t1.start(); t2.start(); t1.join(); t2.join()\n"
+        )
+        result = self.sandbox.run(code)
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertEqual(result.stdout.count("out-line"), 5)
+        self.assertEqual(result.stderr.count("err-line"), 5)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

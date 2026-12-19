@@ -1,0 +1,152 @@
+{
+  "rubric_id": "rubric_py_factorial_01",
+  "title": "Python Factorial Function",
+  "version": "1.0",
+  "question_type": "code",
+  "topic_ids": ["T02"],
+  "total_points": 10,
+  "description": "Evaluates a Python implementation of factorial(n) for correctness on standard inputs, boundary cases (0 and 1), invalid negative inputs, and code clarity.",
+  "general_guidelines": "All unit tests run inside an isolated Python sandbox without network access. Code quality is evaluated only if the submission passes static safety checks.",
+  "criteria": [
+    {
+      "id": "c1_edge_cases",
+      "name": "Base and Edge Cases",
+      "description": "Handles mathematical base cases (0! = 1, 1! = 1) and rejects negative integers.",
+      "criterion_type": "code_test",
+      "points": 3,
+      "evaluation_method": "unit_tests",
+      "expected_elements": [
+        "Returns 1 when n == 0.",
+        "Returns 1 when n == 1.",
+        "Raises ValueError when n < 0."
+      ],
+      "code_tests": [
+        {
+          "test_id": "test_factorial_zero",
+          "name": "Base case n=0",
+          "description": "Checks that 0! returns 1.",
+          "interface": "function",
+          "function_name": "factorial",
+          "args": [0],
+          "expected_output": 1,
+          "points": 1,
+          "visibility": "public",
+          "is_edge_case": true,
+          "timeout_seconds": 1.0
+        },
+        {
+          "test_id": "test_factorial_one",
+          "name": "Base case n=1",
+          "description": "Checks that 1! returns 1.",
+          "interface": "function",
+          "function_name": "factorial",
+          "args": [1],
+          "expected_output": 1,
+          "points": 1,
+          "visibility": "public",
+          "is_edge_case": true,
+          "timeout_seconds": 1.0
+        },
+        {
+          "test_id": "test_factorial_negative",
+          "name": "Negative input raises ValueError",
+          "description": "Checks that negative input n=-1 raises ValueError.",
+          "interface": "function",
+          "function_name": "factorial",
+          "args": [-1],
+          "expected_exception": "ValueError",
+          "points": 1,
+          "visibility": "hidden",
+          "is_edge_case": true,
+          "timeout_seconds": 1.0
+        }
+      ]
+    },
+    {
+      "id": "c2_core_correctness",
+      "name": "Core Factorial Computation",
+      "description": "Computes exact integer factorials for positive integers n > 1.",
+      "criterion_type": "code_test",
+      "points": 5,
+      "evaluation_method": "unit_tests",
+      "expected_elements": [
+        "Computes n! accurately for small and medium positive integers.",
+        "Supports standard positional and keyword argument invocation."
+      ],
+      "code_tests": [
+        {
+          "test_id": "test_factorial_two",
+          "name": "Small input n=2",
+          "interface": "function",
+          "function_name": "factorial",
+          "args": [2],
+          "expected_output": 2,
+          "points": 1,
+          "visibility": "public",
+          "is_edge_case": false,
+          "timeout_seconds": 1.0
+        },
+        {
+          "test_id": "test_factorial_five",
+          "name": "Standard input n=5",
+          "interface": "function",
+          "function_name": "factorial",
+          "args": [5],
+          "expected_output": 120,
+          "points": 2,
+          "visibility": "public",
+          "is_edge_case": false,
+          "timeout_seconds": 1.0
+        },
+        {
+          "test_id": "test_factorial_ten_hidden",
+          "name": "Larger input n=10",
+          "interface": "function",
+          "function_name": "factorial",
+          "args": [10],
+          "expected_output": 3628800,
+          "points": 1,
+          "visibility": "hidden",
+          "is_edge_case": false,
+          "timeout_seconds": 1.0
+        },
+        {
+          "test_id": "test_factorial_kwarg_hidden",
+          "name": "Keyword argument invocation n=6",
+          "interface": "function",
+          "function_name": "factorial",
+          "args": [],
+          "kwargs": {"n": 6},
+          "expected_output": 720,
+          "points": 1,
+          "visibility": "hidden",
+          "is_edge_case": false,
+          "timeout_seconds": 1.0
+        }
+      ]
+    },
+    {
+      "id": "c3_code_quality",
+      "name": "Code Clarity and Efficiency",
+      "description": "Assesses algorithmic clarity, O(n) time complexity, and clean Python style.",
+      "criterion_type": "code_quality",
+      "points": 2,
+      "evaluation_method": "llm_semantic",
+      "expected_elements": [
+        "Uses a clear iterative loop or clean recursion without redundant work (O(n) time).",
+        "Uses descriptive variable names and avoids unnecessary global state."
+      ],
+      "grading_guidelines": "Both iterative and recursive solutions receive full credit if clean and O(n). Deduct 1 point for hardcoding lookup tables or using math.factorial directly if the exercise asks to implement the algorithm.",
+      "accepted_alternatives": [
+        "Iterative for-loop accumulation.",
+        "Clean recursive implementation with explicit base cases."
+      ],
+      "partial_credit_rules": [
+        {
+          "condition": "Correct O(n) logic but poor readability or missing docstring/type hints",
+          "points": 1
+        }
+      ]
+    }
+  ]
+}
