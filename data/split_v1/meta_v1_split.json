@@ -1,0 +1,3726 @@
+{
+ "QA001": {
+  "source": "E03",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA001"
+ },
+ "QA002": {
+  "source": "E03",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA001"
+ },
+ "QA003": {
+  "source": "E03",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA001"
+ },
+ "QA004": {
+  "source": "E05",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA005": {
+  "source": "E05",
+  "split": "excluded",
+  "type": "theory",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA005"
+ },
+ "QA006": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA001"
+ },
+ "QA007": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05",
+   "T11"
+  ],
+  "group": "QA007"
+ },
+ "QA008": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA008"
+ },
+ "QA009": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA005"
+ },
+ "QA010": {
+  "source": "E05",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA010"
+ },
+ "QA011": {
+  "source": "B06",
+  "split": "dev",
+  "type": "code_output",
+  "topic_ids": [
+   "T01"
+  ],
+  "group": "QA011"
+ },
+ "QA012": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA012"
+ },
+ "QA013": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA013"
+ },
+ "QA014": {
+  "source": "H01",
+  "split": "dev",
+  "type": "code_output",
+  "topic_ids": [
+   "T08",
+   "T09"
+  ],
+  "group": "QA014"
+ },
+ "QA015": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA015"
+ },
+ "QA016": {
+  "source": "B06",
+  "split": "dev",
+  "type": "code_debug",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA016"
+ },
+ "QA017": {
+  "source": "B06",
+  "split": "dev",
+  "type": "code_debug",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA017"
+ },
+ "QA018": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA018"
+ },
+ "QA019": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T04",
+   "T05"
+  ],
+  "group": "QA019"
+ },
+ "QA020": {
+  "source": "H01",
+  "split": "dev",
+  "type": "code_debug",
+  "topic_ids": [
+   "T08",
+   "T10"
+  ],
+  "group": "QA020"
+ },
+ "QA021": {
+  "source": "E03",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA001"
+ },
+ "QA022": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T04",
+   "T03"
+  ],
+  "group": "QA001"
+ },
+ "QA023": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02",
+   "T04"
+  ],
+  "group": "QA001"
+ },
+ "QA024": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA001"
+ },
+ "QA025": {
+  "source": "E03",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T05",
+   "T11"
+  ],
+  "group": "QA007"
+ },
+ "QA026": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02",
+   "T05"
+  ],
+  "group": "QA007"
+ },
+ "QA027": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA007"
+ },
+ "QA028": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05",
+   "T11"
+  ],
+  "group": "QA007"
+ },
+ "QA029": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05",
+   "T11"
+  ],
+  "group": "QA007"
+ },
+ "QA030": {
+  "source": "E03",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05",
+   "T11"
+  ],
+  "group": "QA007"
+ },
+ "QA031": {
+  "source": "E05",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA010"
+ },
+ "QA032": {
+  "source": "E05",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA010"
+ },
+ "QA033": {
+  "source": "E05",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA010"
+ },
+ "QA034": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA034"
+ },
+ "QA035": {
+  "source": "E05",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA035"
+ },
+ "QA036": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA036"
+ },
+ "QA037": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA037"
+ },
+ "QA038": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA038"
+ },
+ "QA039": {
+  "source": "E05",
+  "split": "excluded",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA039"
+ },
+ "QA040": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05",
+   "T06"
+  ],
+  "group": "QA040"
+ },
+ "QA041": {
+  "source": "E05",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA041"
+ },
+ "QA042": {
+  "source": "E05",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA042"
+ },
+ "QA043": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "group": "QA043"
+ },
+ "QA044": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10"
+  ],
+  "group": "QA044"
+ },
+ "QA045": {
+  "source": "E05",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T13"
+  ],
+  "group": "QA045"
+ },
+ "QA046": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10"
+  ],
+  "group": "QA046"
+ },
+ "QA047": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10",
+   "T11"
+  ],
+  "group": "QA047"
+ },
+ "QA048": {
+  "source": "E05",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA048"
+ },
+ "QA049": {
+  "source": "E05",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA049"
+ },
+ "QA050": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA051": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA052": {
+  "source": "E05",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA053": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA054": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA055": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA056": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA057": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA004"
+ },
+ "QA058": {
+  "source": "E05",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T08",
+   "T09"
+  ],
+  "group": "QA058"
+ },
+ "QA059": {
+  "source": "E05",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T08",
+   "T09"
+  ],
+  "group": "QA058"
+ },
+ "QA060": {
+  "source": "E05",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T08",
+   "T09"
+  ],
+  "group": "QA058"
+ },
+ "QA061": {
+  "source": "E05",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T08",
+   "T09"
+  ],
+  "group": "QA058"
+ },
+ "QA062": {
+  "source": "E05",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T08",
+   "T09"
+  ],
+  "group": "QA058"
+ },
+ "QA063": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA005"
+ },
+ "QA064": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA005"
+ },
+ "QA065": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T05",
+   "T06"
+  ],
+  "group": "QA005"
+ },
+ "QA066": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA066"
+ },
+ "QA067": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA066"
+ },
+ "QA068": {
+  "source": "E05",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA066"
+ },
+ "QA069": {
+  "source": "E05",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA066"
+ },
+ "QA070": {
+  "source": "E05",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA066"
+ },
+ "QA071": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T01",
+   "T02"
+  ],
+  "group": "QA071"
+ },
+ "QA072": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA072"
+ },
+ "QA073": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA073"
+ },
+ "QA074": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA074"
+ },
+ "QA075": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA075"
+ },
+ "QA076": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA076"
+ },
+ "QA077": {
+  "source": "E04",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA077"
+ },
+ "QA078": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA078"
+ },
+ "QA079": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA079"
+ },
+ "QA080": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA080"
+ },
+ "QA081": {
+  "source": "E04",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA081"
+ },
+ "QA082": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04",
+   "T14"
+  ],
+  "group": "QA082"
+ },
+ "QA083": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04",
+   "T14"
+  ],
+  "group": "QA082"
+ },
+ "QA084": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04",
+   "T14"
+  ],
+  "group": "QA082"
+ },
+ "QA085": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA085"
+ },
+ "QA086": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA086"
+ },
+ "QA087": {
+  "source": "E04",
+  "split": "excluded",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA087"
+ },
+ "QA088": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA088"
+ },
+ "QA089": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA089"
+ },
+ "QA090": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T07",
+   "T08"
+  ],
+  "group": "QA090"
+ },
+ "QA091": {
+  "source": "E04",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA091"
+ },
+ "QA092": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA092"
+ },
+ "QA093": {
+  "source": "U01",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA093"
+ },
+ "QA094": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA093"
+ },
+ "QA095": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA095"
+ },
+ "QA096": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA096"
+ },
+ "QA097": {
+  "source": "U01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA097"
+ },
+ "QA098": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA098"
+ },
+ "QA099": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA099"
+ },
+ "QA100": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA100"
+ },
+ "QA101": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA101"
+ },
+ "QA102": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA102"
+ },
+ "QA103": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA103"
+ },
+ "QA104": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA104"
+ },
+ "QA105": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA104"
+ },
+ "QA106": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA104"
+ },
+ "QA107": {
+  "source": "U01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA107"
+ },
+ "QA108": {
+  "source": "U01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA108"
+ },
+ "QA109": {
+  "source": "U01",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA109"
+ },
+ "QA110": {
+  "source": "U01",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA110"
+ },
+ "QA111": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA111"
+ },
+ "QA112": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA111"
+ },
+ "QA113": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA111"
+ },
+ "QA114": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA111"
+ },
+ "QA115": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA115"
+ },
+ "QA116": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA115"
+ },
+ "QA117": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA115"
+ },
+ "QA118": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA115"
+ },
+ "QA119": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA115"
+ },
+ "QA120": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA115"
+ },
+ "QA121": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA115"
+ },
+ "QA122": {
+  "source": "U01",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA115"
+ },
+ "QA123": {
+  "source": "U01",
+  "split": "excluded",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA123"
+ },
+ "QA124": {
+  "source": "U01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA124"
+ },
+ "QA125": {
+  "source": "U01",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA125"
+ },
+ "QA126": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA126"
+ },
+ "QA127": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA126"
+ },
+ "QA128": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA126"
+ },
+ "QA129": {
+  "source": "U01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA126"
+ },
+ "QA130": {
+  "source": "U01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA126"
+ },
+ "QA131": {
+  "source": "U01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA131"
+ },
+ "QA132": {
+  "source": "U01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA132"
+ },
+ "QA133": {
+  "source": "U01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA133"
+ },
+ "QA134": {
+  "source": "U02",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA134"
+ },
+ "QA135": {
+  "source": "U02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA135"
+ },
+ "QA136": {
+  "source": "U02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA135"
+ },
+ "QA137": {
+  "source": "U02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA135"
+ },
+ "QA138": {
+  "source": "U02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA135"
+ },
+ "QA139": {
+  "source": "U02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA135"
+ },
+ "QA140": {
+  "source": "U02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA135"
+ },
+ "QA141": {
+  "source": "U02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA135"
+ },
+ "QA142": {
+  "source": "U02",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA142"
+ },
+ "QA143": {
+  "source": "U02",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA142"
+ },
+ "QA144": {
+  "source": "U02",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA142"
+ },
+ "QA145": {
+  "source": "U02",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA142"
+ },
+ "QA146": {
+  "source": "U02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "answers": "written",
+  "group": "QA146"
+ },
+ "QA147": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T01"
+  ],
+  "group": "QA147"
+ },
+ "QA148": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T01"
+  ],
+  "group": "QA148"
+ },
+ "QA149": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA149"
+ },
+ "QA150": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA150"
+ },
+ "QA151": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA151"
+ },
+ "QA152": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA152"
+ },
+ "QA153": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA153"
+ },
+ "QA154": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA154"
+ },
+ "QA155": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA155"
+ },
+ "QA156": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA156"
+ },
+ "QA157": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA157"
+ },
+ "QA158": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA158"
+ },
+ "QA159": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T06"
+  ],
+  "group": "QA159"
+ },
+ "QA160": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T06"
+  ],
+  "group": "QA160"
+ },
+ "QA161": {
+  "source": "E02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA161"
+ },
+ "QA162": {
+  "source": "E02",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA162"
+ },
+ "QA163": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA163"
+ },
+ "QA164": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA164"
+ },
+ "QA165": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA165"
+ },
+ "QA166": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "answers": "written",
+  "group": "QA166"
+ },
+ "QA167": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "answers": "written",
+  "group": "QA167"
+ },
+ "QA168": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "answers": "written",
+  "group": "QA168"
+ },
+ "QA169": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "answers": "written",
+  "group": "QA169"
+ },
+ "QA170": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA170"
+ },
+ "QA171": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03",
+   "T02"
+  ],
+  "answers": "written",
+  "group": "QA171"
+ },
+ "QA172": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03",
+   "T14"
+  ],
+  "answers": "written",
+  "group": "QA172"
+ },
+ "QA173": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "answers": "written",
+  "group": "QA173"
+ },
+ "QA174": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "answers": "written",
+  "group": "QA174"
+ },
+ "QA175": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T07",
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA175"
+ },
+ "QA176": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T11"
+  ],
+  "answers": "written",
+  "group": "QA176"
+ },
+ "QA177": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T11"
+  ],
+  "answers": "written",
+  "group": "QA177"
+ },
+ "QA178": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T11"
+  ],
+  "answers": "written",
+  "group": "QA178"
+ },
+ "QA179": {
+  "source": "E01",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T11"
+  ],
+  "answers": "written",
+  "group": "QA179"
+ },
+ "QA180": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "group": "QA180"
+ },
+ "QA181": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T13",
+   "T09"
+  ],
+  "answers": "written",
+  "group": "QA181"
+ },
+ "QA182": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "group": "QA182"
+ },
+ "QA183": {
+  "source": "E01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T11",
+   "T09"
+  ],
+  "answers": "written",
+  "group": "QA183"
+ },
+ "QA184": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA185": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02",
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA186": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA187": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA188": {
+  "source": "E01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA189": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA190": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA191": {
+  "source": "E01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA192": {
+  "source": "E01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T03",
+   "T14"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA193": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03",
+   "T14"
+  ],
+  "answers": "written",
+  "group": "QA184"
+ },
+ "QA194": {
+  "source": "E01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA194"
+ },
+ "QA195": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA194"
+ },
+ "QA196": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA194"
+ },
+ "QA197": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA194"
+ },
+ "QA198": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA194"
+ },
+ "QA199": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA194"
+ },
+ "QA200": {
+  "source": "E01",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA194"
+ },
+ "QA201": {
+  "source": "E01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA194"
+ },
+ "QA202": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA202"
+ },
+ "QA203": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA202"
+ },
+ "QA204": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA202"
+ },
+ "QA205": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA202"
+ },
+ "QA206": {
+  "source": "E01",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA206"
+ },
+ "QA207": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA206"
+ },
+ "QA208": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA206"
+ },
+ "QA209": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA206"
+ },
+ "QA210": {
+  "source": "E01",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA206"
+ },
+ "QA211": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA211"
+ },
+ "QA212": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA211"
+ },
+ "QA213": {
+  "source": "E01",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA211"
+ },
+ "QA214": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA214"
+ },
+ "QA215": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA214"
+ },
+ "QA216": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA214"
+ },
+ "QA217": {
+  "source": "E01",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA214"
+ },
+ "QA218": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA218"
+ },
+ "QA219": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA218"
+ },
+ "QA220": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA218"
+ },
+ "QA221": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA218"
+ },
+ "QA222": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04",
+   "T06"
+  ],
+  "group": "QA218"
+ },
+ "QA223": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T06",
+   "T04"
+  ],
+  "group": "QA218"
+ },
+ "QA224": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T14",
+   "T04"
+  ],
+  "group": "QA224"
+ },
+ "QA225": {
+  "source": "E01",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T14",
+   "T04"
+  ],
+  "group": "QA224"
+ },
+ "QA226": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T06"
+  ],
+  "group": "QA226"
+ },
+ "QA227": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA227"
+ },
+ "QA228": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA228"
+ },
+ "QA229": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA229"
+ },
+ "QA230": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA230"
+ },
+ "QA231": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA231"
+ },
+ "QA232": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA232"
+ },
+ "QA233": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA233"
+ },
+ "QA234": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T05",
+   "T14"
+  ],
+  "group": "QA234"
+ },
+ "QA235": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA235"
+ },
+ "QA236": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T05",
+   "T11"
+  ],
+  "group": "QA236"
+ },
+ "QA237": {
+  "source": "E06",
+  "split": "test",
+  "type": "mcq",
+  "topic_ids": [
+   "T06",
+   "T04"
+  ],
+  "group": "QA237"
+ },
+ "QA238": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA238"
+ },
+ "QA239": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA238"
+ },
+ "QA240": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA238"
+ },
+ "QA241": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA238"
+ },
+ "QA242": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA238"
+ },
+ "QA243": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA238"
+ },
+ "QA244": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA238"
+ },
+ "QA245": {
+  "source": "E06",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA238"
+ },
+ "QA246": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08",
+   "T06"
+  ],
+  "group": "QA246"
+ },
+ "QA247": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08",
+   "T06"
+  ],
+  "group": "QA246"
+ },
+ "QA248": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08",
+   "T06"
+  ],
+  "group": "QA246"
+ },
+ "QA249": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T08",
+   "T06"
+  ],
+  "group": "QA246"
+ },
+ "QA250": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA250"
+ },
+ "QA251": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA250"
+ },
+ "QA252": {
+  "source": "E06",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA250"
+ },
+ "QA253": {
+  "source": "E06",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA250"
+ },
+ "QA254": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA250"
+ },
+ "QA255": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA250"
+ },
+ "QA256": {
+  "source": "E06",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA256"
+ },
+ "QA257": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA256"
+ },
+ "QA258": {
+  "source": "E06",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA258"
+ },
+ "QA259": {
+  "source": "E06",
+  "split": "test",
+  "type": "theory",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA258"
+ },
+ "QA260": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA260"
+ },
+ "QA261": {
+  "source": "E06",
+  "split": "test",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA260"
+ },
+ "QA262": {
+  "source": "X02",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA262"
+ },
+ "QA263": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T04",
+   "T01"
+  ],
+  "group": "QA263"
+ },
+ "QA264": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA264"
+ },
+ "QA265": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T06",
+   "T08"
+  ],
+  "group": "QA264"
+ },
+ "QA266": {
+  "source": "X02",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T06"
+  ],
+  "group": "QA266"
+ },
+ "QA267": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA267"
+ },
+ "QA268": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA268"
+ },
+ "QA269": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T03"
+  ],
+  "group": "QA268"
+ },
+ "QA270": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA270"
+ },
+ "QA271": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA270"
+ },
+ "QA272": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA272"
+ },
+ "QA273": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10"
+  ],
+  "group": "QA273"
+ },
+ "QA274": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA274"
+ },
+ "QA275": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T08",
+   "T09"
+  ],
+  "group": "QA275"
+ },
+ "QA276": {
+  "source": "X02",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T02",
+   "T05"
+  ],
+  "group": "QA276"
+ },
+ "QA277": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T07",
+   "T09"
+  ],
+  "group": "QA277"
+ },
+ "QA278": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09"
+  ],
+  "group": "QA277"
+ },
+ "QA279": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09"
+  ],
+  "group": "QA277"
+ },
+ "QA280": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T04"
+  ],
+  "group": "QA280"
+ },
+ "QA281": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02",
+   "T04"
+  ],
+  "group": "QA280"
+ },
+ "QA282": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA280"
+ },
+ "QA283": {
+  "source": "X02",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA280"
+ },
+ "QA284": {
+  "source": "X02",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA284"
+ },
+ "QA285": {
+  "source": "X02",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA284"
+ },
+ "QA286": {
+  "source": "X02",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA284"
+ },
+ "QA287": {
+  "source": "X02",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA284"
+ },
+ "QA288": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA288"
+ },
+ "QA289": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA288"
+ },
+ "QA290": {
+  "source": "X03",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA288"
+ },
+ "QA291": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA288"
+ },
+ "QA292": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA288"
+ },
+ "QA293": {
+  "source": "X02",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T12"
+  ],
+  "group": "QA288"
+ },
+ "QA294": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03"
+  ],
+  "answers": "written",
+  "group": "QA268"
+ },
+ "QA295": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T03",
+   "T14"
+  ],
+  "answers": "written",
+  "group": "QA268"
+ },
+ "QA296": {
+  "source": "X02",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T05"
+  ],
+  "answers": "written",
+  "group": "QA284"
+ },
+ "QA297": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "group": "QA277"
+ },
+ "QA298": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "answers": "written",
+  "group": "QA288"
+ },
+ "QA299": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T12"
+  ],
+  "answers": "written",
+  "group": "QA288"
+ },
+ "QA300": {
+  "source": "X02",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T08",
+   "T06"
+  ],
+  "answers": "written",
+  "group": "QA270"
+ },
+ "QA301": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slides 17-21",
+  "group": "QA301"
+ },
+ "QA302": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 20",
+  "group": "QA302"
+ },
+ "QA303": {
+  "source": "L10",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 22",
+  "group": "QA303"
+ },
+ "QA304": {
+  "source": "L10",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 23",
+  "group": "QA303"
+ },
+ "QA305": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 23",
+  "group": "QA305"
+ },
+ "QA306": {
+  "source": "L10",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slides 24-26",
+  "group": "QA306"
+ },
+ "QA307": {
+  "source": "L10",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slides 25-26",
+  "group": "QA307"
+ },
+ "QA308": {
+  "source": "L10",
+  "split": "dev",
+  "type": "theory",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 30",
+  "group": "QA308"
+ },
+ "QA309": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 33",
+  "group": "QA309"
+ },
+ "QA310": {
+  "source": "L10",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09",
+   "T14"
+  ],
+  "answers": "written",
+  "ref": "slides 31-32, 48-49",
+  "group": "QA310"
+ },
+ "QA311": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T14"
+  ],
+  "answers": "written",
+  "ref": "slide 49",
+  "group": "QA311"
+ },
+ "QA312": {
+  "source": "L10",
+  "split": "dev",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 34",
+  "group": "QA312"
+ },
+ "QA313": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 39",
+  "group": "QA313"
+ },
+ "QA314": {
+  "source": "L10",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slide 10",
+  "group": "QA314"
+ },
+ "QA315": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slides 13-14",
+  "group": "QA315"
+ },
+ "QA316": {
+  "source": "L10",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slides 52-55",
+  "group": "QA316"
+ },
+ "QA317": {
+  "source": "L10",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slides 52-54",
+  "group": "QA316"
+ },
+ "QA318": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slides 44-46",
+  "group": "QA318"
+ },
+ "QA319": {
+  "source": "L10",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slide 56",
+  "group": "QA319"
+ },
+ "QA320": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slide 58",
+  "group": "QA320"
+ },
+ "QA321": {
+  "source": "L10",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slides 58-60",
+  "group": "QA321"
+ },
+ "QA322": {
+  "source": "L10",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slides 57-60",
+  "group": "QA321"
+ },
+ "QA323": {
+  "source": "L10",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T09",
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slide 15",
+  "group": "QA323"
+ },
+ "QA324": {
+  "source": "L11",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10",
+   "T05"
+  ],
+  "answers": "written",
+  "ref": "slides 3-4",
+  "group": "QA324"
+ },
+ "QA325": {
+  "source": "L11",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slide 12",
+  "group": "QA325"
+ },
+ "QA326": {
+  "source": "L11",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slide 9",
+  "group": "QA326"
+ },
+ "QA327": {
+  "source": "L11",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T10",
+   "T08"
+  ],
+  "answers": "written",
+  "ref": "slide 10",
+  "group": "QA327"
+ },
+ "QA328": {
+  "source": "L11",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slide 13",
+  "group": "QA328"
+ },
+ "QA329": {
+  "source": "L11",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slides 14-17",
+  "group": "QA329"
+ },
+ "QA330": {
+  "source": "L11",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T10",
+   "T14"
+  ],
+  "answers": "written",
+  "ref": "slides 15-17",
+  "group": "QA330"
+ },
+ "QA331": {
+  "source": "L11",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slides 18-20",
+  "group": "QA331"
+ },
+ "QA332": {
+  "source": "L11",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slides 19-20",
+  "group": "QA332"
+ },
+ "QA333": {
+  "source": "L11",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slide 20",
+  "group": "QA333"
+ },
+ "QA334": {
+  "source": "L11",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T10",
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slides 24-26",
+  "group": "QA334"
+ },
+ "QA335": {
+  "source": "L11",
+  "split": "dev",
+  "type": "derivation",
+  "topic_ids": [
+   "T10",
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slides 28-29",
+  "group": "QA335"
+ },
+ "QA336": {
+  "source": "L11",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "ref": "slides 24-28",
+  "group": "QA336"
+ },
+ "QA337": {
+  "source": "L11",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T10",
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slide 27",
+  "group": "QA337"
+ },
+ "QA338": {
+  "source": "L11",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T10",
+   "T09"
+  ],
+  "answers": "written",
+  "ref": "slides 3-14",
+  "group": "QA338"
+ },
+ "QA339": {
+  "source": "L11",
+  "split": "train",
+  "type": "derivation",
+  "topic_ids": [
+   "T10",
+   "T13"
+  ],
+  "answers": "written",
+  "ref": "slides 9, 25-27 and Ch10 slides 57-60",
+  "group": "QA339"
+ },
+ "QA340": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA340"
+ },
+ "QA341": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T02",
+   "T10"
+  ],
+  "group": "QA340"
+ },
+ "QA342": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA342"
+ },
+ "QA343": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T02",
+   "T08"
+  ],
+  "group": "QA343"
+ },
+ "QA344": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T08",
+   "T04"
+  ],
+  "group": "QA344"
+ },
+ "QA345": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T04",
+   "T06"
+  ],
+  "group": "QA345"
+ },
+ "QA346": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA346"
+ },
+ "QA347": {
+  "source": "H01",
+  "split": "dev",
+  "type": "code_output",
+  "topic_ids": [
+   "T10",
+   "T02"
+  ],
+  "group": "QA347"
+ },
+ "QA348": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T02",
+   "T08"
+  ],
+  "group": "QA348"
+ },
+ "QA349": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T13",
+   "T14"
+  ],
+  "group": "QA349"
+ },
+ "QA350": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T13",
+   "T14"
+  ],
+  "group": "QA350"
+ },
+ "QA351": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T08"
+  ],
+  "group": "QA351"
+ },
+ "QA352": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T09"
+  ],
+  "group": "QA352"
+ },
+ "QA353": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T10"
+  ],
+  "group": "QA353"
+ },
+ "QA354": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T10"
+  ],
+  "group": "QA354"
+ },
+ "QA355": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T10",
+   "T11"
+  ],
+  "group": "QA355"
+ },
+ "QA356": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA356"
+ },
+ "QA357": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T02",
+   "T10"
+  ],
+  "answers": "written",
+  "group": "QA357"
+ },
+ "QA358": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T08",
+   "T02"
+  ],
+  "answers": "written",
+  "group": "QA358"
+ },
+ "QA359": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T04",
+   "T06"
+  ],
+  "answers": "written",
+  "group": "QA359"
+ },
+ "QA360": {
+  "source": "H01",
+  "split": "dev",
+  "type": "code_debug",
+  "topic_ids": [
+   "T13",
+   "T14"
+  ],
+  "answers": "written",
+  "group": "QA360"
+ },
+ "QA361": {
+  "source": "H01",
+  "split": "dev",
+  "type": "code_debug",
+  "topic_ids": [
+   "T13"
+  ],
+  "answers": "written",
+  "group": "QA361"
+ },
+ "QA362": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T10",
+   "T02"
+  ],
+  "answers": "written",
+  "group": "QA362"
+ },
+ "QA363": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T02",
+   "T08"
+  ],
+  "answers": "written",
+  "group": "QA363"
+ },
+ "QA364": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T13"
+  ],
+  "answers": "written",
+  "group": "QA364"
+ },
+ "QA365": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T13"
+  ],
+  "answers": "written",
+  "group": "QA365"
+ },
+ "QA366": {
+  "source": "H01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T05"
+  ],
+  "answers": "written",
+  "group": "QA366"
+ },
+ "QA367": {
+  "source": "H01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T13",
+   "T10"
+  ],
+  "answers": "written",
+  "group": "QA367"
+ },
+ "QA368": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T10"
+  ],
+  "group": "QA368"
+ },
+ "QA369": {
+  "source": "H01",
+  "split": "train",
+  "type": "mcq",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "group": "QA368"
+ },
+ "QA370": {
+  "source": "H01",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T10"
+  ],
+  "answers": "written",
+  "group": "QA370"
+ },
+ "QA371": {
+  "source": "H01",
+  "split": "train",
+  "type": "theory",
+  "topic_ids": [
+   "T10",
+   "T13"
+  ],
+  "answers": "written",
+  "group": "QA371"
+ },
+ "QA372": {
+  "source": "B06",
+  "split": "test",
+  "type": "code_output",
+  "topic_ids": [
+   "T01"
+  ],
+  "group": "QA372"
+ },
+ "QA373": {
+  "source": "B06",
+  "split": "test",
+  "type": "code_debug",
+  "topic_ids": [
+   "T01",
+   "T02"
+  ],
+  "group": "QA373"
+ },
+ "QA374": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T01",
+   "T03"
+  ],
+  "group": "QA374"
+ },
+ "QA375": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T01",
+   "T14"
+  ],
+  "group": "QA375"
+ },
+ "QA376": {
+  "source": "B06",
+  "split": "dev",
+  "type": "code_output",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA376"
+ },
+ "QA377": {
+  "source": "B06",
+  "split": "test",
+  "type": "code_debug",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA377"
+ },
+ "QA378": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T02",
+   "T12"
+  ],
+  "group": "QA378"
+ },
+ "QA379": {
+  "source": "B06",
+  "split": "test",
+  "type": "code_output",
+  "topic_ids": [
+   "T02"
+  ],
+  "group": "QA379"
+ },
+ "QA380": {
+  "source": "B06",
+  "split": "test",
+  "type": "code_output",
+  "topic_ids": [
+   "T05"
+  ],
+  "group": "QA380"
+ },
+ "QA381": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T05",
+   "T11"
+  ],
+  "group": "QA381"
+ },
+ "QA382": {
+  "source": "B06",
+  "split": "test",
+  "type": "code_debug",
+  "topic_ids": [
+   "T04",
+   "T14"
+  ],
+  "group": "QA382"
+ },
+ "QA383": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T04",
+   "T14"
+  ],
+  "group": "QA383"
+ },
+ "QA384": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_debug",
+  "topic_ids": [
+   "T07"
+  ],
+  "group": "QA384"
+ },
+ "QA385": {
+  "source": "B06",
+  "split": "test",
+  "type": "code_output",
+  "topic_ids": [
+   "T07",
+   "T09"
+  ],
+  "group": "QA385"
+ },
+ "QA386": {
+  "source": "B06",
+  "split": "test",
+  "type": "code_debug",
+  "topic_ids": [
+   "T07",
+   "T06"
+  ],
+  "group": "QA385"
+ },
+ "QA387": {
+  "source": "B06",
+  "split": "train",
+  "type": "code_output",
+  "topic_ids": [
+   "T08",
+   "T10",
+   "T13"
+  ],
+  "group": "QA387"
+ }
+}
