@@ -1,68 +1,221 @@
 openapi: 3.1.0
-info: {title: NLProf services, version: 0.1.0, description: "Draft v0.1. Freeze as v1 at M0 (Thu 3 Dec). See docs/PLAN.md section 5."}
+info:
+  title: NLProf services
+  version: 1.0.0
+  description: >
+    Contract v1 (M0, Sat 12 Dec 2026). Every service implements the paths listed
+    for it below and nothing else talks to it except through these paths.
+    services/rag: /v1/chat, /v1/retrieve. services/moe: /v1/chat, /v1/exercises.
+    services/grader: /v1/grade, /v1/verify, /v1/stats. Every service: /health.
+    Changes after M0 need a PR approved by every owner who uses the endpoint
+    (see contracts/CHANGELOG.md).
 paths:
+  /health:
+    get:
+      summary: Liveness check (every service)
+      responses:
+        '200':
+          description: Service is up
+          content: {application/json: {schema: {$ref: '#/components/schemas/Health'}}}
   /v1/chat:
     post:
-      summary: Tutor answer (implemented by services/rag and services/moe)
-      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/ChatRequest'}}}}
-      responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/ChatResponse'}}}}}
+      summary: Tutor answer (services/rag and services/moe)
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ChatRequest'}}}
+      responses:
+        '200':
+          description: Answer in Markdown with LaTeX and code
+          content: {application/json: {schema: {$ref: '#/components/schemas/ChatResponse'}}}
   /v1/retrieve:
     post:
       summary: Top-k course chunks (services/rag)
-      requestBody: {content: {application/json: {schema: {type: object, required: [query], properties: {query: {type: string}, k: {type: integer, default: 5}, filters: {type: array, items: {type: string}}}}}}}
-      responses: {'200': {content: {application/json: {schema: {type: object, properties: {chunks: {type: array, items: {$ref: 'schemas/chunk.json'}}}}}}}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/RetrieveRequest'}}}
+      responses:
+        '200':
+          description: Chunks sorted by descending score
+          content: {application/json: {schema: {$ref: '#/components/schemas/RetrieveResponse'}}}
   /v1/exercises:
     post:
       summary: Generate exercises (services/moe)
-      requestBody: {content: {application/json: {schema: {type: object, required: [topic, difficulty, type], properties: {topic: {type: string}, difficulty: {type: integer, minimum: 1, maximum: 3}, type: {enum: [mcq, theory, code]}, n: {type: integer, default: 3}}}}}}
-      responses: {'200': {content: {application/json: {schema: {type: object, properties: {items: {type: array, items: {$ref: 'schemas/qa_item.json'}}}}}}}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/ExercisesRequest'}}}
+      responses:
+        '200':
+          description: Generated items, each a valid qa_item
+          content: {application/json: {schema: {$ref: '#/components/schemas/ExercisesResponse'}}}
   /v1/grade:
     post:
       summary: Grade a submission (services/grader)
-      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/GradeRequest'}}}}
-      responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/GradeResponse'}}}}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/GradeRequest'}}}
+      responses:
+        '200':
+          description: Per-criterion score, feedback and plagiarism flag
+          content: {application/json: {schema: {$ref: '#/components/schemas/GradeResponse'}}}
   /v1/verify:
     post:
       summary: Safety and best-practice check (services/grader)
-      requestBody: {content: {application/json: {schema: {type: object, required: [content, kind], properties: {content: {type: string}, kind: {enum: [code, answer]}}}}}}
-      responses: {'200': {content: {application/json: {schema: {type: object, properties: {ok: {type: boolean}, issues: {type: array, items: {type: object, properties: {rule: {type: string}, severity: {enum: [low, medium, high]}, line: {type: integer}}}}}}}}}}
+      requestBody:
+        required: true
+        content: {application/json: {schema: {$ref: '#/components/schemas/VerifyRequest'}}}
+      responses:
+        '200':
+          description: ok is false when at least one high-severity issue is found
+          content: {application/json: {schema: {$ref: '#/components/schemas/VerifyResponse'}}}
   /v1/stats:
     get:
       summary: Instructor dashboard aggregates (services/grader)
-      responses: {'200': {content: {application/json: {schema: {type: object}}}}}
+      responses:
+        '200':
+          description: Aggregates over all graded submissions
+          content: {application/json: {schema: {$ref: '#/components/schemas/StatsResponse'}}}
 components:
   schemas:
+    Health:
+      type: object
+      required: [status, service]
+      properties:
+        status: {const: ok}
+        service: {type: string, description: "rag, moe, grader or mock"}
+        version: {type: string}
+    Message:
+      type: object
+      required: [role, content]
+      properties:
+        role: {enum: [user, assistant]}
+        content: {type: string}
     ChatRequest:
       type: object
       required: [message]
       properties:
-        message: {type: string}
-        history: {type: array, items: {type: object, properties: {role: {enum: [user, assistant]}, content: {type: string}}}}
-        task: {enum: [summarize, explain, exercise, feedback, general]}
-        level: {enum: [beginner, intermediate, advanced]}
+        message: {type: string, minLength: 1}
+        history: {type: array, items: {$ref: '#/components/schemas/Message'}}
+        task:
+          enum: [summarize, explain, exercise, feedback, general]
+          description: "Optional hint. MoE routes by itself when absent; RAG uses it only to pick a prompt template."
+        level: {enum: [beginner, intermediate, advanced], default: intermediate}
+    Source:
+      type: object
+      required: [doc]
+      properties:
+        doc: {type: string, description: "Knowledge-graph resource id (e.g. L14) or file name"}
+        page: {type: integer}
+        score: {type: number}
     ChatResponse:
       type: object
       required: [answer_md, task]
       properties:
         answer_md: {type: string, description: "Markdown with LaTeX ($...$, $$...$$) and fenced code"}
-        sources: {type: array, items: {type: object, properties: {doc: {type: string}, page: {type: integer}, score: {type: number}}}}
-        task: {type: string}
-        expert: {type: string, description: "MoE expert or 'rag'"}
-        latency_ms: {type: integer}
+        sources: {type: array, items: {$ref: '#/components/schemas/Source'}}
+        task: {enum: [summarize, explain, exercise, feedback, general]}
+        expert: {type: string, description: "MoE expert name, or 'rag'"}
+        latency_ms: {type: integer, minimum: 0}
+    RetrieveRequest:
+      type: object
+      required: [query]
+      properties:
+        query: {type: string, minLength: 1}
+        k: {type: integer, minimum: 1, maximum: 50, default: 5}
+        filters: {type: array, items: {type: string}, description: "Topic ids (T01..T20) to restrict to"}
+    RetrieveResponse:
+      type: object
+      required: [chunks]
+      properties:
+        chunks:
+          type: array
+          items:
+            allOf:
+              - {$ref: 'schemas/chunk.json'}
+              - {type: object, properties: {score: {type: number}}}
+    ExercisesRequest:
+      type: object
+      required: [topic, difficulty, type]
+      properties:
+        topic: {type: string, description: "Topic id (T01..T20) or free text"}
+        difficulty: {type: integer, minimum: 1, maximum: 3}
+        type: {enum: [mcq, theory, code]}
+        n: {type: integer, minimum: 1, maximum: 10, default: 3}
+    ExercisesResponse:
+      type: object
+      required: [items]
+      properties:
+        items: {type: array, items: {$ref: 'schemas/qa_item.json'}}
     GradeRequest:
       type: object
       required: [student_id]
+      description: "Give item_id (an item already in data/qa) or the full item. At least one of answer_text and answer_code."
       properties:
         item_id: {type: string}
         item: {$ref: 'schemas/qa_item.json'}
         answer_text: {type: string}
         answer_code: {type: string}
         student_id: {type: string}
+    Criterion:
+      type: object
+      required: [name, points, awarded]
+      properties:
+        name: {type: string}
+        points: {type: number}
+        awarded: {type: number}
+        comment: {type: string}
     GradeResponse:
       type: object
+      required: [score, max_score, criteria, feedback_md, plagiarism]
       properties:
         score: {type: number}
         max_score: {type: number}
-        criteria: {type: array, items: {type: object, properties: {name: {type: string}, points: {type: number}, awarded: {type: number}, comment: {type: string}}}}
+        criteria: {type: array, items: {$ref: '#/components/schemas/Criterion'}}
         feedback_md: {type: string}
-        plagiarism: {type: object, properties: {flag: {type: boolean}, similarity: {type: number}, match: {type: string}}}
+        plagiarism:
+          type: object
+          required: [flag]
+          properties:
+            flag: {type: boolean}
+            similarity: {type: number, minimum: 0, maximum: 1}
+            match: {type: string}
+    VerifyRequest:
+      type: object
+      required: [content, kind]
+      properties:
+        content: {type: string}
+        kind: {enum: [code, answer]}
+    VerifyResponse:
+      type: object
+      required: [ok, issues]
+      properties:
+        ok: {type: boolean}
+        issues:
+          type: array
+          items:
+            type: object
+            required: [rule, severity]
+            properties:
+              rule: {type: string}
+              severity: {enum: [low, medium, high]}
+              line: {type: integer}
+              message: {type: string}
+    StatsResponse:
+      type: object
+      required: [n_submissions, per_topic]
+      properties:
+        n_submissions: {type: integer, minimum: 0}
+        per_topic:
+          type: array
+          items:
+            type: object
+            required: [topic_id, mean_score, n]
+            properties:
+              topic_id: {type: string}
+              mean_score: {type: number, description: "Fraction of max score, 0 to 1"}
+              n: {type: integer}
+        common_mistakes:
+          type: array
+          items: {type: object, properties: {criterion: {type: string}, count: {type: integer}}}
+        plagiarism_flags:
+          type: array
+          items: {type: object, properties: {student_id: {type: string}, item_id: {type: string}, similarity: {type: number}}}
