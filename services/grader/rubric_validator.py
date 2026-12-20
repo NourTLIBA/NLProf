@@ -43,8 +43,30 @@ def validate_rubric_schema(
     ]
 
 
+def _find_non_finite_number_errors(value: Any, path: str = "$") -> list[str]:
+    """Return validation errors for any NaN or +/-Infinity float in ``value``."""
+    if isinstance(value, bool):
+        return []
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            return [f"{path}: numeric value must be finite (got {value})."]
+        return []
+    errors: list[str] = []
+    if isinstance(value, dict):
+        for key, item in value.items():
+            errors.extend(_find_non_finite_number_errors(item, f"{path}.{key}"))
+    elif isinstance(value, (list, tuple)):
+        for idx, item in enumerate(value):
+            errors.extend(_find_non_finite_number_errors(item, f"{path}[{idx}]"))
+    return errors
+
+
 def validate_rubric_rules(rubric: dict[str, Any]) -> list[str]:
     """Validate application-level invariants that JSON Schema cannot express."""
+    non_finite_errors = _find_non_finite_number_errors(rubric)
+    if non_finite_errors:
+        return non_finite_errors
+
     errors: list[str] = []
     criteria = rubric.get("criteria", [])
     total_points = rubric.get("total_points")

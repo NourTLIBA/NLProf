@@ -13,7 +13,7 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from rubric_validator import (  # noqa: E402
+from rubric_validator import (
     RubricValidationError,
     load_rubric_schema,
     redact_hidden_tests,
@@ -72,6 +72,33 @@ class TestRubricSchemaAndValidator(unittest.TestCase):
             ],
         }
         validate_rubric(rubric, schema=self.schema)
+
+    def test_valid_assertion_script_evaluation_method(self) -> None:
+        rubric = {
+            "rubric_id": "rubric_code_debug_assertion_01",
+            "question_type": "code_debug",
+            "total_points": 1.0,
+            "criteria": [
+                {
+                    "id": "c1_concept",
+                    "name": "Identifies bug",
+                    "criterion_type": "concept",
+                    "points": 0.4,
+                    "evaluation_method": "llm_semantic",
+                    "expected_elements": ["Identifies off-by-one boundary condition."],
+                },
+                {
+                    "id": "c2_tests",
+                    "name": "Corrected code passes unit tests",
+                    "criterion_type": "code_test",
+                    "points": 0.6,
+                    "evaluation_method": "assertion_script",
+                    "expected_elements": ["Fixes loop condition and passes hidden assertions."],
+                },
+            ],
+        }
+        validated = validate_rubric(rubric, schema=self.schema)
+        self.assertEqual(validated["criteria"][1]["evaluation_method"], "assertion_script")
 
     def test_invalid_missing_required_properties(self) -> None:
         for key in ("rubric_id", "total_points", "criteria"):

@@ -343,3 +343,91 @@ Semantic scope and answer-consistency verification is implemented in `services/g
 ```bash
 python -m unittest discover -s services/grader/tests -v
 ```
+
+## Phase 2A — Real LLM Integration (Ollama)
+
+`services/grader/ollama_client.py` provides `OllamaLLMClient`, which implements the provider-independent `LLMClient` protocol using Python's standard library `urllib` against Ollama's `/api/chat` endpoint (`stream: false`, `format: "json"`).
+
+### Environment Variables
+
+By default (`NLPROF_LLM_PROVIDER` unset or `none`), `build_dependencies()` leaves `theory_scorer` and `answer_guard` unconfigured (`None`) so unit tests and code-only grading stay offline. Explicit `llm_client` injection always overrides environment configuration.
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NLPROF_LLM_PROVIDER` | `none` | Set to `ollama` to wire `OllamaLLMClient` in `build_dependencies()` |
+| `NLPROF_OLLAMA_URL` | `http://127.0.0.1:11434` | Ollama base URL (falls back to `OLLAMA_BASE_URL`, `OLLAMA_HOST`) |
+| `NLPROF_LLM_MODEL` | `qwen2.5:3b` | Ollama model tag (falls back to `OLLAMA_MODEL`) |
+| `NLPROF_LLM_TEMPERATURE` | `0.0` | Sampling temperature passed to Ollama `options.temperature` |
+| `NLPROF_LLM_MAX_TOKENS` | `2048` | Max generated tokens passed to Ollama `options.num_predict` |
+| `NLPROF_LLM_TIMEOUT_SECONDS` | `30.0` | HTTP request timeout in seconds (raise e.g. to `180` for CPU-only multi-criterion rubrics) |
+| `NLPROF_LLM_MAX_JSON_RETRIES` | `2` | Retries on invalid/schema-mismatched JSON responses |
+
+### Starting the Grader with Ollama (from WSL)
+
+Discover the Windows host IP dynamically in WSL rather than hardcoding it:
+
+```bash
+export NLPROF_LLM_PROVIDER=ollama
+export NLPROF_OLLAMA_URL="http://$(ip route show | awk '/default/ {print $3}'):11434"
+export NLPROF_LLM_MODEL=qwen2.5:3b
+python3 services/grader/app.py
+```
+
+### Optional Live Ollama Integration Test
+
+Normal unit tests mock HTTP calls and run without Ollama. To run the opt-in live test against a running Ollama instance:
+
+```bash
+NLPROF_RUN_OLLAMA_INTEGRATION=1 \
+NLPROF_OLLAMA_URL="http://$(ip route show | awk '/default/ {print $3}'):11434" \
+NLPROF_LLM_MODEL=qwen2.5:3b \
+python3 -m unittest services/grader/tests/test_ollama_client.py -v
+```
+
+## Phase 2B — Assertion-Script Grading for Eligible `code_debug` Exercises
+
+Automated assertion execution is enabled for eligible standard-library-only Python `code_debug` exercises using `evaluation_method = "assertion_script"` (`contracts/schemas/rubric.json`).
+
+### What It Does
+
+- Executes student-submitted Python code (`answer_code`) against instructor-provided assertion scripts (`item["tests"]`) inside `DockerPythonSandbox` via `score_assertion_script_report()` in `services/grader/code_scorer.py`.
+- Models the entire assertion script as a single hidden aggregate test (`visibility="hidden"`, `total_tests=1`).
+- Awards all allocated `criterion["points"]` only when every assertion passes (`GradingStatus.PASSED`); otherwise awards `0.0`.
+- Preserves existing `unit_tests`, `hybrid`, `exact_match`, and `llm_semantic` behavior without changes.
+
+### Eligibility (`is_stdlib_code_debug_item`)
+
+In `services/grader/submission_repository.py`, `adapt_dataset_rubric()` assigns `evaluation_method = "assertion_script"` to `code_test` criteria only when `is_stdlib_code_debug_item(item)` returns `True`. It conservatively parses **both** `item["tests"]` and `item["code"]` (when present) with `ast.parse()` and requires:
+- `item["type"] == "code_debug"` and non-empty `item["tests"]`.
+- Valid Python syntax in both sources.
+- Only static standard-library imports (`sys.stdlib_module_names`, excluding `importlib`), with no relative imports (`level > 0`) and no dynamic import/execution calls (`__import__`, `importlib.import_module`, `eval`, `exec`, `compile`).
+
+Exercises requiring third-party packages (`numpy`, `torch`, `pandas`, etc.) are excluded and remain `llm_semantic` because the `nlprof-python-sandbox:latest` container (`python:3.12-slim`) includes only the Python standard library. Other question types (`theory`, `derivation`, `code_output`, `mcq`) also remain unchanged.
+
+### Grading Flow
+
+1. `GradingOrchestrator.grade()` in `services/grader/grading_service.py` routes `evaluation_method == "assertion_script"` criteria to `score_assertion_script_report(code_input, criterion, item["tests"], sandbox=self.sandbox)` using only `request.answer_code` (never combined with `answer_text`).
+2. Conceptual (`concept` / `maths`) criteria in the same `code_debug` rubric keep `evaluation_method = "llm_semantic"` and are evaluated independently by `TheoryScorer`.
+3. `item["tests"]` is kept on the item record and is never copied into the rubric or passed to `TheoryScorer` or `AnswerGuard`.
+
+### Error Handling, Privacy, and Security Boundary
+
+- **Invalid or missing instructor scripts**: Missing item metadata, blank/missing `item["tests"]`, or `InvalidAssertionScriptError` (failed host `ast.parse()` or container compilation) raises `UnprocessableEntityError` (`HTTP 422`) with a generic message—never exposing raw test scripts or tracebacks and never falling back to LLM grading.
+- **Sandbox infrastructure failures**: `GradingStatus.SANDBOX_ERROR` raises `ProviderUnavailableError` (`HTTP 503`) before persisting submissions, never silently awarding `0`.
+- **Student execution failures**: Empty submissions, syntax errors, runtime errors (including `sys.exit()` or student-introduced third-party `ModuleNotFoundError`), timeouts, resource limits, and abnormal termination (`os._exit(0)`) or missing/malformed/forged result markers fail closed with `0.0` code-test points.
+- **Student vs. teacher separation**: Student responses and `GradeResponseModel` expose only generic status summaries and hidden aggregate counts (`Hidden tests: 0/1 passed.` or `1/1 passed.`). Full assertion error types, messages, and tracebacks remain strictly inside `TeacherCodeScoreResult` / `TeacherTestResult`.
+- **Security boundary**: Separate Python namespaces (`types.ModuleType` / dicts), `stdout`/`stderr` redirection, and the per-run marker/token check prevent accidental collisions and casual stdout interference, but are **not** an in-process Python security boundary against adversarial code. `DockerPythonSandbox` is the actual isolation boundary protecting the host, filesystem, and network.
+
+### Testing
+
+Unit tests run offline without Docker (using local subprocess overrides and mocked `DockerPythonSandbox` results for timeouts, resource limits, and sandbox errors):
+
+```bash
+python -m unittest services/grader/tests/test_rubric_schema.py services/grader/tests/test_code_scorer.py services/grader/tests/test_dataset_loader.py services/grader/tests/test_grade_api.py -v
+```
+
+Full grader suite (offline unit tests run everywhere; `TestCodeScorerDockerIntegration` including `test_docker_assertion_script_pass_and_fail` executes against the real `nlprof-python-sandbox:latest` container when Docker and the image are available, and skips otherwise):
+
+```bash
+python -m unittest discover -s services/grader/tests -v
+```

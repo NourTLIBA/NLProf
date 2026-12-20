@@ -16,21 +16,277 @@ paths:
       summary: Generate exercises (services/moe)
       requestBody: {content: {application/json: {schema: {type: object, required: [topic, difficulty, type], properties: {topic: {type: string}, difficulty: {type: integer, minimum: 1, maximum: 3}, type: {enum: [mcq, theory, code]}, n: {type: integer, default: 3}}}}}}
       responses: {'200': {content: {application/json: {schema: {type: object, properties: {items: {type: array, items: {$ref: 'schemas/qa_item.json'}}}}}}}}
+  /health:
+    get:
+      summary: Grader service health check (services/grader)
+      description: >-
+        Returns grader service liveness status as UTF-8 JSON (`application/json; charset=utf-8`).
+        Unsupported HTTP methods (including HEAD and arbitrary methods) return JSON 405 with an
+        `Allow: GET` header; HEAD responses omit the body while preserving headers. Unknown
+        routes return JSON 404 without an `Allow` header.
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/HealthResponse'}
+        '400':
+          description: "GET request included a Content-Length or Transfer-Encoding header (returned with Connection: close)."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '405': {$ref: '#/components/responses/MethodNotAllowedGet'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
   /v1/grade:
     post:
       summary: Grade a submission (services/grader)
-      requestBody: {content: {application/json: {schema: {$ref: '#/components/schemas/GradeRequest'}}}}
-      responses: {'200': {content: {application/json: {schema: {$ref: '#/components/schemas/GradeResponse'}}}}}
+      description: >-
+        Grades a student submission and returns UTF-8 JSON (`application/json; charset=utf-8`).
+        Unsupported HTTP methods (including HEAD and arbitrary methods) return JSON 405 with an
+        `Allow: POST` header; HEAD responses omit the body while preserving headers. Unknown
+        routes return JSON 404 without an `Allow` header.
+      requestBody:
+        required: true
+        description: >-
+          UTF-8 JSON grading request. Requires a single `Content-Type: application/json`
+          header (optional UTF-8 charset) and a single ASCII-digit `Content-Length` header
+          (max 1 MiB). `Transfer-Encoding` is not supported.
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/GradeRequest'}
+      responses:
+        '200':
+          description: Grading result with per-criterion scores, feedback, and plagiarism summary
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/GradeResponse'}
+        '400':
+          description: >-
+            Missing, duplicate, or invalid Content-Length header, unsupported Transfer-Encoding
+            header, incomplete request body (returned with Connection: close), malformed JSON,
+            non-finite numeric values, invalid/missing request fields, required modality mismatch,
+            or attempt to override a registered exercise
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '404':
+          description: Referenced item_id or rubric_id was not found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '405': {$ref: '#/components/responses/MethodNotAllowedPost'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '422':
+          description: Invalid inline item or rubric schema, missing/invalid rubric_id or assertion_script, or unprocessable grading input
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+        '502':
+          description: Upstream LLM judge returned malformed or invalid structured output
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '503':
+          description: Code execution sandbox or theory LLM provider is unavailable or timed out
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
   /v1/verify:
     post:
       summary: Safety and best-practice check (services/grader)
-      requestBody: {content: {application/json: {schema: {type: object, required: [content, kind], properties: {content: {type: string}, kind: {enum: [code, answer]}}}}}}
-      responses: {'200': {content: {application/json: {schema: {type: object, properties: {ok: {type: boolean}, issues: {type: array, items: {type: object, properties: {rule: {type: string}, severity: {enum: [low, medium, high]}, line: {type: integer}}}}}}}}}}
+      description: >-
+        Runs static analysis for `kind: code` or structural/Answer-Guard verification for
+        `kind: answer`, returning UTF-8 JSON (`application/json; charset=utf-8`).
+        Unsupported HTTP methods (including HEAD and arbitrary methods) return JSON 405 with an
+        `Allow: POST` header; HEAD responses omit the body while preserving headers. Unknown
+        routes return JSON 404 without an `Allow` header.
+      requestBody:
+        required: true
+        description: >-
+          UTF-8 JSON verification request. Requires a single `Content-Type: application/json`
+          header (optional UTF-8 charset) and a single ASCII-digit `Content-Length` header
+          (max 1 MiB). `Transfer-Encoding` is not supported.
+          When `kind` is `answer`, optional Answer Guard context fields (`question`,
+          `reference_answer`, `rubric`, `rubric_id`, `item_id`, `item`) may also be provided.
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [content, kind]
+              properties:
+                content: {type: string}
+                kind: {type: string, enum: [code, answer]}
+                question: {type: string, description: "Optional course question context (used when kind is 'answer')."}
+                reference_answer: {type: string, description: "Optional reference answer context (used when kind is 'answer')."}
+                rubric: {type: object, description: "Optional inline rubric context (used when kind is 'answer')."}
+                rubric_id: {type: string, minLength: 1, description: "Optional registered rubric ID (used when kind is 'answer')."}
+                item_id: {type: string, minLength: 1, description: "Optional registered item ID (used when kind is 'answer')."}
+                item: {type: object, description: "Optional inline item context (used when kind is 'answer')."}
+      responses:
+        '200':
+          description: Verification outcome and list of detected issues
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok, issues]
+                properties:
+                  ok: {type: boolean}
+                  issues:
+                    type: array
+                    items:
+                      type: object
+                      required: [rule, severity]
+                      properties:
+                        rule: {type: string}
+                        severity: {type: string, enum: [low, medium, high]}
+                        line: {type: integer}
+        '400':
+          description: >-
+            Missing, duplicate, or invalid Content-Length header, unsupported Transfer-Encoding
+            header, incomplete request body (returned with Connection: close), malformed JSON,
+            non-finite numeric values, or invalid/missing request fields
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '404':
+          description: Referenced item_id or rubric_id was not found (when kind is 'answer' with guard context)
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '405': {$ref: '#/components/responses/MethodNotAllowedPost'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+        '503':
+          description: Static analysis tool (Ruff or Bandit) is unavailable, timed out, or failed execution
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+  /v1/answer-guard:
+    post:
+      summary: Off-course scope and reference-consistency guard (services/grader)
+      description: >-
+        Evaluates course scope and reference consistency and returns UTF-8 JSON
+        (`application/json; charset=utf-8`). Unsupported HTTP methods (including HEAD and
+        arbitrary methods) return JSON 405 with an `Allow: POST` header; HEAD responses omit
+        the body while preserving headers. Unknown routes return JSON 404 without an `Allow` header.
+      requestBody:
+        required: true
+        description: >-
+          UTF-8 JSON answer-guard request. Requires a single `Content-Type: application/json`
+          header (optional UTF-8 charset) and a single ASCII-digit `Content-Length` header
+          (max 1 MiB). `Transfer-Encoding` is not supported.
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AnswerGuardRequest'}
+      responses:
+        '200':
+          description: Student-safe scope and consistency evaluation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AnswerGuardResponse'}
+        '400':
+          description: >-
+            Missing, duplicate, or invalid Content-Length header, unsupported Transfer-Encoding
+            header, incomplete request body (returned with Connection: close), malformed JSON,
+            non-finite numeric values, invalid field types, or missing question/answer
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '404':
+          description: Referenced item_id or rubric_id was not found
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '405': {$ref: '#/components/responses/MethodNotAllowedPost'}
+        '413': {$ref: '#/components/responses/PayloadTooLarge'}
+        '415': {$ref: '#/components/responses/UnsupportedMediaType'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
   /v1/stats:
     get:
-      summary: Instructor dashboard aggregates (services/grader)
-      responses: {'200': {content: {application/json: {schema: {type: object}}}}}
+      summary: Grader submission statistics (services/grader)
+      description: >-
+        Returns aggregate submission statistics derived strictly from stored records in the
+        grader's submission repository as UTF-8 JSON (`application/json; charset=utf-8`).
+        Unsupported HTTP methods (including POST and HEAD) return JSON 405 with an
+        `Allow: GET` header; HEAD responses omit the body while preserving headers. Unknown
+        routes return JSON 404 without an `Allow` header.
+        Persistence and metric limitations: the default `InMemorySubmissionRepository` is
+        ephemeral (`persistence: "in_memory"`) and resets on service restart. Records are
+        deduplicated by `(scope_id, kind, student_id)` and a mixed submission with both code
+        and text stores two modality-scoped records. Grading scores, plagiarism flags, and
+        question-type breakdowns are not persisted by `SubmissionRepository` and are omitted.
+        No individual submissions, student identities, answers, or reference answers are exposed.
+      responses:
+        '200':
+          description: Aggregate grader submission statistics
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StatsResponse'}
+        '400':
+          description: "GET request included a Content-Length or Transfer-Encoding header (returned with Connection: close)."
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
+        '405': {$ref: '#/components/responses/MethodNotAllowedGet'}
+        '500': {$ref: '#/components/responses/InternalServerError'}
+        '503':
+          description: Configured submission repository does not support statistics aggregation
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/ErrorResponse'}
 components:
+  responses:
+    MethodNotAllowedGet:
+      description: >-
+        HTTP method is not allowed for this route (including POST, PUT, DELETE, PATCH,
+        OPTIONS, HEAD, TRACE, and arbitrary unsupported methods). For HEAD requests,
+        headers are returned with an empty body.
+      headers:
+        Allow:
+          description: Allowed HTTP methods for this route.
+          required: true
+          schema:
+            type: string
+            enum: [GET]
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    MethodNotAllowedPost:
+      description: >-
+        HTTP method is not allowed for this route (including GET, PUT, DELETE, PATCH,
+        OPTIONS, HEAD, TRACE, and arbitrary unsupported methods). For HEAD requests,
+        headers are returned with an empty body.
+      headers:
+        Allow:
+          description: Allowed HTTP methods for this route.
+          required: true
+          schema:
+            type: string
+            enum: [POST]
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    PayloadTooLarge:
+      description: "Request body exceeds 1 MiB limit (Content-Length > 1048576 bytes); returned with Connection: close."
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    UnsupportedMediaType:
+      description: >-
+        Missing, duplicate, malformed, or unsupported Content-Type header (expected
+        `application/json` with optional UTF-8 charset); returned with Connection: close.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
+    InternalServerError:
+      description: Unexpected internal server error.
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/ErrorResponse'}
   schemas:
     ChatRequest:
       type: object
@@ -49,20 +305,136 @@ components:
         task: {type: string}
         expert: {type: string, description: "MoE expert or 'rag'"}
         latency_ms: {type: integer}
+    HealthResponse:
+      type: object
+      additionalProperties: false
+      required: [status, service]
+      properties:
+        status: {type: string, enum: [ok]}
+        service: {type: string, enum: [grader]}
     GradeRequest:
       type: object
+      description: >-
+        Grading request payload. Requires either item_id or item (if both are provided,
+        item.id must match item_id and cannot override a registered exercise), and at least
+        one of answer_text or answer_code (with modality requirements enforced per rubric/item
+        type). Non-finite numeric values are rejected.
       required: [student_id]
       properties:
-        item_id: {type: string}
+        item_id: {type: string, minLength: 1}
         item: {$ref: 'schemas/qa_item.json'}
+        rubric: {$ref: 'schemas/rubric.json', description: "Optional inline rubric for ad-hoc grading; cannot override a registered item_id."}
         answer_text: {type: string}
         answer_code: {type: string}
-        student_id: {type: string}
+        student_id: {type: string, minLength: 1}
+      allOf:
+        - anyOf:
+            - required: [item_id]
+            - required: [item]
+        - anyOf:
+            - required: [answer_text]
+            - required: [answer_code]
     GradeResponse:
       type: object
+      required: [score, max_score, criteria, feedback_md, plagiarism]
       properties:
         score: {type: number}
         max_score: {type: number}
-        criteria: {type: array, items: {type: object, properties: {name: {type: string}, points: {type: number}, awarded: {type: number}, comment: {type: string}}}}
+        criteria:
+          type: array
+          items:
+            type: object
+            required: [name, points, awarded, comment]
+            properties:
+              name: {type: string}
+              points: {type: number}
+              awarded: {type: number}
+              comment: {type: string}
         feedback_md: {type: string}
-        plagiarism: {type: object, properties: {flag: {type: boolean}, similarity: {type: number}, match: {type: string}}}
+        plagiarism:
+          type: object
+          required: [flag, similarity]
+          properties:
+            flag: {type: boolean}
+            similarity: {type: number}
+            match: {type: string, description: "Omitted in student-facing responses to preserve peer privacy."}
+    AnswerGuardRequest:
+      type: object
+      description: At least one of question or answer must resolve to a non-null string (directly or via item/item_id).
+      properties:
+        question: {type: string}
+        answer: {type: string}
+        reference_answer: {type: string}
+        rubric: {type: object}
+        rubric_id: {type: string, minLength: 1}
+        item_id: {type: string, minLength: 1}
+        item: {type: object}
+      anyOf:
+        - required: [question]
+        - required: [answer]
+        - required: [item_id]
+        - required: [item]
+    AnswerGuardIssue:
+      type: object
+      required: [rule, severity, explanation]
+      properties:
+        rule: {type: string}
+        severity: {type: string, enum: [low, medium, high]}
+        explanation: {type: string}
+    AnswerGuardResponse:
+      type: object
+      additionalProperties: false
+      required: [allowed, is_consistent, scope_status, consistency_status, issues, feedback]
+      properties:
+        allowed: {type: boolean}
+        is_consistent: {type: [boolean, 'null']}
+        scope_status: {type: string, enum: [in_course, off_course, ambiguous, unavailable]}
+        consistency_status: {type: string, enum: [consistent, partially_correct, contradictory, uncertain, not_checked]}
+        issues:
+          type: array
+          items: {$ref: '#/components/schemas/AnswerGuardIssue'}
+        feedback: {type: string}
+    StatsResponse:
+      type: object
+      additionalProperties: false
+      required: [total_submissions, by_modality, unique_students, unique_scopes, latest_submission_at, persistence]
+      properties:
+        total_submissions:
+          type: integer
+          minimum: 0
+          description: Total number of stored modality-scoped submission records currently held in the repository.
+        by_modality:
+          type: object
+          additionalProperties: false
+          required: [code, text]
+          properties:
+            code: {type: integer, minimum: 0}
+            text: {type: integer, minimum: 0}
+        unique_students:
+          type: integer
+          minimum: 0
+          description: Count of distinct student_id values across stored submissions (no student identities are exposed).
+        unique_scopes:
+          type: integer
+          minimum: 0
+          description: Count of distinct exercise/question scope_id values across stored submissions.
+        latest_submission_at:
+          type: [string, 'null']
+          format: date-time
+          description: ISO-8601 UTC timestamp of the most recent stored submission, or null when the repository is empty.
+        persistence:
+          type: string
+          enum: [in_memory, persistent]
+          description: >-
+            Backing storage mode. The default InMemorySubmissionRepository reports 'in_memory'
+            and resets all statistics when the service restarts.
+    ErrorResponse:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: {type: string}
+            message: {type: string}

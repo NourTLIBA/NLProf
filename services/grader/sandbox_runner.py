@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import math
 import re
 import shutil
 import subprocess
@@ -32,6 +34,7 @@ class SandboxConfig:
 
     image: str = "nlprof-python-sandbox:latest"
     timeout_seconds: float = 3.0
+    startup_grace_seconds: float = 5.0
     memory_limit: str = "128m"
     cpus: str = "0.5"
     pids_limit: int = 32
@@ -58,6 +61,74 @@ class ExecutionResult:
 _SYNTAX_ERROR_RE = re.compile(r"^(SyntaxError|IndentationError|TabError):", re.MULTILINE)
 _EXCEPTION_RE = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*(?:Error|Exception|Exit|Interrupt)):\s*(.*)$")
 _STREAM_CHUNK_SIZE = 4096
+_SUBMISSION_FILENAME = "_submission.py"
+_IN_CONTAINER_TIMEOUT_EXIT_CODE = 124
+
+
+def _build_timeout_wrapper(
+    timeout_seconds: float,
+    timeout_marker: str,
+    script_filename: str = _SUBMISSION_FILENAME,
+) -> str:
+    """Build a minimal in-container supervisor enforcing the student execution budget.
+
+    The supervisor runs inside the container (after Docker container creation,
+    mount/cgroup setup, and interpreter startup), executes the student script in
+    a dedicated process group, and forcefully kills that process group with
+    SIGKILL if ``timeout_seconds`` is exceeded.
+    """
+    marker_lit = json.dumps(timeout_marker)
+    script_lit = json.dumps(script_filename)
+    return (
+        "import os, signal, subprocess, sys\n"
+        f"_TIMEOUT = {timeout_seconds!r}\n"
+        f"_MARKER = {marker_lit}\n"
+        f"_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), {script_lit})\n"
+        "_CMD = [sys.executable, '-I', '-B', _SCRIPT]\n"
+        "_KWARGS = {'start_new_session': True} if os.name == 'posix' else {}\n"
+        "def _kill_group(proc):\n"
+        "    if os.name == 'posix':\n"
+        "        try:\n"
+        "            os.killpg(proc.pid, signal.SIGKILL)\n"
+        "            return\n"
+        "        except ProcessLookupError:\n"
+        "            return\n"
+        "        except OSError:\n"
+        "            pass\n"
+        "    try:\n"
+        "        proc.kill()\n"
+        "    except OSError:\n"
+        "        pass\n"
+        "_proc = subprocess.Popen(_CMD, **_KWARGS)\n"
+        "try:\n"
+        "    _rc = _proc.wait(timeout=_TIMEOUT)\n"
+        "except subprocess.TimeoutExpired:\n"
+        "    _kill_group(_proc)\n"
+        "    try:\n"
+        "        _proc.wait(timeout=1.0)\n"
+        "    except Exception:\n"
+        "        pass\n"
+        "    sys.stderr.write('\\n' + _MARKER + '\\n')\n"
+        "    sys.stderr.flush()\n"
+        f"    sys.exit({_IN_CONTAINER_TIMEOUT_EXIT_CODE})\n"
+        "_kill_group(_proc)\n"
+        "if _rc < 0:\n"
+        "    sys.exit(128 + (-_rc))\n"
+        "sys.exit(_rc)\n"
+    )
+
+
+def _strip_timeout_marker(stderr: str, marker: str) -> tuple[str, bool]:
+    """Remove the internal in-container timeout sentinel from stderr if present."""
+    token_with_leading = f"\n{marker}\n"
+    if token_with_leading in stderr:
+        return stderr.replace(token_with_leading, "", 1), True
+    token_plain = f"{marker}\n"
+    if token_plain in stderr:
+        return stderr.replace(token_plain, "", 1), True
+    if marker in stderr:
+        return stderr.replace(marker, "", 1), True
+    return stderr, False
 
 
 @dataclass
@@ -302,19 +373,37 @@ class DockerPythonSandbox:
         effective_timeout = (
             timeout_seconds if timeout_seconds is not None else self.config.timeout_seconds
         )
-        if effective_timeout <= 0:
-            raise ValueError("timeout_seconds must be positive")
+        if not math.isfinite(effective_timeout) or effective_timeout <= 0:
+            raise ValueError("timeout_seconds must be positive and finite")
+        if (
+            not math.isfinite(self.config.startup_grace_seconds)
+            or self.config.startup_grace_seconds < 0
+        ):
+            raise ValueError("startup_grace_seconds must be non-negative and finite")
         if self.config.max_output_bytes <= 0:
             raise ValueError("max_output_bytes must be positive")
 
+        host_timeout_seconds = effective_timeout + self.config.startup_grace_seconds
         container_name = f"nlprof-sandbox-{uuid.uuid4().hex[:12]}"
+        timeout_marker = f"__NLPROF_TO_{uuid.uuid4().hex[:16]}__"
         start = time.monotonic()
 
         with tempfile.TemporaryDirectory(prefix="nlprof_sub_") as tmp_dir:
             tmp_path = Path(tmp_dir)
             tmp_path.chmod(0o755)
+            submission_path = tmp_path / _SUBMISSION_FILENAME
+            submission_path.write_text(code, encoding="utf-8")
+            submission_path.chmod(0o644)
+
             script_path = tmp_path / "main.py"
-            script_path.write_text(code, encoding="utf-8")
+            script_path.write_text(
+                _build_timeout_wrapper(
+                    timeout_seconds=effective_timeout,
+                    timeout_marker=timeout_marker,
+                    script_filename=_SUBMISSION_FILENAME,
+                ),
+                encoding="utf-8",
+            )
             script_path.chmod(0o644)
 
             cmd = self.build_docker_command(
@@ -405,7 +494,7 @@ class DockerPythonSandbox:
                 )
                 stdin_thread.start()
 
-            deadline = start + effective_timeout
+            deadline = start + host_timeout_seconds
             while not streams_done_event.is_set() and not output_exceeded_event.is_set():
                 remaining = deadline - time.monotonic()
                 if remaining <= 0:
@@ -440,6 +529,7 @@ class DockerPythonSandbox:
                 stderr, trunc_err = _format_captured_output(
                     stderr_capture, self.config.max_output_bytes
                 )
+                stderr, _ = _strip_timeout_marker(stderr, timeout_marker)
                 return ExecutionResult(
                     status=ExecutionStatus.TIMEOUT,
                     stdout=stdout,
@@ -449,7 +539,10 @@ class DockerPythonSandbox:
                     timed_out=True,
                     truncated=trunc_out or trunc_err,
                     error_type="TimeoutError",
-                    error_message=f"Execution exceeded {effective_timeout}s limit.",
+                    error_message=(
+                        f"Execution exceeded {effective_timeout}s limit "
+                        f"(host ceiling {host_timeout_seconds}s)."
+                    ),
                 )
 
             for thread in reader_threads:
@@ -470,6 +563,7 @@ class DockerPythonSandbox:
                 stderr, trunc_err = _format_captured_output(
                     stderr_capture, self.config.max_output_bytes
                 )
+                stderr, _ = _strip_timeout_marker(stderr, timeout_marker)
                 return ExecutionResult(
                     status=ExecutionStatus.TIMEOUT,
                     stdout=stdout,
@@ -479,7 +573,10 @@ class DockerPythonSandbox:
                     timed_out=True,
                     truncated=trunc_out or trunc_err,
                     error_type="TimeoutError",
-                    error_message=f"Execution exceeded {effective_timeout}s limit.",
+                    error_message=(
+                        f"Execution exceeded {effective_timeout}s limit "
+                        f"(host ceiling {host_timeout_seconds}s)."
+                    ),
                 )
             finally:
                 _close_pipes(proc)
@@ -488,16 +585,33 @@ class DockerPythonSandbox:
         stdout, trunc_out = _format_captured_output(stdout_capture, self.config.max_output_bytes)
         stderr, trunc_err = _format_captured_output(stderr_capture, self.config.max_output_bytes)
         truncated = trunc_out or trunc_err
+        cleaned_stderr, in_container_timed_out = _strip_timeout_marker(stderr, timeout_marker)
+
+        if returncode == _IN_CONTAINER_TIMEOUT_EXIT_CODE and in_container_timed_out:
+            self._force_remove_container(container_name)
+            return ExecutionResult(
+                status=ExecutionStatus.TIMEOUT,
+                stdout=stdout,
+                stderr=cleaned_stderr,
+                exit_code=None,
+                duration_ms=duration_ms,
+                timed_out=True,
+                truncated=truncated,
+                error_type="TimeoutError",
+                error_message=f"Execution exceeded {effective_timeout}s limit.",
+            )
 
         if returncode == 0:
             return ExecutionResult(
                 status=ExecutionStatus.SUCCESS,
                 stdout=stdout,
-                stderr=stderr,
+                stderr=cleaned_stderr,
                 exit_code=0,
                 duration_ms=duration_ms,
                 truncated=truncated,
             )
+
+        stderr = cleaned_stderr
 
         error_type, error_message = _extract_python_error(stderr)
 

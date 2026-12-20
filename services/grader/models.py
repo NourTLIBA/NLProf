@@ -5,8 +5,29 @@ Models follow ``contracts/openapi.yaml`` (``GradeRequest`` and ``GradeResponse``
 
 from __future__ import annotations
 
+import copy
+import math
 from dataclasses import dataclass, field
 from typing import Any
+
+
+def validate_finite_numbers(value: Any, path: str = "$") -> None:
+    """Reject non-finite floats (NaN, +Inf, -Inf) anywhere in a request payload."""
+    if isinstance(value, bool):
+        return
+    if isinstance(value, float):
+        if not math.isfinite(value):
+            raise BadRequestError(
+                f"Non-finite numeric value at '{path}' is not allowed."
+            )
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            validate_finite_numbers(item, f"{path}.{key}")
+        return
+    if isinstance(value, (list, tuple)):
+        for idx, item in enumerate(value):
+            validate_finite_numbers(item, f"{path}[{idx}]")
 
 
 class GraderAPIError(Exception):
@@ -89,20 +110,34 @@ class GradeRequestModel:
         if not isinstance(payload, dict):
             raise BadRequestError("Request body must be a JSON object.")
 
+        validate_finite_numbers(payload)
+
         student_id = payload.get("student_id")
         if not isinstance(student_id, str) or not student_id.strip():
             raise BadRequestError("'student_id' is required and must be a non-empty string.")
 
-        item_id = payload.get("item_id")
-        if item_id is not None and (not isinstance(item_id, str) or not item_id.strip()):
+        raw_item_id = payload.get("item_id")
+        if raw_item_id is not None and (not isinstance(raw_item_id, str) or not raw_item_id.strip()):
             raise BadRequestError("'item_id' must be a non-empty string when provided.")
 
         item = payload.get("item")
         if item is not None and not isinstance(item, dict):
             raise BadRequestError("'item' must be a JSON object when provided.")
 
-        if item_id is None and item is None:
+        if raw_item_id is None and item is None:
             raise BadRequestError("Either 'item_id' or 'item' must be provided.")
+
+        normalized_item_id = raw_item_id.strip() if raw_item_id is not None else None
+        if raw_item_id is not None and item is not None:
+            inline_id = item.get("id")
+            if not isinstance(inline_id, str) or not inline_id.strip():
+                raise BadRequestError(
+                    "'item.id' must be a non-empty string when both 'item_id' and 'item' are provided."
+                )
+            if inline_id != raw_item_id or inline_id != normalized_item_id:
+                raise BadRequestError(
+                    "'item_id' and 'item.id' must be identical non-empty strings when both are provided."
+                )
 
         answer_text = payload.get("answer_text")
         if answer_text is not None and not isinstance(answer_text, str):
@@ -121,11 +156,11 @@ class GradeRequestModel:
 
         return cls(
             student_id=student_id.strip(),
-            item_id=item_id.strip() if item_id is not None else None,
-            item=item,
+            item_id=normalized_item_id,
+            item=copy.deepcopy(item) if item is not None else None,
             answer_text=answer_text,
             answer_code=answer_code,
-            rubric=rubric,
+            rubric=copy.deepcopy(rubric) if rubric is not None else None,
         )
 
 
@@ -187,4 +222,30 @@ class GradeResponseModel:
             "criteria": [c.to_dict() for c in self.criteria],
             "feedback_md": self.feedback_md,
             "plagiarism": self.plagiarism.to_dict(),
+        }
+
+
+@dataclass(frozen=True)
+class StatsResponseModel:
+    """Validated response matching OpenAPI ``StatsResponse``."""
+
+    total_submissions: int
+    code_submissions: int
+    text_submissions: int
+    unique_students: int
+    unique_scopes: int
+    latest_submission_at: str | None
+    persistence: str = "in_memory"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "total_submissions": self.total_submissions,
+            "by_modality": {
+                "code": self.code_submissions,
+                "text": self.text_submissions,
+            },
+            "unique_students": self.unique_students,
+            "unique_scopes": self.unique_scopes,
+            "latest_submission_at": self.latest_submission_at,
+            "persistence": self.persistence,
         }

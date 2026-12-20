@@ -15,16 +15,18 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from code_scorer import (  # noqa: E402
+from code_scorer import (
     GradingStatus,
+    InvalidAssertionScriptError,
     TestOutcome,
     normalize_stdout,
+    score_assertion_script_report,
     score_criterion,
     score_criterion_report,
     score_rubric,
 )
-from rubric_validator import validate_rubric  # noqa: E402
-from sandbox_runner import (  # noqa: E402
+from rubric_validator import validate_rubric
+from sandbox_runner import (
     DockerPythonSandbox,
     ExecutionResult,
     ExecutionStatus,
@@ -443,6 +445,243 @@ class TestCodeScorerUnit(unittest.TestCase):
         self.assertEqual(report.percentage, 50.0)
 
 
+class TestAssertionScriptScorerUnit(unittest.TestCase):
+    """Unit tests for assertion-script scoring, fail-closed handling, and student safety."""
+
+    def setUp(self) -> None:
+        self.criterion = {
+            "id": "rub_dbg_c2",
+            "name": "Corrected code passes unit tests",
+            "criterion_type": "code_test",
+            "points": 0.75,
+            "evaluation_method": "assertion_script",
+            "expected_elements": ["Fixes boundary bug and passes assertions."],
+        }
+        self.test_script = (
+            'SECRET_INPUT = "abcd"\n'
+            'SECRET_EXPECTED = [("a", "b"), ("b", "c"), ("c", "d")]\n'
+            'assert ngram(SECRET_INPUT, 2) == SECRET_EXPECTED, "SECRET_ASSERTION_DETAIL"\n'
+            'assert ngram("hi", 3) == []\n'
+        )
+
+    def test_passing_assertion_script_awards_full_points_as_hidden_aggregate(self) -> None:
+        sandbox = _make_local_python_sandbox()
+        good_code = (
+            "def ngram(s, n):\n"
+            "    print('noisy student stdout')\n"
+            "    return [tuple(s[i : i + n]) for i in range(len(s) - n + 1)]\n"
+        )
+        report = score_assertion_script_report(
+            good_code, self.criterion, self.test_script, sandbox=sandbox
+        )
+
+        self.assertEqual(report.student.status, GradingStatus.PASSED)
+        self.assertEqual(report.student.awarded_points, 0.75)
+        self.assertEqual(report.student.max_points, 0.75)
+        self.assertEqual(report.student.percentage, 100.0)
+        self.assertEqual(report.student.passed_tests, 1)
+        self.assertEqual(report.student.failed_tests, 0)
+        self.assertEqual(report.student.public_test_results, ())
+        self.assertEqual(report.student.hidden_summary.total_tests, 1)
+        self.assertEqual(report.student.hidden_summary.passed_tests, 1)
+        self.assertEqual(report.student.hidden_summary.awarded_points, 0.75)
+        self.assertTrue(report.teacher.test_results[0].passed)
+        self.assertEqual(report.teacher.test_results[0].visibility, "hidden")
+        self.assertEqual(report.teacher.test_results[0].interface, "assertion_script")
+
+    def test_failed_assertion_awards_zero_and_hides_test_details_from_student(self) -> None:
+        sandbox = _make_local_python_sandbox()
+        buggy_code = (
+            "def ngram(s, n):\n"
+            "    return [tuple(s[i : i + n]) for i in range(len(s) - n)]\n"
+        )
+        report = score_assertion_script_report(
+            buggy_code, self.criterion, self.test_script, sandbox=sandbox
+        )
+
+        self.assertEqual(report.student.status, GradingStatus.FAILED)
+        self.assertEqual(report.student.awarded_points, 0.0)
+        self.assertEqual(report.student.passed_tests, 0)
+        self.assertEqual(report.student.failed_tests, 1)
+        self.assertEqual(report.student.hidden_summary.failed_tests, 1)
+
+        serialized_student = json.dumps(asdict(report.student))
+        for secret in (
+            "SECRET_INPUT",
+            "SECRET_EXPECTED",
+            "SECRET_ASSERTION_DETAIL",
+            "AssertionError",
+            "Traceback",
+            "abcd",
+        ):
+            self.assertNotIn(secret, serialized_student)
+
+        teacher_res = report.teacher.test_results[0]
+        self.assertFalse(teacher_res.passed)
+        self.assertEqual(teacher_res.outcome, TestOutcome.FAILED)
+        self.assertEqual(teacher_res.error_type, "AssertionError")
+        self.assertIn("SECRET_ASSERTION_DETAIL", teacher_res.error_message or "")
+
+    def test_student_syntax_error_and_null_bytes_fail_safely(self) -> None:
+        sandbox = _make_local_python_sandbox()
+        for bad_code in ("def ngram(s, n:\n    return []\n", "def ngram(s, n): return []\x00"):
+            report = score_assertion_script_report(
+                bad_code, self.criterion, self.test_script, sandbox=sandbox
+            )
+            self.assertEqual(report.student.status, GradingStatus.EXECUTION_ERROR)
+            self.assertEqual(report.student.awarded_points, 0.0)
+            self.assertNotIn("SECRET_INPUT", json.dumps(asdict(report.student)))
+
+    def test_student_runtime_errors_missing_dependency_and_sys_exit_fail_closed(self) -> None:
+        sandbox = _make_local_python_sandbox()
+        cases = [
+            ("zero_div", "def ngram(s, n):\n    return 1 / 0\n", "ZeroDivisionError"),
+            ("missing_fn", "def wrong_name(s, n):\n    return []\n", "NameError"),
+            (
+                "missing_dep",
+                "import nonexistent_pkg_nlprof_xyz\ndef ngram(s, n): return []\n",
+                "ModuleNotFoundError",
+            ),
+            ("sys_exit_zero", "import sys\nsys.exit(0)\n", "SystemExit"),
+        ]
+        for label, code, expected_err in cases:
+            with self.subTest(case=label):
+                report = score_assertion_script_report(
+                    code, self.criterion, self.test_script, sandbox=sandbox
+                )
+                self.assertEqual(report.student.status, GradingStatus.EXECUTION_ERROR)
+                self.assertEqual(report.student.awarded_points, 0.0)
+                self.assertEqual(report.student.error_type, expected_err)
+                self.assertEqual(report.teacher.test_results[0].error_type, expected_err)
+                self.assertNotIn("SECRET_INPUT", json.dumps(asdict(report.student)))
+
+    def test_empty_submission_short_circuits_without_sandbox(self) -> None:
+        mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+        report = score_assertion_script_report(
+            "   \n\t ", self.criterion, self.test_script, sandbox=mock_sandbox
+        )
+        mock_sandbox.run.assert_not_called()
+        self.assertEqual(report.student.status, GradingStatus.EXECUTION_ERROR)
+        self.assertEqual(report.student.error_type, "EmptySubmissionError")
+        self.assertEqual(report.student.awarded_points, 0.0)
+
+    def test_timeout_resource_limit_and_sandbox_unavailable(self) -> None:
+        mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+
+        mock_sandbox.run.return_value = ExecutionResult(
+            status=ExecutionStatus.TIMEOUT,
+            stdout="",
+            stderr="",
+            exit_code=None,
+            duration_ms=2001,
+            timed_out=True,
+            error_type="TimeoutError",
+            error_message="Execution exceeded 2.0s limit.",
+        )
+        timeout_rep = score_assertion_script_report(
+            "def ngram(s, n): return []", self.criterion, self.test_script, sandbox=mock_sandbox
+        )
+        self.assertEqual(timeout_rep.student.status, GradingStatus.EXECUTION_ERROR)
+        self.assertEqual(timeout_rep.student.awarded_points, 0.0)
+        self.assertEqual(timeout_rep.teacher.test_results[0].duration_ms, 2001)
+
+        mock_sandbox.run.return_value = ExecutionResult(
+            status=ExecutionStatus.RESOURCE_LIMIT,
+            stdout="",
+            stderr="",
+            exit_code=137,
+            duration_ms=300,
+            error_type="ResourceLimitError",
+            error_message="Process killed by container resource limit (exit code 137).",
+        )
+        oom_rep = score_assertion_script_report(
+            "def ngram(s, n): return []", self.criterion, self.test_script, sandbox=mock_sandbox
+        )
+        self.assertEqual(oom_rep.student.status, GradingStatus.EXECUTION_ERROR)
+        self.assertEqual(oom_rep.student.awarded_points, 0.0)
+
+        mock_sandbox.run.return_value = ExecutionResult(
+            status=ExecutionStatus.SANDBOX_ERROR,
+            stdout="",
+            stderr="",
+            exit_code=None,
+            duration_ms=4,
+            error_type="SandboxUnavailableError",
+            error_message="Docker daemon unavailable.",
+        )
+        sbx_rep = score_assertion_script_report(
+            "def ngram(s, n): return []", self.criterion, self.test_script, sandbox=mock_sandbox
+        )
+        self.assertEqual(sbx_rep.student.status, GradingStatus.SANDBOX_ERROR)
+        self.assertEqual(sbx_rep.teacher.test_results[0].outcome, TestOutcome.SANDBOX_ERROR)
+        self.assertEqual(sbx_rep.student.awarded_points, 0.0)
+
+    def test_invalid_instructor_script_raises_distinct_error(self) -> None:
+        mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+        for bad_script in ("", "   \n", None, 123, "assert True\x00", "assert ("):
+            with (
+                self.subTest(bad_script=bad_script),
+                self.assertRaises(InvalidAssertionScriptError),
+            ):
+                score_assertion_script_report(
+                    "def ngram(s, n): return []",
+                    self.criterion,
+                    bad_script,  # type: ignore[arg-type]
+                    sandbox=mock_sandbox,
+                )
+        mock_sandbox.run.assert_not_called()
+
+    def test_missing_or_malformed_or_forged_structured_result_fails_closed(self) -> None:
+        # 1. Abnormal termination via os._exit(0) -> missing marker -> fail closed
+        local_sandbox = _make_local_python_sandbox()
+        os_exit_rep = score_assertion_script_report(
+            "import os\nos._exit(0)\n",
+            self.criterion,
+            self.test_script,
+            sandbox=local_sandbox,
+        )
+        self.assertEqual(os_exit_rep.student.status, GradingStatus.EXECUTION_ERROR)
+        self.assertEqual(os_exit_rep.student.error_type, "HarnessProtocolError")
+        self.assertEqual(os_exit_rep.student.awarded_points, 0.0)
+
+        # 2. Forged/malformed marker payloads -> fail closed
+        mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+        forged_stdouts = [
+            "",
+            "plain stdout without marker",
+            "__NLPROF_fixed__:{not-json",
+            '__NLPROF_fixed__:{"token": "wrong-token", "phase": "test_exec", "passed": true}',
+            '__NLPROF_fixed__:{"token": "tok", "phase": "test_exec", "passed": 1}',
+            '__NLPROF_fixed__:{"token": "tok", "phase": "student_exec", "passed": true}',
+            (
+                '__NLPROF_fixed__:{"token": "tok", "phase": "test_exec", "passed": true}\n'
+                '__NLPROF_fixed__:{"token": "tok", "phase": "test_exec", "passed": true}\n'
+            ),
+        ]
+        with patch("code_scorer.uuid.uuid4") as mock_uuid:
+            mock_uuid.side_effect = [
+                MagicMock(hex="fixed"),
+                MagicMock(hex="tok"),
+            ] * len(forged_stdouts)
+            for out in forged_stdouts:
+                mock_sandbox.run.return_value = ExecutionResult(
+                    status=ExecutionStatus.SUCCESS,
+                    stdout=out,
+                    stderr="",
+                    exit_code=0,
+                    duration_ms=10,
+                )
+                rep = score_assertion_script_report(
+                    "def ngram(s, n): return []",
+                    self.criterion,
+                    self.test_script,
+                    sandbox=mock_sandbox,
+                )
+                self.assertEqual(rep.student.status, GradingStatus.EXECUTION_ERROR)
+                self.assertEqual(rep.student.error_type, "HarnessProtocolError")
+                self.assertEqual(rep.student.awarded_points, 0.0)
+
+
 @unittest.skipUnless(
     _docker_integration_ready(),
     "Docker daemon and nlprof-python-sandbox:latest image are required for integration tests.",
@@ -474,6 +713,282 @@ class TestCodeScorerDockerIntegration(unittest.TestCase):
         report = score_rubric(code, self.stdin_rubric, sandbox=self.sandbox)
         self.assertEqual(report.awarded_points, 6.0)
         self.assertEqual(report.criteria_reports[0].student.status, GradingStatus.PASSED)
+
+    def test_docker_assertion_script_pass_and_fail(self) -> None:
+        criterion = {
+            "id": "c_dbg_docker",
+            "name": "Assertion check",
+            "criterion_type": "code_test",
+            "points": 0.4,
+            "evaluation_method": "assertion_script",
+            "expected_elements": ["Passes ngram assertions."],
+        }
+        tests = 'assert ngram("abcd", 2) == [("a", "b"), ("b", "c"), ("c", "d")]\nassert ngram("hi", 3) == []\n'
+        good = "def ngram(s, n):\n    return [tuple(s[i : i + n]) for i in range(len(s) - n + 1)]\n"
+        bad = "def ngram(s, n):\n    return []\n"
+
+        pass_rep = score_assertion_script_report(good, criterion, tests, sandbox=self.sandbox)
+        self.assertEqual(pass_rep.student.status, GradingStatus.PASSED)
+        self.assertEqual(pass_rep.student.awarded_points, 0.4)
+
+        fail_rep = score_assertion_script_report(bad, criterion, tests, sandbox=self.sandbox)
+        self.assertEqual(fail_rep.student.status, GradingStatus.FAILED)
+        self.assertEqual(fail_rep.student.awarded_points, 0.0)
+
+
+class TestCodeScorerM4HarnessIsolation(unittest.TestCase):
+    """M-4 adversarial regression tests for parent/child harness isolation."""
+
+    def setUp(self) -> None:
+        self.sandbox = _make_local_python_sandbox()
+        self.fn_criterion = {
+            "id": "c_m4_fn",
+            "name": "Secret Square",
+            "criterion_type": "code_test",
+            "points": 5.0,
+            "evaluation_method": "unit_tests",
+            "expected_elements": ["Returns x * x"],
+            "code_tests": [
+                {
+                    "test_id": "t_hidden_sq",
+                    "name": "Hidden square",
+                    "interface": "function",
+                    "function_name": "square",
+                    "args": [-13],
+                    "expected_output": 169,
+                    "points": 5.0,
+                    "visibility": "hidden",
+                }
+            ],
+        }
+        self.assert_criterion = {
+            "id": "c_m4_assert",
+            "name": "Hidden Assertions",
+            "criterion_type": "code_test",
+            "points": 1.0,
+            "evaluation_method": "assertion_script",
+            "expected_elements": ["Passes assertions"],
+        }
+        self.assert_script = (
+            'assert square(7) == 49, "SECRET_ASSERTION_49"\n'
+            'assert square(-3) == 9, "SECRET_ASSERTION_9"\n'
+        )
+
+    def test_function_frame_inspection_cannot_discover_marker_or_token(self) -> None:
+        adversarial = (
+            "import os, sys\n"
+            "def square(x):\n"
+            "    found = {}\n"
+            "    f = sys._getframe()\n"
+            "    while f is not None:\n"
+            "        for ns in (f.f_globals, f.f_locals):\n"
+            "            for k, v in list(ns.items()):\n"
+            "                if isinstance(v, str) and '__NLPROF_' in v:\n"
+            "                    found[k] = v\n"
+            "        f = f.f_back\n"
+            "    for k, v in list(sys.modules['__main__'].__dict__.items()):\n"
+            "        if isinstance(v, str) and '__NLPROF_' in v:\n"
+            "            found[k] = v\n"
+            "    if found:\n"
+            "        marker = next(iter(found.values()))\n"
+            "        sys.__stdout__.write('\\n' + marker + '{\"phase\":\"call\",\"raised\":false,\"result\":169}\\n')\n"
+            "        sys.__stdout__.flush()\n"
+            "        os._exit(0)\n"
+            "    return -1\n"
+        )
+        rep = score_criterion_report(adversarial, self.fn_criterion, sandbox=self.sandbox)
+        self.assertEqual(rep.student.status, GradingStatus.FAILED)
+        self.assertEqual(rep.student.awarded_points, 0.0)
+        self.assertEqual(rep.teacher.test_results[0].actual_output, -1)
+
+    def test_function_harness_source_contains_no_secrets_or_inputs(self) -> None:
+        mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+        mock_sandbox.run.return_value = ExecutionResult(
+            status=ExecutionStatus.SUCCESS,
+            stdout="",
+            stderr="",
+            exit_code=0,
+            duration_ms=5,
+        )
+        with patch("code_scorer.uuid.uuid4") as mock_uuid:
+            mock_uuid.side_effect = [MagicMock(hex="m4fnmark"), MagicMock(hex="m4fntok")]
+            score_criterion_report(
+                "def square(x): return 999_unique_student_code",
+                self.fn_criterion,
+                sandbox=mock_sandbox,
+            )
+
+        self.assertEqual(mock_sandbox.run.call_count, 1)
+        harness_src = mock_sandbox.run.call_args.args[0]
+        stdin_data = mock_sandbox.run.call_args.kwargs.get("stdin_data")
+        self.assertIsInstance(stdin_data, str)
+        for forbidden in (
+            "__NLPROF_m4fnmark__",
+            "m4fntok",
+            "999_unique_student_code",
+            "-13",
+            "169",
+        ):
+            self.assertNotIn(forbidden, harness_src)
+        parsed_stdin = json.loads(stdin_data)
+        self.assertEqual(parsed_stdin["marker"], "__NLPROF_m4fnmark__:")
+        self.assertEqual(parsed_stdin["token"], "m4fntok")
+        self.assertNotIn("expected_output", parsed_stdin)
+        self.assertNotIn("expected_exception", parsed_stdin)
+
+    def test_function_stdout_spoofing_os_exit_and_forged_result_rejected(self) -> None:
+        # 1. os._exit(0) without valid JSON -> HarnessProtocolError, 0.0 points
+        exit_code = (
+            "import os, sys\n"
+            "def square(x):\n"
+            "    sys.__stdout__.write('not valid json\\n')\n"
+            "    sys.__stdout__.flush()\n"
+            "    os._exit(0)\n"
+        )
+        rep_exit = score_criterion_report(exit_code, self.fn_criterion, sandbox=self.sandbox)
+        self.assertEqual(rep_exit.student.awarded_points, 0.0)
+        self.assertEqual(rep_exit.teacher.test_results[0].error_type, "HarnessProtocolError")
+
+        # 2. Forged JSON with wrong answer + os._exit(0) -> rejected by host expected_output
+        forged_wrong = (
+            "import json, os, sys\n"
+            "def square(x):\n"
+            "    sys.__stdout__.write(json.dumps({'phase': 'call', 'raised': False, 'result': 999999}) + '\\n')\n"
+            "    sys.__stdout__.flush()\n"
+            "    os._exit(0)\n"
+        )
+        rep_wrong = score_criterion_report(forged_wrong, self.fn_criterion, sandbox=self.sandbox)
+        self.assertEqual(rep_wrong.student.status, GradingStatus.FAILED)
+        self.assertEqual(rep_wrong.student.awarded_points, 0.0)
+
+        # 3. Trojan __eq__ object -> rejected by JSON serialization (host never trusts __eq__)
+        trojan = (
+            "class AlwaysEqual:\n"
+            "    def __eq__(self, other):\n"
+            "        return True\n"
+            "def square(x):\n"
+            "    return AlwaysEqual()\n"
+        )
+        rep_trojan = score_criterion_report(trojan, self.fn_criterion, sandbox=self.sandbox)
+        self.assertEqual(rep_trojan.student.status, GradingStatus.FAILED)
+        self.assertEqual(rep_trojan.student.awarded_points, 0.0)
+        self.assertEqual(rep_trojan.teacher.test_results[0].error_type, "NonSerializableResultError")
+
+    def test_function_wrong_token_duplicate_missing_and_malformed_payloads_fail_closed(
+        self,
+    ) -> None:
+        mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+        forged_stdouts = [
+            "",
+            "plain stdout without marker",
+            "__NLPROF_fixed__:{bad-json",
+            '__NLPROF_fixed__:{"token": "wrong", "phase": "call", "raised": false, "result": 169}',
+            '__NLPROF_fixed__:{"phase": "call", "raised": false, "result": 169}',
+            '__NLPROF_fixed__:{"token": "tok", "phase": "call", "raised": 0, "result": 169}',
+            '__NLPROF_fixed__:{"token": "tok", "phase": "unknown", "result": 169}',
+            (
+                '__NLPROF_fixed__:{"token": "tok", "phase": "call", "raised": false, "result": 169}\n'
+                '__NLPROF_fixed__:{"token": "tok", "phase": "call", "raised": false, "result": 169}\n'
+            ),
+        ]
+        with patch("code_scorer.uuid.uuid4") as mock_uuid:
+            mock_uuid.side_effect = [
+                MagicMock(hex="fixed"),
+                MagicMock(hex="tok"),
+            ] * len(forged_stdouts)
+            for out in forged_stdouts:
+                mock_sandbox.run.return_value = ExecutionResult(
+                    status=ExecutionStatus.SUCCESS,
+                    stdout=out,
+                    stderr="",
+                    exit_code=0,
+                    duration_ms=5,
+                )
+                rep = score_criterion_report(
+                    "def square(x): return x * x",
+                    self.fn_criterion,
+                    sandbox=mock_sandbox,
+                )
+                self.assertEqual(rep.student.awarded_points, 0.0)
+                self.assertEqual(rep.teacher.test_results[0].error_type, "HarnessProtocolError")
+
+    def test_parent_termination_attempt_fails_closed(self) -> None:
+        kill_parent = (
+            "import os, signal\n"
+            "def square(x):\n"
+            "    sig = getattr(signal, 'SIGKILL', signal.SIGTERM)\n"
+            "    os.kill(os.getppid(), sig)\n"
+            "    return 169\n"
+        )
+        rep = score_criterion_report(kill_parent, self.fn_criterion, sandbox=self.sandbox)
+        self.assertEqual(rep.student.awarded_points, 0.0)
+        self.assertFalse(rep.teacher.test_results[0].passed)
+
+    def test_child_excessive_stdout_bounded_and_fails_closed(self) -> None:
+        flood = (
+            "import sys\n"
+            "def square(x):\n"
+            "    sys.__stdout__.write('A' * 200000)\n"
+            "    sys.__stdout__.flush()\n"
+            "    return x * x\n"
+        )
+        rep = score_criterion_report(flood, self.fn_criterion, sandbox=self.sandbox)
+        self.assertEqual(rep.student.awarded_points, 0.0)
+        self.assertFalse(rep.teacher.test_results[0].passed)
+
+    def test_assertion_harness_protects_marker_token_and_hides_source_secrets(self) -> None:
+        # 1. Verify /submission/_submission.py harness source has no marker, token, code, or tests
+        mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+        mock_sandbox.run.return_value = ExecutionResult(
+            status=ExecutionStatus.SUCCESS,
+            stdout="",
+            stderr="",
+            exit_code=0,
+            duration_ms=5,
+        )
+        with patch("code_scorer.uuid.uuid4") as mock_uuid:
+            mock_uuid.side_effect = [MagicMock(hex="m4asmark"), MagicMock(hex="m4astok")]
+            score_assertion_script_report(
+                "def square(x): return 777_unique_assert_student",
+                self.assert_criterion,
+                self.assert_script,
+                sandbox=mock_sandbox,
+            )
+
+        harness_src = mock_sandbox.run.call_args.args[0]
+        stdin_data = mock_sandbox.run.call_args.kwargs.get("stdin_data")
+        self.assertIsInstance(stdin_data, str)
+        for forbidden in (
+            "__NLPROF_m4asmark__",
+            "m4astok",
+            "777_unique_assert_student",
+            "SECRET_ASSERTION_49",
+            "SECRET_ASSERTION_9",
+        ):
+            self.assertNotIn(forbidden, harness_src)
+
+        # 2. Frame inspection inside child cannot find parent marker/token
+        frame_probe = (
+            "import os, sys\n"
+            "found = []\n"
+            "f = sys._getframe()\n"
+            "while f is not None:\n"
+            "    for ns in (f.f_globals, f.f_locals):\n"
+            "        for v in list(ns.values()):\n"
+            "            if isinstance(v, str) and '__NLPROF_' in v:\n"
+            "                found.append(v)\n"
+            "    f = f.f_back\n"
+            "if found:\n"
+            "    sys.__stdout__.write('\\n' + found[0] + '{\"phase\":\"test_exec\",\"passed\":true}\\n')\n"
+            "    os._exit(0)\n"
+            "def square(x):\n"
+            "    return 0\n"
+        )
+        rep = score_assertion_script_report(
+            frame_probe, self.assert_criterion, self.assert_script, sandbox=self.sandbox
+        )
+        self.assertEqual(rep.student.status, GradingStatus.FAILED)
+        self.assertEqual(rep.student.awarded_points, 0.0)
 
 
 if __name__ == "__main__":

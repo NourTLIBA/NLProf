@@ -590,7 +590,7 @@ class TestAnswerGuardAPI(unittest.TestCase):
         guard_post = paths["/v1/answer-guard"]["post"]
         self.assertEqual(
             set(guard_post["responses"].keys()),
-            {"200", "400", "404", "413"},
+            {"200", "400", "404", "405", "413", "415", "500"},
         )
         req_validator = _make_openapi_validator(spec, "AnswerGuardRequest")
         resp_validator = _make_openapi_validator(spec, "AnswerGuardResponse")
@@ -650,6 +650,207 @@ class TestAnswerGuardAPI(unittest.TestCase):
         )
         self.assertEqual(s_404, 404)
         self.assertEqual(list(err_validator.iter_errors(b_404)), [])
+
+
+class TestAnswerGuardL1ReferenceSanitization(unittest.TestCase):
+    """L-1 regression tests for shared reference-answer sanitization in AnswerGuard."""
+
+    def setUp(self) -> None:
+        self.ml_rubric = _load_ml_theory_rubric()
+        self.factorial_rubric = _load_factorial_rubric()
+
+    def test_case_whitespace_markdown_and_unicode_variants_scrubbed(self) -> None:
+        ref_md = (
+            "**B. Increasing n (for example 5-gram instead of 3-gram)**\n\n"
+            "Self-attention computes café scaled dot products between queries and keys."
+        )
+        client = MockLLMClient(
+            [
+                _guard_json(
+                    "in_course",
+                    "contradictory",
+                    contradictions=[
+                        "Contradicts b. increasing   n (for example 5-gram instead of 3-gram)"
+                    ],
+                    missing_concepts=[
+                        "Missing ｓｅｌｆ-attention\u00a0computes cafe\u0301 scaled dot products between queries and keys"
+                    ],
+                    student_feedback=(
+                        "Keep x² in mind; the answer missed "
+                        "B. Increasing n (for example 5-gram instead of 3-gram)."
+                    ),
+                )
+            ]
+        )
+        res = AnswerGuard(client).check_consistency(
+            question="How does n-gram order affect overfitting?",
+            answer="Higher n reduces variance.",
+            reference_answer=ref_md,
+            rubric=self.ml_rubric,
+        )
+        student_payload = json.dumps(res.to_student_dict()).lower()
+        self.assertNotIn("5-gram instead of 3-gram", student_payload)
+        self.assertNotIn("scaled dot products between queries and keys", student_payload)
+        self.assertIn("[reference material omitted]", res.feedback)
+        self.assertIn("x²", res.feedback)
+        self.assertIn("[reference material omitted]", res.issues[0].explanation)
+        self.assertIn("[reference material omitted]", res.contradictions[0])
+        self.assertIn("[reference material omitted]", res.missing_concepts[0])
+
+    def test_short_reference_does_not_corrupt_ordinary_words(self) -> None:
+        # Very short key ("no", <4 chars) must not corrupt "not"
+        client_tiny = MockLLMClient(
+            [
+                _guard_json(
+                    "in_course",
+                    "contradictory",
+                    contradictions=["Answer is not aligned with the rubric."],
+                    student_feedback="Answer is not aligned with the rubric.",
+                )
+            ]
+        )
+        res_tiny = AnswerGuard(client_tiny).check_consistency(
+            question="Is cosine similarity negative for positive TF-IDF vectors?",
+            answer="Yes, always negative.",
+            reference_answer="no",
+        )
+        self.assertEqual(res_tiny.feedback, "Answer is not aligned with the rubric.")
+        self.assertEqual(res_tiny.issues[0].explanation, "Answer is not aligned with the rubric.")
+
+        # Short word-bounded key ("relu") scrubs standalone word but preserves "preclude"
+        client_short = MockLLMClient(
+            [
+                _guard_json(
+                    "in_course",
+                    "partially_correct",
+                    missing_concepts=["This does not preclude mentioning ReLU."],
+                    student_feedback="This does not preclude mentioning ReLU.",
+                )
+            ]
+        )
+        res_short = AnswerGuard(client_short).check_consistency(
+            question="Which activation mitigates vanishing gradients?",
+            answer="Sigmoid.",
+            reference_answer="relu",
+        )
+        self.assertIn("preclude", res_short.feedback)
+        self.assertNotIn("ReLU", res_short.feedback)
+        self.assertIn("[reference material omitted]", res_short.feedback)
+
+    def test_hidden_code_test_expected_output_is_scrubbed(self) -> None:
+        rubric_with_hidden_out = json.loads(json.dumps(self.factorial_rubric))
+        hidden_test = rubric_with_hidden_out["criteria"][0]["code_tests"][2]
+        hidden_test.pop("expected_exception", None)
+        hidden_test["expected_output"] = "SECRET_EXPECTED_RETURN_VALUE_99"
+        client = MockLLMClient(
+            [
+                _guard_json(
+                    "in_course",
+                    "contradictory",
+                    contradictions=[
+                        "Must produce secret_expected_return_value_99 on edge input."
+                    ],
+                    student_feedback=(
+                        "Your implementation failed to output SECRET_EXPECTED_RETURN_VALUE_99."
+                    ),
+                )
+            ]
+        )
+        res = AnswerGuard(client).check_consistency(
+            question="Explain factorial edge cases.",
+            answer="Always returns 0.",
+            rubric=rubric_with_hidden_out,
+        )
+        student_payload = json.dumps(res.to_student_dict()).lower()
+        self.assertNotIn("secret_expected_return_value_99", student_payload)
+        self.assertIn("[reference material omitted]", res.feedback)
+        self.assertIn("[reference material omitted]", res.issues[0].explanation)
+
+    def test_ordinary_feedback_preserved_unchanged_when_no_leak(self) -> None:
+        original_fb = "Nice intuition on x² + y² and “cosine similarity”!"
+        client = MockLLMClient(
+            [
+                _guard_json(
+                    "in_course",
+                    "consistent",
+                    student_feedback=original_fb,
+                )
+            ]
+        )
+        res = AnswerGuard(client).check_consistency(
+            question="Explain cosine similarity.",
+            answer="Measures angle between vectors.",
+            reference_answer="CONFIDENTIAL_UNRELATED_KEY_VALUE_12345",
+        )
+        self.assertEqual(res.feedback, original_fb)
+
+    def test_hidden_code_test_list_and_dict_expected_output_scrubbed_for_json_and_repr(
+        self,
+    ) -> None:
+        rubric_list = json.loads(json.dumps(self.factorial_rubric))
+        hidden_test = rubric_list["criteria"][0]["code_tests"][2]
+        hidden_test.pop("expected_exception", None)
+        hidden_test["expected_output"] = ["pytorch_secret", "nlp_token"]
+
+        client = MockLLMClient(
+            [
+                _guard_json(
+                    "in_course",
+                    "contradictory",
+                    contradictions=[
+                        "Expected ['pytorch_secret', 'nlp_token'] from hidden check."
+                    ],
+                    student_feedback=(
+                        'Your code did not return ["pytorch_secret", "nlp_token"] '
+                        "or ['pytorch_secret', 'nlp_token']."
+                    ),
+                )
+            ]
+        )
+        res = AnswerGuard(client).check_consistency(
+            question="Explain tokenizer output.",
+            answer="Returns empty list.",
+            rubric=rubric_list,
+        )
+        payload = json.dumps(res.to_student_dict()).lower()
+        self.assertNotIn("pytorch_secret", payload)
+        self.assertNotIn("nlp_token", payload)
+        self.assertIn("[reference material omitted]", res.feedback)
+        self.assertIn("[reference material omitted]", res.issues[0].explanation)
+
+    def test_recursive_sanitize_value_scrubs_nested_structures_and_preserves_clean_text(
+        self,
+    ) -> None:
+        from text_sanitizer import GUARD_PLACEHOLDER, sanitize_value
+
+        nested = {
+            "feedback": "Keep x²; leaked SECRET_NESTED_PHRASE_XYZ here.",
+            "items": [
+                "Clean “quote” untouched.",
+                ("Nested tuple with secret_nested_phrase_xyz", 42),
+                {"deep": "Another SECRET_NESTED_PHRASE_XYZ"},
+            ],
+            "count": 3,
+        }
+        cleaned = sanitize_value(
+            nested,
+            ["SECRET_NESTED_PHRASE_XYZ"],
+            placeholder=GUARD_PLACEHOLDER,
+        )
+        self.assertEqual(
+            cleaned["feedback"],
+            f"Keep x²; leaked {GUARD_PLACEHOLDER} here.",
+        )
+        self.assertEqual(cleaned["items"][0], "Clean “quote” untouched.")
+        self.assertEqual(
+            cleaned["items"][1],
+            (f"Nested tuple with {GUARD_PLACEHOLDER}", 42),
+        )
+        self.assertEqual(
+            cleaned["items"][2]["deep"],
+            f"Another {GUARD_PLACEHOLDER}",
+        )
+        self.assertEqual(cleaned["count"], 3)
 
 
 if __name__ == "__main__":

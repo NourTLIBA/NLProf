@@ -16,19 +16,24 @@ unavailable, times out, or returns malformed JSON.
 from __future__ import annotations
 
 import json
-import re
 import uuid
 from dataclasses import dataclass, field
 from enum import Enum
 from typing import Any
 
 from rubric_validator import RubricValidationError, redact_hidden_tests, validate_rubric
+from text_sanitizer import (
+    GUARD_PLACEHOLDER,
+    add_confidential_phrases,
+    prepare_confidential_snippets,
+    sanitize_list,
+    sanitize_text,
+)
 from theory_scorer import (
     LLMClient,
     LLMConfig,
     LLMProviderError,
     LLMResponseValidationError,
-    LLMTimeoutError,
 )
 
 
@@ -158,18 +163,16 @@ _VALID_CONSISTENCY_VALUES = {
 }
 
 
+_GUARD_TAG_REPLACEMENTS: tuple[tuple[str, str], ...] = (
+    ("<student_question_untrusted", "[untrusted]"),
+    ("</student_question_untrusted>", "[untrusted]"),
+    ("<candidate_answer_untrusted", "[untrusted]"),
+    ("</candidate_answer_untrusted>", "[untrusted]"),
+)
+
+
 def _add_confidential_phrases(snippets: list[str], text: Any) -> None:
-    if not isinstance(text, str):
-        return
-    cleaned = text.strip()
-    if not cleaned:
-        return
-    snippets.append(cleaned)
-    for part in re.split(r"(?<=[.!?])\s+|\n+", cleaned):
-        candidate = part.strip().rstrip(".")
-        if len(candidate) >= 20:
-            snippets.append(candidate)
-            snippets.append(candidate + ".")
+    add_confidential_phrases(snippets, text)
 
 
 def _collect_confidential_snippets(
@@ -190,28 +193,43 @@ def _collect_confidential_snippets(
                 if test.get("visibility") == "hidden":
                     for field_name in ("test_id", "name", "description", "expected_stdout"):
                         val = test.get(field_name)
-                        if isinstance(val, str) and len(val.strip()) >= 6:
-                            snippets.append(val.strip())
+                        if isinstance(val, str):
+                            add_confidential_phrases(snippets, val, min_full_length=6)
+                    expected_out = test.get("expected_output")
+                    if isinstance(expected_out, str):
+                        add_confidential_phrases(snippets, expected_out)
+                    elif isinstance(expected_out, (list, dict)):
+                        serialized_out = json.dumps(expected_out, ensure_ascii=False)
+                        add_confidential_phrases(snippets, serialized_out, min_full_length=6)
+                        add_confidential_phrases(snippets, repr(expected_out), min_full_length=6)
 
-    snippets.sort(key=len, reverse=True)
-    return snippets
+    return prepare_confidential_snippets(snippets)
 
 
 def _scrub_confidential_text(text: str, confidential_snippets: list[str], nonce: str) -> str:
     """Remove confidential reference/rubric strings and prompt-injection delimiters."""
-    cleaned = text.replace(nonce, "[redacted]")
-    for tag in (
-        "<student_question_untrusted",
-        "</student_question_untrusted>",
-        "<candidate_answer_untrusted",
-        "</candidate_answer_untrusted>",
-    ):
-        cleaned = cleaned.replace(tag, "[untrusted]")
+    return sanitize_text(
+        text,
+        confidential_snippets,
+        nonce,
+        placeholder=GUARD_PLACEHOLDER,
+        tag_replacements=_GUARD_TAG_REPLACEMENTS,
+    )
 
-    for snippet in confidential_snippets:
-        if snippet and snippet in cleaned:
-            cleaned = cleaned.replace(snippet, "[reference material omitted]")
-    return cleaned.strip()
+
+def _scrub_confidential_list(
+    items: tuple[str, ...],
+    confidential_snippets: list[str],
+    nonce: str,
+) -> tuple[str, ...]:
+    """Scrub a tuple of student-facing strings using the shared sanitizer."""
+    return sanitize_list(
+        items,
+        confidential_snippets,
+        nonce,
+        placeholder=GUARD_PLACEHOLDER,
+        tag_replacements=_GUARD_TAG_REPLACEMENTS,
+    )
 
 
 def _prepare_rubric_summary_for_prompt(rubric: dict[str, Any]) -> dict[str, Any]:
@@ -382,23 +400,22 @@ class AnswerGuard:
         )
 
         # If an answer was given without any reference answer or rubric key, fail safely as uncertain.
-        if answer is not None and not has_reference:
-            if not q_clean:
-                return AnswerGuardResult(
-                    allowed=True,
-                    is_consistent=None,
-                    scope_status=ScopeStatus.AMBIGUOUS,
-                    consistency_status=ConsistencyStatus.UNCERTAIN,
-                    issues=(
-                        GuardIssue(
-                            rule="MISSING_REFERENCE_KEY",
-                            severity=GuardSeverity.MEDIUM,
-                            explanation="No reference answer or rubric key was provided to verify consistency.",
-                            line=1,
-                        ),
+        if answer is not None and not has_reference and not q_clean:
+            return AnswerGuardResult(
+                allowed=True,
+                is_consistent=None,
+                scope_status=ScopeStatus.AMBIGUOUS,
+                consistency_status=ConsistencyStatus.UNCERTAIN,
+                issues=(
+                    GuardIssue(
+                        rule="MISSING_REFERENCE_KEY",
+                        severity=GuardSeverity.MEDIUM,
+                        explanation="No reference answer or rubric key was provided to verify consistency.",
+                        line=1,
                     ),
-                    feedback="Cannot verify answer accuracy because no reference answer or rubric key was provided.",
-                )
+                ),
+                feedback="Cannot verify answer accuracy because no reference answer or rubric key was provided.",
+            )
 
         if self.llm_client is None:
             return self._fail_safe_unavailable(
@@ -449,7 +466,12 @@ class AnswerGuard:
                     error_type=type(exc).__name__,
                     checking_answer=answer is not None,
                 )
-            except Exception as exc:
+            except LLMResponseValidationError as exc:
+                last_error = exc
+                retry_hint = str(exc)
+                continue
+            # Intentional fail-closed catch-all for arbitrary third-party LLMClient failures.
+            except Exception as exc:  # noqa: BLE001
                 return self._fail_safe_unavailable(
                     reason=f"Unexpected guard provider failure: {exc}",
                     error_type=type(exc).__name__,
@@ -544,8 +566,8 @@ class AnswerGuard:
         )
 
         schema = {
-            "scope_status": "'in_course' | 'off_course' | 'ambiguous'",
-            "consistency_status": "'consistent' | 'partially_correct' | 'contradictory' | 'uncertain'",
+            "scope_status": "one of: in_course, off_course, ambiguous",
+            "consistency_status": "one of: consistent, partially_correct, contradictory, uncertain",
             "contradictions": ["list of specific factual contradictions, empty if none"],
             "missing_concepts": ["list of omitted essential concepts, empty if none"],
             "student_feedback": "constructive, student-safe feedback without revealing reference answers",
@@ -748,11 +770,11 @@ class AnswerGuard:
             consistency_status=consistency_status,
             issues=tuple(issues),
             feedback=safe_feedback,
-            contradictions=tuple(
-                _scrub_confidential_text(c, confidential_snippets, nonce) for c in contradictions
+            contradictions=_scrub_confidential_list(
+                contradictions, confidential_snippets, nonce
             ),
-            missing_concepts=tuple(
-                _scrub_confidential_text(m, confidential_snippets, nonce) for m in missing_concepts
+            missing_concepts=_scrub_confidential_list(
+                missing_concepts, confidential_snippets, nonce
             ),
             internal_reasoning=internal_reasoning.strip(),
         )

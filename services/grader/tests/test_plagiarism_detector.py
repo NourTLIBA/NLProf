@@ -13,7 +13,7 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from plagiarism_detector import (  # noqa: E402
+from plagiarism_detector import (
     PlagiarismConfig,
     PlagiarismDetector,
     ReviewStatus,
@@ -22,7 +22,6 @@ from plagiarism_detector import (  # noqa: E402
     build_student_safe_status,
     to_grade_response_plagiarism,
 )
-
 
 _FACTORIAL_ITER = """\
 def factorial(n):
@@ -336,9 +335,6 @@ def solve(data):
     # TODO: student implementation
     return cleaned
 """
-        sol_a = starter + "\n    return sorted(set(cleaned))\n"
-        sol_b = starter + "\n    return list(reversed(cleaned))\n"
-        # Wait: make both valid Python by writing full functions with shared starter
         sol_a_valid = """\
 def solve(data):
     if not data:
@@ -363,6 +359,173 @@ def solve(data):
         with_starter = self.detector.compare_pair(s1, s2, starter_code=starter)
         self.assertLess(with_starter.similarity, without_starter.similarity)
         self.assertFalse(with_starter.flagged)
+
+    def test_starter_code_shared_template_prevents_false_flag_and_preserves_copied_fix_detection(
+        self,
+    ) -> None:
+        starter = """\
+def normalize_records(records, min_len=2, drop_digits=True):
+    cleaned = []
+    if not records:
+        return cleaned
+    for entry in records:
+        if not isinstance(entry, str):
+            continue
+        token = entry.strip().lower()
+        if not token:
+            continue
+        if drop_digits and token.isdigit():
+            continue
+        if len(token) >= min_len:
+            cleaned.append(token)
+    return cleaned
+"""
+        student_a_distinct = """\
+def normalize_records(records, min_len=2, drop_digits=True):
+    cleaned = []
+    if not records:
+        return cleaned
+    for entry in records:
+        if not isinstance(entry, str):
+            continue
+        token = entry.strip().lower()
+        if not token:
+            continue
+        if drop_digits and token.isdigit():
+            continue
+        if len(token) >= min_len:
+            cleaned.append(token)
+    return sorted(set(cleaned))
+"""
+        student_b_distinct = """\
+def normalize_records(records, min_len=2, drop_digits=True):
+    cleaned = []
+    if not records:
+        return cleaned
+    for entry in records:
+        if not isinstance(entry, str):
+            continue
+        token = entry.strip().lower()
+        if not token:
+            continue
+        if drop_digits and token.isdigit():
+            continue
+        if len(token) >= min_len:
+            cleaned.append(token)
+    unique_items = list(dict.fromkeys(cleaned))
+    unique_items.sort()
+    return unique_items
+"""
+        s_a = SubmissionRecord("stu_a", "dbg_hw", student_a_distinct, question_id="q_dbg")
+        s_b = SubmissionRecord("stu_b", "dbg_hw", student_b_distinct, question_id="q_dbg")
+
+        # Without starter code, shared boilerplate pushes similarity above threshold.
+        without_starter = self.detector.compare_pair(s_a, s_b)
+        self.assertTrue(without_starter.flagged)
+
+        # With starter code excluded, distinct student solutions are not flagged.
+        with_starter = self.detector.compare_pair(s_a, s_b, starter_code=starter)
+        self.assertFalse(with_starter.flagged)
+        self.assertLess(with_starter.similarity, self.detector.config.review_threshold)
+
+        # Substantially similar student-added code (even with renamed identifiers) is still flagged.
+        student_c_copied = """\
+def normalize_records(items, min_len=2, drop_digits=True):
+    out = []
+    if not items:
+        return out
+    for raw in items:
+        if not isinstance(raw, str):
+            continue
+        tok = raw.strip().lower()
+        if not tok:
+            continue
+        if drop_digits and tok.isdigit():
+            continue
+        if len(tok) >= min_len:
+            out.append(tok)
+    deduped = list(dict.fromkeys(out))
+    deduped.sort()
+    return deduped
+"""
+        s_c = SubmissionRecord("stu_c", "dbg_hw", student_c_copied, question_id="q_dbg")
+        copied_res = self.detector.compare_pair(s_b, s_c, starter_code=starter)
+        self.assertTrue(copied_res.flagged)
+        self.assertGreaterEqual(copied_res.similarity, self.detector.config.high_similarity_threshold)
+
+    def test_empty_starter_code_and_shorter_student_submissions_handled_safely(self) -> None:
+        s1 = SubmissionRecord("stu_1", "hw_empty", _FACTORIAL_ITER)
+        s2 = SubmissionRecord("stu_2", "hw_empty", _FACTORIAL_RECURSIVE)
+
+        baseline = self.detector.compare_pair(s1, s2, starter_code=None)
+        with_empty = self.detector.compare_pair(s1, s2, starter_code="")
+        with_ws = self.detector.compare_pair(s1, s2, starter_code="   \n\t  ")
+        self.assertEqual(with_empty.similarity, baseline.similarity)
+        self.assertEqual(with_ws.similarity, baseline.similarity)
+        self.assertEqual(with_empty.flagged, baseline.flagged)
+
+        long_starter = """\
+def analyze_tokens(tokens, threshold=2):
+    counts = {}
+    if not tokens:
+        return []
+    for tok in tokens:
+        if not isinstance(tok, str):
+            continue
+        norm = tok.strip().lower()
+        if len(norm) >= threshold:
+            counts[norm] = counts.get(norm, 0) + 1
+    return sorted(counts.items())
+"""
+        # Student submissions shorter than the starter code (both valid and subset-only).
+        short_a = SubmissionRecord(
+            "stu_short_a",
+            "hw_short",
+            "def analyze_tokens(tokens):\n    return [t.lower() for t in tokens if t]\n",
+        )
+        short_b = SubmissionRecord(
+            "stu_short_b",
+            "hw_short",
+            "def analyze_tokens(tokens):\n    return {t.strip() for t in tokens if len(t) > 1}\n",
+        )
+        short_res = self.detector.compare_pair(short_a, short_b, starter_code=long_starter)
+        self.assertFalse(short_res.flagged)
+        self.assertGreaterEqual(short_res.similarity, 0.0)
+        self.assertLessEqual(short_res.similarity, 1.0)
+
+        # Identical unmodified starter submissions should not be flagged when starter is excluded.
+        unmod_a = SubmissionRecord("stu_u1", "hw_unmod", long_starter)
+        unmod_b = SubmissionRecord("stu_u2", "hw_unmod", long_starter)
+        unmod_res = self.detector.compare_pair(unmod_a, unmod_b, starter_code=long_starter)
+        self.assertEqual(unmod_res.similarity, 0.0)
+        self.assertFalse(unmod_res.flagged)
+
+    def test_starter_code_preserves_scope_and_submission_kind_isolation(self) -> None:
+        starter = "def helper(x):\n    y = x + 1\n    return y\n"
+        code_q1_a = SubmissionRecord("stu_a", "a1", _FACTORIAL_ITER, kind=SubmissionKind.CODE, question_id="q1")
+        code_q2_b = SubmissionRecord("stu_b", "a1", _FACTORIAL_ITER, kind=SubmissionKind.CODE, question_id="q2")
+        text_q1_a = SubmissionRecord(
+            "stu_a",
+            "a1",
+            "Bias measures underfitting error while variance measures sensitivity to training data.",
+            kind=SubmissionKind.TEXT,
+            question_id="q1",
+        )
+        text_q1_b = SubmissionRecord(
+            "stu_b",
+            "a1",
+            "Bias measures underfitting error while variance measures sensitivity to training data.",
+            kind=SubmissionKind.TEXT,
+            question_id="q1",
+        )
+        report = self.detector.check_submissions(
+            [code_q1_a, code_q2_b, text_q1_a, text_q1_b],
+            starter_code=starter,
+        )
+        # Only the TEXT pair in q1 is compared; CODE submissions in q1 vs q2 are isolated.
+        self.assertEqual(report.pairs_evaluated, 1)
+        self.assertEqual(len(report.flagged_pairs), 1)
+        self.assertEqual(report.flagged_pairs[0].kind, SubmissionKind.TEXT)
 
     def test_text_submission_similarity(self) -> None:
         t1 = SubmissionRecord(

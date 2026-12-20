@@ -787,5 +787,197 @@ class TestTheoryScorerUnit(unittest.TestCase):
         self.assertEqual(combined_max, 10.0)
 
 
+class TestTheoryScorerL1ReferenceSanitization(unittest.TestCase):
+    """L-1 regression tests for shared reference-answer sanitization in TheoryScorer."""
+
+    def setUp(self) -> None:
+        self.ml_rubric = validate_rubric(_load_ml_theory_rubric())
+        self.question = "Explain the bias-variance tradeoff and L2 regularization."
+
+    def _make_judge_payload(
+        self,
+        *,
+        c1_feedback: str,
+        overall_feedback: str = "Solid attempt overall.",
+        correct_elements: list[str] | None = None,
+        missing_elements: list[str] | None = None,
+        misconceptions: list[str] | None = None,
+    ) -> str:
+        return json.dumps(
+            {
+                "criteria": [
+                    {
+                        "criterion_id": "c1_definitions",
+                        "awarded_points": 3.0,
+                        "status": "partial",
+                        "explanation": "Internal teacher note.",
+                        "correct_elements": correct_elements or ["Mentioned bias"],
+                        "missing_elements": missing_elements or [],
+                        "misconceptions": misconceptions or [],
+                        "student_feedback": c1_feedback,
+                    },
+                    {
+                        "criterion_id": "c2_tradeoff_complexity",
+                        "awarded_points": 2.0,
+                        "status": "partial",
+                        "explanation": "Internal teacher note.",
+                        "correct_elements": [],
+                        "missing_elements": [],
+                        "misconceptions": [],
+                        "student_feedback": "Good intuition on complexity.",
+                    },
+                    {
+                        "criterion_id": "c3_regularization",
+                        "awarded_points": 2.0,
+                        "status": "partial",
+                        "explanation": "Internal teacher note.",
+                        "correct_elements": [],
+                        "missing_elements": [],
+                        "misconceptions": [],
+                        "student_feedback": "Clarify how L2 shrinks weights.",
+                    },
+                ],
+                "overall_feedback": overall_feedback,
+            }
+        )
+
+    def test_exact_case_whitespace_and_markdown_variants_scrubbed(self) -> None:
+        ref_md = (
+            "**B. Increasing n (for example 5-gram instead of 3-gram)**\n\n"
+            "Self-attention computes scaled dot products between queries and keys."
+        )
+        payload = self._make_judge_payload(
+            c1_feedback=(
+                "The key answer is b. increasing   n  (for example 5-gram instead of 3-gram) "
+                "and remember that self-attention\tcomputes **scaled** dot products "
+                "between queries and keys."
+            ),
+            overall_feedback=(
+                "Review: B. Increasing n (for example 5-gram instead of 3-gram)."
+            ),
+            correct_elements=["Recalled self-attention computes scaled dot products between queries and keys"],
+            missing_elements=["Omitted **B. Increasing n (for example 5-gram instead of 3-gram)**"],
+            misconceptions=["Confused SELF-ATTENTION COMPUTES SCALED DOT PRODUCTS BETWEEN QUERIES AND KEYS"],
+        )
+        report = TheoryScorer(MockLLMClient([payload])).score_report(
+            self.question,
+            "My answer",
+            self.ml_rubric,
+            reference_answer=ref_md,
+        )
+        serialized = json.dumps(asdict(report.student)).lower()
+        self.assertNotIn("5-gram instead of 3-gram", serialized)
+        self.assertNotIn("scaled dot products between queries and keys", serialized)
+        self.assertIn("[instructor reference omitted]", report.student.criteria[0].feedback)
+        self.assertIn("[instructor reference omitted]", report.student.summary_feedback)
+        self.assertIn("[instructor reference omitted]", report.student.feedback_md)
+
+    def test_short_reference_answers_scrubbed_without_corrupting_words(self) -> None:
+        # Short real-dataset-style reference ("**gre q at**", stripped len 8)
+        payload_short = self._make_judge_payload(
+            c1_feedback="Expected output is gre q at, not another token.",
+            overall_feedback="Check **gre q at** carefully.",
+        )
+        report_short = TheoryScorer(MockLLMClient([payload_short])).score_report(
+            self.question,
+            "My answer",
+            self.ml_rubric,
+            reference_answer="**gre q at**",
+        )
+        serialized = json.dumps(asdict(report_short.student)).lower()
+        self.assertNotIn("gre q at", serialized)
+        self.assertIn("[instructor reference omitted]", report_short.student.criteria[0].feedback)
+
+        # Short word-bounded reference ("relu") must not corrupt "preclude"
+        payload_boundary = self._make_judge_payload(
+            c1_feedback="This does not preclude using ReLU activation.",
+        )
+        report_boundary = TheoryScorer(MockLLMClient([payload_boundary])).score_report(
+            self.question,
+            "My answer",
+            self.ml_rubric,
+            reference_answer="relu",
+        )
+        fb = report_boundary.student.criteria[0].feedback
+        self.assertIn("preclude", fb)
+        self.assertNotIn("ReLU", fb)
+        self.assertIn("[instructor reference omitted]", fb)
+
+        # Very short (<4 chars) key ("no") must not corrupt ordinary words
+        payload_tiny = self._make_judge_payload(
+            c1_feedback="This is not aligned with the rubric.",
+        )
+        report_tiny = TheoryScorer(MockLLMClient([payload_tiny])).score_report(
+            self.question,
+            "My answer",
+            self.ml_rubric,
+            reference_answer="no",
+        )
+        self.assertEqual(
+            report_tiny.student.criteria[0].feedback,
+            "This is not aligned with the rubric.",
+        )
+
+    def test_overlapping_confidential_phrases_replace_longest_first(self) -> None:
+        rubric_copy = json.loads(json.dumps(self.ml_rubric))
+        rubric_copy["general_guidelines"] = "scaled dot product attention"
+        long_ref = "scaled dot product attention divides by sqrt(d_k) before softmax"
+
+        payload = self._make_judge_payload(
+            c1_feedback=f"Remember: {long_ref}.",
+        )
+        report = TheoryScorer(MockLLMClient([payload])).score_report(
+            self.question,
+            "My answer",
+            rubric_copy,
+            reference_answer=long_ref,
+        )
+        self.assertEqual(
+            report.student.criteria[0].feedback,
+            "Remember: [instructor reference omitted].",
+        )
+
+    def test_unicode_nfkc_variants_scrubbed_and_unrelated_unicode_preserved(self) -> None:
+        ref = "Regularization penalizes café weights with L2 norm."
+        # Feedback contains fullwidth/NFKC + NBSP + combining acute + unrelated x² and curly quotes
+        payload = self._make_judge_payload(
+            c1_feedback=(
+                "Keep x² + y² in mind: “good setup”, but avoid copying "
+                "Ｒｅｇｕｌａｒｉｚａｔｉｏｎ\u00a0penalizes cafe\u0301 weights with L2 norm."
+            ),
+            overall_feedback="Formula x² and “clean notation” look great.",
+        )
+        report = TheoryScorer(MockLLMClient([payload])).score_report(
+            self.question,
+            "My answer",
+            self.ml_rubric,
+            reference_answer=ref,
+        )
+        fb = report.student.criteria[0].feedback
+        self.assertIn("x² + y²", fb)
+        self.assertIn("“good setup”", fb)
+        self.assertNotIn("weights with L2 norm", fb)
+        self.assertIn("[instructor reference omitted]", fb)
+        # Unmatched feedback preserves original Unicode characters untouched
+        self.assertEqual(
+            report.student.summary_feedback,
+            "Formula x² and “clean notation” look great.",
+        )
+
+    def test_case_insensitive_untrusted_delimiter_tags_scrubbed(self) -> None:
+        payload = self._make_judge_payload(
+            c1_feedback="Quoted <STUDENT_ANSWER_UNTRUSTED id='x'>text</STUDENT_ANSWER_UNTRUSTED>.",
+        )
+        report = TheoryScorer(MockLLMClient([payload])).score_report(
+            self.question,
+            "My answer",
+            self.ml_rubric,
+        )
+        fb = report.student.criteria[0].feedback
+        self.assertNotIn("STUDENT_ANSWER_UNTRUSTED", fb)
+        self.assertIn("[submission]", fb)
+        self.assertIn("[/submission]", fb)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

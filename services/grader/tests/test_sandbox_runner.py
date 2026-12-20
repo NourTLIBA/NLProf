@@ -15,11 +15,33 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from sandbox_runner import (  # noqa: E402
+from sandbox_runner import (
     DockerPythonSandbox,
     ExecutionStatus,
     SandboxConfig,
 )
+
+
+class _DelayedStream:
+    """Fake stream that sleeps before yielding bytes, simulating Docker startup overhead."""
+
+    def __init__(self, payload: bytes, delay_seconds: float) -> None:
+        self._payload = payload
+        self._delay = delay_seconds
+        self._sent = False
+        self.closed = False
+
+    def read1(self, size: int = 4096) -> bytes:
+        if self.closed or self._sent:
+            return b""
+        time.sleep(self._delay)
+        if self.closed:
+            return b""
+        self._sent = True
+        return self._payload[:size]
+
+    def close(self) -> None:
+        self.closed = True
 
 
 class _BlockingEmptyStream:
@@ -289,6 +311,107 @@ class TestDockerSandboxUnit(unittest.TestCase):
         bad_sandbox = DockerPythonSandbox(SandboxConfig(max_output_bytes=0))
         with self.assertRaises(ValueError):
             bad_sandbox.run("print(1)")
+        with self.assertRaises(ValueError):
+            self.sandbox.run("print(1)", timeout_seconds=float("inf"))
+        with self.assertRaises(ValueError):
+            self.sandbox.run("print(1)", timeout_seconds=float("nan"))
+        neg_grace = DockerPythonSandbox(SandboxConfig(startup_grace_seconds=-0.1))
+        with self.assertRaises(ValueError):
+            neg_grace.run("print(1)")
+        inf_grace = DockerPythonSandbox(SandboxConfig(startup_grace_seconds=float("inf")))
+        with self.assertRaises(ValueError):
+            inf_grace.run("print(1)")
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_startup_overhead_within_grace_does_not_false_timeout(
+        self, mock_popen: MagicMock
+    ) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(timeout_seconds=0.1, startup_grace_seconds=0.6)
+        )
+        proc = MagicMock()
+        proc.poll.return_value = 0
+        proc.wait.return_value = 0
+        proc.stdout = _DelayedStream(b"ok\n", delay_seconds=0.25)
+        proc.stderr = io.BytesIO(b"")
+        proc.stdin = io.BytesIO()
+        proc.returncode = 0
+        mock_popen.return_value = proc
+
+        result = sandbox.run("print('ok')")
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertFalse(result.timed_out)
+        self.assertEqual(result.stdout, "ok\n")
+
+    @patch("sandbox_runner.subprocess.run")
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_hanging_container_bounded_by_host_ceiling(
+        self, mock_popen: MagicMock, mock_run: MagicMock
+    ) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(timeout_seconds=0.1, startup_grace_seconds=0.15)
+        )
+        mock_proc = _make_mock_popen(stdout=b"stuck", hang=True)
+        mock_popen.return_value = mock_proc
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["docker", "rm", "-f"], returncode=0
+        )
+
+        start = time.monotonic()
+        result = sandbox.run("while True: pass")
+        elapsed = time.monotonic() - start
+
+        self.assertEqual(result.status, ExecutionStatus.TIMEOUT)
+        self.assertTrue(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertEqual(result.error_type, "TimeoutError")
+        self.assertEqual(result.stdout, "stuck")
+        self.assertGreaterEqual(elapsed, 0.2)
+        self.assertLess(elapsed, 1.5)
+        mock_proc.kill.assert_called()
+        mock_run.assert_called_once()
+        self.assertEqual(mock_run.call_args.args[0][:3], ["docker", "rm", "-f"])
+
+    @patch("sandbox_runner.subprocess.run")
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_in_container_timeout_marker_classified_and_stripped(
+        self, mock_popen: MagicMock, mock_run: MagicMock
+    ) -> None:
+        fixed_uuid_container = MagicMock(hex="aaaaaaaaaaaa11111111111111111111")
+        fixed_uuid_marker = MagicMock(hex="bbbbbbbbbbbbbbbb2222222222222222")
+        marker = "__NLPROF_TO_bbbbbbbbbbbbbbbb__"
+        mock_popen.return_value = _make_mock_popen(
+            returncode=124,
+            stdout=b"partial\n",
+            stderr=f"student warning\n\n{marker}\n".encode(),
+        )
+        mock_run.return_value = subprocess.CompletedProcess(
+            args=["docker", "rm", "-f"], returncode=0
+        )
+
+        with patch("sandbox_runner.uuid.uuid4", side_effect=[fixed_uuid_container, fixed_uuid_marker]):
+            result = self.sandbox.run("while True: pass", timeout_seconds=1.0)
+
+        self.assertEqual(result.status, ExecutionStatus.TIMEOUT)
+        self.assertTrue(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertEqual(result.error_type, "TimeoutError")
+        self.assertEqual(result.stdout, "partial\n")
+        self.assertEqual(result.stderr, "student warning\n")
+        self.assertNotIn(marker, result.stderr)
+        mock_run.assert_called_once()
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_exit_124_without_timeout_marker_is_runtime_error(
+        self, mock_popen: MagicMock
+    ) -> None:
+        mock_popen.return_value = _make_mock_popen(
+            returncode=124, stdout=b"", stderr=b""
+        )
+        result = self.sandbox.run("import sys; sys.exit(124)")
+        self.assertEqual(result.status, ExecutionStatus.RUNTIME_ERROR)
+        self.assertFalse(result.timed_out)
+        self.assertEqual(result.exit_code, 124)
 
 
 class TestDockerSandboxStreamingBehavior(unittest.TestCase):
@@ -403,6 +526,106 @@ class TestDockerSandboxStreamingBehavior(unittest.TestCase):
         self.assertEqual(result.status, ExecutionStatus.SUCCESS)
         self.assertEqual(result.stdout.strip(), "echo:hello-stdin")
 
+    def test_streaming_startup_overhead_does_not_consume_execution_budget(self) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                timeout_seconds=0.4,
+                startup_grace_seconds=2.0,
+                max_output_bytes=512,
+            )
+        )
+
+        def _delayed_local_cmd(
+            submission_dir: Path,
+            container_name: str,
+            has_stdin: bool = False,
+        ) -> list[str]:
+            launcher = (
+                "import runpy, time; "
+                "time.sleep(0.35); "
+                f"runpy.run_path({str(submission_dir / 'main.py')!r}, run_name='__main__')"
+            )
+            return [sys.executable, "-u", "-c", launcher]
+
+        with (
+            patch.object(sandbox, "build_docker_command", side_effect=_delayed_local_cmd),
+            patch.object(sandbox, "_force_remove_container"),
+        ):
+            result = sandbox.run("import time\ntime.sleep(0.2)\nprint('done')\n")
+
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertFalse(result.timed_out)
+        self.assertEqual(result.stdout.strip(), "done")
+
+    def test_streaming_slow_code_times_out_despite_generous_startup_grace(self) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                timeout_seconds=0.3,
+                startup_grace_seconds=4.0,
+                max_output_bytes=512,
+            )
+        )
+        cleaned: list[str] = []
+
+        def _local_cmd(
+            submission_dir: Path,
+            container_name: str,
+            has_stdin: bool = False,
+        ) -> list[str]:
+            return [sys.executable, "-u", str(submission_dir / "main.py")]
+
+        with (
+            patch.object(sandbox, "build_docker_command", side_effect=_local_cmd),
+            patch.object(sandbox, "_force_remove_container", side_effect=cleaned.append),
+        ):
+            start = time.monotonic()
+            result = sandbox.run("import time\ntime.sleep(2.5)\nprint('too-late')\n")
+            elapsed = time.monotonic() - start
+
+        self.assertEqual(result.status, ExecutionStatus.TIMEOUT)
+        self.assertTrue(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertEqual(result.error_type, "TimeoutError")
+        self.assertEqual(result.stdout, "")
+        self.assertLess(elapsed, 2.0)
+        self.assertEqual(len(cleaned), 1)
+
+    def test_streaming_base_exception_trap_still_times_out(self) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                timeout_seconds=0.3,
+                startup_grace_seconds=4.0,
+                max_output_bytes=512,
+            )
+        )
+
+        def _local_cmd(
+            submission_dir: Path,
+            container_name: str,
+            has_stdin: bool = False,
+        ) -> list[str]:
+            return [sys.executable, "-u", str(submission_dir / "main.py")]
+
+        code = (
+            "import time\n"
+            "while True:\n"
+            "    try:\n"
+            "        time.sleep(0.1)\n"
+            "    except BaseException:\n"
+            "        pass\n"
+        )
+        with (
+            patch.object(sandbox, "build_docker_command", side_effect=_local_cmd),
+            patch.object(sandbox, "_force_remove_container"),
+        ):
+            start = time.monotonic()
+            result = sandbox.run(code)
+            elapsed = time.monotonic() - start
+
+        self.assertEqual(result.status, ExecutionStatus.TIMEOUT)
+        self.assertTrue(result.timed_out)
+        self.assertLess(elapsed, 2.0)
+
 
 @unittest.skipUnless(
     _docker_integration_ready(),
@@ -491,6 +714,54 @@ class TestDockerSandboxIntegration(unittest.TestCase):
         self.assertEqual(result.status, ExecutionStatus.SUCCESS)
         self.assertEqual(result.stdout.count("out-line"), 5)
         self.assertEqual(result.stderr.count("err-line"), 5)
+
+    def test_11_valid_factorial_with_1s_execution_budget(self) -> None:
+        sandbox = DockerPythonSandbox(SandboxConfig(timeout_seconds=1.0))
+        code = (
+            "def factorial(n):\n"
+            "    out = 1\n"
+            "    for k in range(2, n + 1):\n"
+            "        out *= k\n"
+            "    return out\n"
+            "print(factorial(5))\n"
+        )
+        result = sandbox.run(code, timeout_seconds=1.0)
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertFalse(result.timed_out)
+        self.assertEqual(result.stdout.strip(), "120")
+
+    def test_12_slow_student_program_times_out_despite_startup_grace(self) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(timeout_seconds=1.0, startup_grace_seconds=5.0)
+        )
+        start = time.monotonic()
+        result = sandbox.run(
+            "import time\ntime.sleep(2.5)\nprint('should-not-complete')\n",
+            timeout_seconds=1.0,
+        )
+        elapsed = time.monotonic() - start
+
+        self.assertEqual(result.status, ExecutionStatus.TIMEOUT)
+        self.assertTrue(result.timed_out)
+        self.assertIsNone(result.exit_code)
+        self.assertEqual(result.error_type, "TimeoutError")
+        self.assertNotIn("should-not-complete", result.stdout)
+        # In-container timeout enforces the 1.0s budget rather than waiting for the 6.0s host ceiling.
+        self.assertLess(elapsed, 4.5)
+
+    def test_13_docker_startup_overhead_does_not_consume_student_budget(self) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(timeout_seconds=1.0, startup_grace_seconds=5.0)
+        )
+        # 0.6s student runtime + ~0.5-0.9s Docker startup exceeds 1.0s wall-clock,
+        # but remains well within the 1.0s in-container student execution budget.
+        result = sandbox.run(
+            "import time\ntime.sleep(0.6)\nprint('budget-preserved')\n",
+            timeout_seconds=1.0,
+        )
+        self.assertEqual(result.status, ExecutionStatus.SUCCESS)
+        self.assertFalse(result.timed_out)
+        self.assertEqual(result.stdout.strip(), "budget-preserved")
 
 
 if __name__ == "__main__":

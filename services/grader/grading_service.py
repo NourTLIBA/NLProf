@@ -8,9 +8,20 @@ checking into an OpenAPI-compliant ``GradeResponseModel``.
 from __future__ import annotations
 
 import copy
+import json
+import logging
+from functools import lru_cache
+from pathlib import Path
 from typing import Any
 
-from code_scorer import GradingStatus, StudentCodeScoreResult, score_criterion_report
+from code_scorer import (
+    GradingStatus,
+    InvalidAssertionScriptError,
+    StudentCodeScoreResult,
+    score_assertion_script_report,
+    score_criterion_report,
+)
+from jsonschema import Draft202012Validator
 from models import (
     BadRequestError,
     CriterionScoreItem,
@@ -19,8 +30,10 @@ from models import (
     NotFoundError,
     PlagiarismSummary,
     ProviderUnavailableError,
+    StatsResponseModel,
     UnprocessableEntityError,
     UpstreamModelError,
+    validate_finite_numbers,
 )
 from plagiarism_detector import (
     PlagiarismDetector,
@@ -34,6 +47,7 @@ from sandbox_runner import DockerPythonSandbox
 from submission_repository import (
     ItemRegistry,
     RubricRegistry,
+    StoredSubmission,
     SubmissionRepository,
     make_stored_submission,
 )
@@ -45,6 +59,50 @@ from theory_scorer import (
     StudentTheoryScoreResult,
     TheoryScorer,
 )
+
+DEFAULT_QA_ITEM_SCHEMA_PATH = (
+    Path(__file__).resolve().parents[2] / "contracts" / "schemas" / "qa_item.json"
+)
+logger = logging.getLogger(__name__)
+
+
+@lru_cache(maxsize=1)
+def _get_qa_item_validator() -> Draft202012Validator:
+    """Load and cache the canonical ``qa_item`` JSON Schema validator."""
+    with DEFAULT_QA_ITEM_SCHEMA_PATH.open("r", encoding="utf-8") as handle:
+        schema = json.load(handle)
+    return Draft202012Validator(schema)
+
+
+def _has_invalid_identifier_chars(value: str) -> bool:
+    """Return True if an identifier is empty or contains whitespace/control chars."""
+    return not value or value != value.strip() or any(ch.isspace() or ord(ch) < 32 for ch in value)
+
+
+def validate_inline_item(item: dict[str, Any]) -> dict[str, Any]:
+    """Validate an ad-hoc inline item against ``contracts/schemas/qa_item.json``."""
+    if not isinstance(item, dict):
+        raise UnprocessableEntityError("Invalid inline item: must be a JSON object.")
+
+    validator = _get_qa_item_validator()
+    errors = [
+        f"{err.json_path}: {err.message}"
+        for err in sorted(validator.iter_errors(item), key=lambda e: e.json_path)
+    ]
+
+    if isinstance(item.get("id"), str) and _has_invalid_identifier_chars(item["id"]):
+        errors.append("$.id: must be a non-empty identifier without whitespace.")
+    if isinstance(item.get("rubric_id"), str) and _has_invalid_identifier_chars(item["rubric_id"]):
+        errors.append("$.rubric_id: must be a non-empty identifier without whitespace.")
+    if isinstance(item.get("question_md"), str) and not item["question_md"].strip():
+        errors.append("$.question_md: must be a non-empty string.")
+    if isinstance(item.get("source"), str) and not item["source"].strip():
+        errors.append("$.source: must be a non-empty string.")
+
+    if errors:
+        raise UnprocessableEntityError(f"Invalid inline item: {'; '.join(errors)}")
+
+    return copy.deepcopy(item)
 
 
 def _format_code_criterion_comment(student_res: StudentCodeScoreResult) -> str:
@@ -100,6 +158,92 @@ def _build_hybrid_llm_subcriterion(
     return sub
 
 
+_CODE_EVALUATION_METHODS = frozenset({"unit_tests", "hybrid", "assertion_script"})
+
+
+def _is_code_based_derivation(
+    rubric: dict[str, Any],
+    item: dict[str, Any] | None,
+) -> bool:
+    """Return True when a derivation exercise has code-test rubric/item metadata."""
+    is_derivation = rubric.get("question_type") == "derivation" or (
+        isinstance(item, dict) and item.get("type") == "derivation"
+    )
+    if not is_derivation:
+        return False
+    criteria = rubric.get("criteria", [])
+    has_code_test_criterion = any(
+        isinstance(c, dict) and c.get("criterion_type") == "code_test"
+        for c in criteria
+    )
+    has_item_tests = bool(
+        item and isinstance(item.get("tests"), str) and item["tests"].strip()
+    )
+    return has_code_test_criterion or has_item_tests
+
+
+def _validate_answer_modalities(
+    request: GradeRequestModel,
+    rubric: dict[str, Any],
+    item: dict[str, Any] | None,
+) -> None:
+    """Enforce required answer modalities (H-3 and M-1) before grading or persistence."""
+    criteria_list = list(rubric["criteria"])
+    methods = {str(c.get("evaluation_method")) for c in criteria_list}
+    has_code_criteria = bool(methods & _CODE_EVALUATION_METHODS)
+
+    if has_code_criteria and request.answer_code is None:
+        raise BadRequestError(
+            "'answer_code' is required for exercises with code-test criteria."
+        )
+
+    item_type = item.get("type") if isinstance(item, dict) else None
+    rubric_type = rubric.get("question_type")
+
+    if item_type == "mcq" and request.answer_text is None:
+        raise BadRequestError("'answer_text' is required for multiple-choice exercises.")
+
+    if has_code_criteria:
+        return
+
+    is_prose_code_output = rubric_type == "code_output" or (
+        item_type == "code_output" and rubric_type not in ("code", "code_debug", "mixed")
+    )
+    if is_prose_code_output and request.answer_text is None:
+        raise BadRequestError("'answer_text' is required for code-output exercises.")
+
+    is_theory_or_derivation = rubric_type in ("theory", "derivation") or (
+        rubric_type is None and item_type in ("theory", "derivation")
+    )
+    if (
+        is_theory_or_derivation
+        and not _is_code_based_derivation(rubric, item)
+        and request.answer_text is None
+    ):
+        raise BadRequestError("'answer_text' is required for theory exercises.")
+
+
+def _build_semantic_input(
+    answer_text: str | None,
+    answer_code: str | None,
+) -> str:
+    """Build semantic-grader input, combining explanation and code when both exist."""
+    text_clean = answer_text.strip() if isinstance(answer_text, str) else ""
+    code_clean = answer_code.strip() if isinstance(answer_code, str) else ""
+    if text_clean and code_clean:
+        return (
+            f"Student Explanation:\n{text_clean}\n\n"
+            f"Student Code:\n```python\n{code_clean}\n```"
+        )
+    if text_clean and answer_text is not None:
+        return answer_text
+    if code_clean and answer_code is not None:
+        return answer_code
+    if answer_text is not None:
+        return answer_text
+    return answer_code if answer_code is not None else ""
+
+
 def _render_combined_feedback_md(
     score: float,
     max_score: float,
@@ -135,24 +279,34 @@ class GradingOrchestrator:
         self.theory_scorer = theory_scorer
         self.plagiarism_detector = plagiarism_detector or PlagiarismDetector()
 
+    def get_stats(self) -> StatsResponseModel:
+        """Compute aggregate submission statistics from the backing repository."""
+        get_stats_fn = getattr(self.submission_repository, "get_stats", None)
+        if not callable(get_stats_fn):
+            raise ProviderUnavailableError(
+                "Submission statistics are not supported by the configured repository."
+            )
+        stats = get_stats_fn()
+        if not isinstance(stats, StatsResponseModel):
+            raise TypeError(
+                f"Expected StatsResponseModel from repository.get_stats(), got {type(stats).__name__}."
+            )
+        return stats
+
     def grade(self, request: GradeRequestModel) -> GradeResponseModel:
         """Validate, route, score, check plagiarism, and build ``GradeResponseModel``."""
-        item, scope_id = self._resolve_item_and_scope(request)
-        rubric = self._resolve_and_validate_rubric(request, item)
+        if request.item is not None:
+            validate_finite_numbers(request.item, "$.item")
+        if request.rubric is not None:
+            validate_finite_numbers(request.rubric, "$.rubric")
 
+        item, scope_id, is_registered_item = self._resolve_item_and_scope(request)
+        rubric = self._resolve_and_validate_rubric(
+            request, item, is_registered_item=is_registered_item
+        )
+
+        _validate_answer_modalities(request, rubric, item)
         criteria_list = list(rubric["criteria"])
-        methods = {str(c.get("evaluation_method")) for c in criteria_list}
-        has_code_criteria = bool(methods & {"unit_tests", "hybrid"})
-        has_theory_criteria = bool(methods & {"llm_semantic", "exact_match"})
-
-        if has_code_criteria and not has_theory_criteria and request.answer_code is None:
-            raise BadRequestError("'answer_code' is required for code-test exercises.")
-        if (
-            not has_code_criteria
-            and rubric.get("question_type") in ("theory", "derivation")
-            and request.answer_text is None
-        ):
-            raise BadRequestError("'answer_text' is required for theory exercises.")
 
         question_text = self._resolve_question_text(item, rubric, scope_id)
         reference_answer = (
@@ -162,13 +316,10 @@ class GradingOrchestrator:
         )
 
         code_input = request.answer_code if request.answer_code is not None else ""
-        semantic_input = (
-            request.answer_text
-            if request.answer_text is not None
-            else (request.answer_code if request.answer_code is not None else "")
-        )
+        semantic_input = _build_semantic_input(request.answer_text, request.answer_code)
+        exact_match_input = request.answer_text if request.answer_text is not None else code_input
 
-        # 1. Score code-only (`unit_tests`) and `hybrid` criteria.
+        # 1. Score code-only (`unit_tests`, `assertion_script`) and `hybrid` criteria.
         results_by_id: dict[str, CriterionScoreItem] = {}
         hybrid_llm_tasks: list[tuple[dict[str, Any], float, float, str]] = []
 
@@ -180,6 +331,38 @@ class GradingOrchestrator:
 
             if method == "unit_tests":
                 code_report = score_criterion_report(code_input, criterion, sandbox=self.sandbox)
+                if code_report.student.status == GradingStatus.SANDBOX_ERROR:
+                    raise ProviderUnavailableError(
+                        "Code execution sandbox is unavailable; cannot grade submission."
+                    )
+                awarded = min(cmax, max(0.0, code_report.student.awarded_points))
+                results_by_id[cid] = CriterionScoreItem(
+                    name=cname,
+                    points=cmax,
+                    awarded=awarded,
+                    comment=_format_code_criterion_comment(code_report.student),
+                )
+            elif method == "assertion_script":
+                if item is None:
+                    raise UnprocessableEntityError(
+                        "Exercise item metadata is required to evaluate 'assertion_script' criteria."
+                    )
+                raw_test_script = item.get("tests")
+                if not isinstance(raw_test_script, str) or not raw_test_script.strip():
+                    raise UnprocessableEntityError(
+                        "Exercise item is missing a valid instructor assertion test script."
+                    )
+                try:
+                    code_report = score_assertion_script_report(
+                        code_input,
+                        criterion,
+                        raw_test_script,
+                        sandbox=self.sandbox,
+                    )
+                except InvalidAssertionScriptError as exc:
+                    raise UnprocessableEntityError(
+                        "Exercise item contains an invalid instructor assertion test script."
+                    ) from exc
                 if code_report.student.status == GradingStatus.SANDBOX_ERROR:
                     raise ProviderUnavailableError(
                         "Code execution sandbox is unavailable; cannot grade submission."
@@ -218,7 +401,7 @@ class GradingOrchestrator:
                         comment=_format_code_criterion_comment(code_report.student),
                     )
             elif method == "exact_match":
-                awarded, comment = self._score_exact_match(criterion, semantic_input)
+                awarded, comment = self._score_exact_match(criterion, exact_match_input)
                 results_by_id[cid] = CriterionScoreItem(
                     name=cname,
                     points=cmax,
@@ -278,9 +461,14 @@ class GradingOrchestrator:
         final_score = min(max_score, max(0.0, raw_total))
 
         # 3. Store submission(s) and run scoped plagiarism detection.
+        starter_code = self._resolve_starter_code(
+            item,
+            is_registered_item=is_registered_item,
+        )
         plagiarism_summary, plagiarism_note = self._store_and_check_plagiarism(
             request=request,
             scope_id=scope_id,
+            starter_code=starter_code,
         )
 
         feedback_md = _render_combined_feedback_md(
@@ -300,24 +488,71 @@ class GradingOrchestrator:
 
     def _resolve_item_and_scope(
         self, request: GradeRequestModel
-    ) -> tuple[dict[str, Any] | None, str]:
+    ) -> tuple[dict[str, Any] | None, str, bool]:
+        if request.item_id is None and request.item is None:
+            raise BadRequestError("Either 'item_id' or 'item' must be provided.")
+
+        if request.item_id is not None and request.item is not None:
+            inline_id = request.item.get("id")
+            if not isinstance(inline_id, str) or not inline_id.strip():
+                raise BadRequestError(
+                    "'item.id' must be a non-empty string when both 'item_id' and 'item' are provided."
+                )
+            if inline_id != request.item_id:
+                raise BadRequestError(
+                    "'item_id' and 'item.id' must be identical non-empty strings when both are provided."
+                )
+
+        if request.item_id is not None:
+            registered = self.item_registry.get(request.item_id)
+            if registered is not None:
+                if request.item is not None:
+                    raise BadRequestError(
+                        f"Registered exercise '{request.item_id}' cannot be overridden with an inline 'item'."
+                    )
+                if request.rubric is not None:
+                    raise BadRequestError(
+                        f"Registered exercise '{request.item_id}' cannot be overridden with an inline 'rubric'."
+                    )
+                return registered, request.item_id, True
+
         if request.item is not None:
-            scope = request.item.get("id") or request.item_id
-            if not isinstance(scope, str) or not scope.strip():
-                raise BadRequestError("'item.id' or 'item_id' is required to scope grading.")
-            return request.item, scope.strip()
+            raw_inline_id = request.item.get("id")
+            if (
+                isinstance(raw_inline_id, str)
+                and raw_inline_id.strip()
+                and self.item_registry.get(raw_inline_id) is not None
+            ):
+                raise BadRequestError(
+                    f"Inline item id '{raw_inline_id}' matches a registered exercise and cannot shadow it."
+                )
+            validated_item = validate_inline_item(request.item)
+            inline_id = str(validated_item["id"])
+            if self.item_registry.get(inline_id) is not None:
+                raise BadRequestError(
+                    f"Inline item id '{inline_id}' matches a registered exercise and cannot shadow it."
+                )
+            return validated_item, inline_id, False
 
         assert request.item_id is not None
-        found = self.item_registry.get(request.item_id)
-        if found is None and request.rubric is None:
+        if request.rubric is None:
             raise NotFoundError(f"Exercise item '{request.item_id}' was not found.")
-        return found, request.item_id
+        return None, request.item_id, False
 
     def _resolve_and_validate_rubric(
-        self, request: GradeRequestModel, item: dict[str, Any] | None
+        self,
+        request: GradeRequestModel,
+        item: dict[str, Any] | None,
+        *,
+        is_registered_item: bool = False,
     ) -> dict[str, Any]:
-        if request.rubric is not None:
-            rubric = request.rubric
+        if is_registered_item and request.rubric is not None:
+            raise BadRequestError(
+                "Registered exercise cannot be graded with a request-provided 'rubric'."
+            )
+
+        if not is_registered_item and request.rubric is not None:
+            rubric = copy.deepcopy(request.rubric)
         else:
             assert item is not None
             rubric_id = item.get("rubric_id")
@@ -370,10 +605,21 @@ class GradingOrchestrator:
                 reference_answer=reference_answer,
                 validate=False,
             )
-        except (LLMTimeoutError, LLMProviderError) as exc:
-            raise ProviderUnavailableError(str(exc)) from exc
+        except LLMTimeoutError as exc:
+            logger.warning("Theory grading LLM provider timed out: %s", exc)
+            raise ProviderUnavailableError(
+                "Theory grading LLM provider timed out; please try again later."
+            ) from exc
+        except LLMProviderError as exc:
+            logger.warning("Theory grading LLM provider error: %s", exc)
+            raise ProviderUnavailableError(
+                "Theory grading LLM provider is currently unavailable."
+            ) from exc
         except LLMResponseValidationError as exc:
-            raise UpstreamModelError(str(exc)) from exc
+            logger.warning("Theory grading LLM returned invalid structured output: %s", exc)
+            raise UpstreamModelError(
+                "Theory grading LLM returned an invalid response."
+            ) from exc
         except InvalidGradingInputError as exc:
             raise UnprocessableEntityError(str(exc)) from exc
 
@@ -392,10 +638,82 @@ class GradingOrchestrator:
                 return cmax, "Exact match."
         return 0.0, "Answer did not match the expected response."
 
+    @staticmethod
+    def _resolve_starter_code(
+        item: dict[str, Any] | None,
+        *,
+        is_registered_item: bool,
+    ) -> str | None:
+        """Return canonical instructor starter code for registered ``code_debug`` items."""
+        if not is_registered_item or not isinstance(item, dict):
+            return None
+        if item.get("type") != "code_debug":
+            return None
+        raw_code = item.get("code")
+        if isinstance(raw_code, str) and raw_code.strip():
+            return raw_code
+        return None
+
+    def _save_submissions_atomically(self, submissions: list[StoredSubmission]) -> None:
+        """Persist modality submissions and roll back prior state on failure.
+
+        Uses ``save_many()`` when supported by the repository. Otherwise saves
+        sequentially, restoring any overwritten prior submission via ``save()``
+        and deleting newly inserted records via ``delete()`` when available.
+        Protocol-only repositories (implementing only ``save()`` and
+        ``list_by_scope()``) can restore overwritten records but cannot remove
+        newly inserted records on rollback.
+        """
+        if not submissions:
+            return
+
+        save_many = getattr(self.submission_repository, "save_many", None)
+        if callable(save_many):
+            save_many(submissions)
+            return
+
+        saved: list[tuple[StoredSubmission, StoredSubmission | None]] = []
+        delete_fn = getattr(self.submission_repository, "delete", None)
+        try:
+            for submission in submissions:
+                existing = self.submission_repository.list_by_scope(
+                    submission.scope_id, submission.kind
+                )
+                prior = next(
+                    (entry for entry in existing if entry.student_id == submission.student_id),
+                    None,
+                )
+                self.submission_repository.save(submission)
+                saved.append((submission, prior))
+        except Exception:
+            for submission, prior in reversed(saved):
+                try:
+                    if prior is not None:
+                        self.submission_repository.save(prior)
+                    elif callable(delete_fn):
+                        delete_fn(
+                            submission.scope_id,
+                            submission.kind,
+                            submission.student_id,
+                        )
+                    else:
+                        logger.warning(
+                            "Cannot remove newly inserted submission '%s' during rollback "
+                            "because repository does not implement delete() or save_many()",
+                            submission.submission_id,
+                        )
+                except Exception:
+                    logger.exception(
+                        "Failed to roll back submission '%s' after persistence failure",
+                        submission.submission_id,
+                    )
+            raise
+
     def _store_and_check_plagiarism(
         self,
         request: GradeRequestModel,
         scope_id: str,
+        starter_code: str | None = None,
     ) -> tuple[PlagiarismSummary, str]:
         checks: list[tuple[SubmissionKind, str]] = []
         if request.answer_code is not None:
@@ -403,19 +721,23 @@ class GradingOrchestrator:
         if request.answer_text is not None:
             checks.append((SubmissionKind.TEXT, request.answer_text))
 
-        best_flag = False
-        best_similarity = 0.0
-        any_peer_compared = False
-        safe_message = "Submission recorded; no prior peer submissions to compare."
-
-        for kind, content in checks:
-            stored = make_stored_submission(
+        pending = [
+            make_stored_submission(
                 student_id=request.student_id,
                 scope_id=scope_id,
                 kind=kind,
                 content=content,
             )
-            self.submission_repository.save(stored)
+            for kind, content in checks
+        ]
+        self._save_submissions_atomically(pending)
+
+        best_flag = False
+        best_similarity = 0.0
+        any_peer_compared = False
+        safe_message = "Submission recorded; no prior peer submissions to compare."
+
+        for kind, _ in checks:
             peers_and_self = self.submission_repository.list_by_scope(scope_id, kind)
 
             if len(peers_and_self) < 2:
@@ -433,7 +755,10 @@ class GradingOrchestrator:
                 )
                 for entry in peers_and_self
             ]
-            report = self.plagiarism_detector.check_submissions(records)
+            report = self.plagiarism_detector.check_submissions(
+                records,
+                starter_code=starter_code if kind == SubmissionKind.CODE else None,
+            )
             payload = to_grade_response_plagiarism(
                 request.student_id,
                 report,
