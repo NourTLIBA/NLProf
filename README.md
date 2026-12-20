@@ -77,10 +77,10 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 - [x] 4.1 Rubric format `contracts/schemas/rubric.json` (criteria, points, expected elements, code tests) · Sat 12 Dec (M0)
 - [x] 4.2 Sandboxed Python runner (Docker, no network, time and memory limits); malicious sample is blocked · Tue 15 Dec
 - [x] 4.3 Unit-test based code scoring with failing-test report · Thu 17 Dec
-- [ ] 4.4 Theory scoring: LLM-as-judge against the rubric (temperature 0, JSON output) · Sat 19 Dec
-- [ ] 4.5 Plagiarism check: code (AST/token similarity) + text (embedding similarity) · Mon 21 Dec
-- [ ] 4.6 `services/grader` serves `/v1/grade` and `/v1/stats`, contract tests pass · Tue 22 Dec (M2)
-- [ ] 6.1 `/v1/verify`: `bandit` + `ruff` + banned patterns on generated code · Thu 24 Dec
+- [x] 4.4 Theory scoring: LLM-as-judge against the rubric (temperature 0, JSON output) · Sat 19 Dec
+- [x] 4.5 Plagiarism check: code (AST/token similarity) + text (embedding similarity) · Mon 21 Dec
+- [x] 4.6 `services/grader` serves `/v1/grade` and `/v1/stats`, contract tests pass · Tue 22 Dec (M2)
+- [x] 6.1 `/v1/verify`: `bandit` + `ruff` + banned patterns on generated code · Thu 24 Dec
 - [ ] 6.2 Answer guard: refuse off-course requests, flag answers that contradict the rubric key · Sat 26 Dec
 - [ ] Paper: Automated assessment and safety; Discussion, limitations and ethics · Mon 28 Dec
 
