@@ -62,13 +62,13 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 
 ### Massa: RAG approach
 
-- [ ] 3.1 Download course PDFs listed in the resource index (skip low-relevance items), manifest in `data/raw/` · Fri 11 Dec
-- [ ] 3.2 PDF → text with page numbers (PyMuPDF), LaTeX-friendly cleanup · Sat 12 Dec
-- [ ] 3.3 Chunking (~500 tokens, 50 overlap) with source/chapter/page/topic metadata · Mon 14 Dec
-- [ ] 3.4 Embeddings (e.g. `BAAI/bge-m3`) + FAISS index; `/v1/retrieve` returns top-k · Thu 17 Dec (M1)
-- [ ] 3.5 Retrieval eval: recall@5 and MRR on 50 hand-labelled questions → `results/retrieval.md` · Sat 19 Dec
-- [ ] 3.6 RAG chain with citation prompt, same base model as MoE · Mon 21 Dec
-- [ ] 3.7 `services/rag` serves `/v1/chat`, contract tests pass · Tue 22 Dec (M2)
+- [x] 3.1 Download course PDFs listed in the resource index (skip low-relevance items), manifest in `data/raw/` · Fri 11 Dec
+- [x] 3.2 PDF → text with page numbers (PyMuPDF), LaTeX-friendly cleanup · Sat 12 Dec
+- [x] 3.3 Chunking (~500 tokens, 50 overlap) with source/chapter/page/topic metadata · Mon 14 Dec
+- [x] 3.4 Embeddings (e.g. `BAAI/bge-m3`) + FAISS index; `/v1/retrieve` returns top-k · Thu 17 Dec (M1)
+- [x] 3.5 Retrieval eval: recall@5 and MRR on 50 hand-labelled questions → `results/retrieval.md` · Sat 19 Dec
+- [x] 3.6 RAG chain with citation prompt, same base model as MoE · Mon 21 Dec
+- [x] 3.7 `services/rag` serves `/v1/chat`, contract tests pass · Tue 22 Dec (M2)
 - [ ] 3.8 Optional: re-ranker or hybrid BM25, before/after numbers · Thu 24 Dec
 - [ ] Paper: Approach A method section, related-work paragraph on RAG · Mon 28 Dec
 
