@@ -69,7 +69,7 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 - [x] 3.5 Retrieval eval: recall@5 and MRR on 50 hand-labelled questions → `results/retrieval.md` · Sat 19 Dec
 - [x] 3.6 RAG chain with citation prompt, same base model as MoE · Mon 21 Dec
 - [x] 3.7 `services/rag` serves `/v1/chat`, contract tests pass · Tue 22 Dec (M2)
-- [ ] 3.8 Optional: re-ranker or hybrid BM25, before/after numbers · Thu 24 Dec
+- [x] 3.8 Optional: re-ranker or hybrid BM25, before/after numbers · Thu 24 Dec
 - [ ] Paper: Approach A method section, related-work paragraph on RAG · Mon 28 Dec
 
 ### Cylia: grading, plagiarism and safety
