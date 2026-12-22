@@ -1,0 +1,8 @@
+# Baseline versions from the recorded Kaggle/Colab-style T4 run.
+# Install CUDA-enabled torch separately; in Colab reuse the preinstalled torch.
+transformers==4.57.6
+sentence-transformers==5.7.0
+faiss-cpu==1.16.1
+bitsandbytes==0.51.0
+accelerate==1.16.0
+numpy>=1.26
