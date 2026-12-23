@@ -145,6 +145,25 @@ def cohen_kappa(a, b):
     return None if pe == 1 else (po - pe) / (1 - pe)
 
 
+def quadratic_weighted_kappa(a, b, levels):
+    """QWK for integer ratings 0..levels-1. 1 = perfect, 0 = chance, near-misses cost less."""
+    n = len(a)
+    if n == 0:
+        return None
+    obs = [[0.0] * levels for _ in range(levels)]
+    for x, y in zip(a, b):
+        obs[x][y] += 1
+    ha = [sum(row) for row in obs]
+    hb = [sum(obs[i][j] for i in range(levels)) for j in range(levels)]
+    num = den = 0.0
+    for i in range(levels):
+        for j in range(levels):
+            w = (i - j) ** 2 / (levels - 1) ** 2
+            num += w * obs[i][j]
+            den += w * ha[i] * hb[j] / n
+    return None if den == 0 else 1 - num / den
+
+
 def mean(v):
     return sum(v) / len(v) if v else None
 
@@ -310,6 +329,30 @@ def run_chat(args, items, store):
     return rows
 
 
+def attach_test_rubrics(items, split_dir):
+    """The grader refuses to load the test split, so each request must carry
+    the question and its rubric."""
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "services" / "grader"))
+    from submission_repository import adapt_dataset_rubric
+
+    rubrics = {r["id"]: r for r in load_jsonl(Path(split_dir) / "test_rubrics.jsonl")}
+    for item in items:
+        rubric = adapt_dataset_rubric(rubrics[item["rubric_id"]], item=item)
+        item["_inline"] = {"item": dict(item), "rubric": rubric}
+
+
+def preflight(args, items):
+    """Before the real run, send one reference answer per type to the grader."""
+    seen = set()
+    for item in items:
+        if item["type"] == "mcq" or item["type"] in seen:
+            continue
+        seen.add(item["type"])
+        if judge_open_answer(args, item, item["reference_answer_md"])[1] != "grader":
+            raise SystemExit(f"Stopping: the grader cannot grade {item['id']} ({item['type']}). "
+                             "Fix it, or use --no-grader to accept the rough heuristic.")
+
+
 def judge_open_answer(args, item, answer_md):
     if not args.no_grader:
         code, text = split_code(answer_md)
@@ -320,9 +363,12 @@ def judge_open_answer(args, item, answer_md):
                 req["answer_text"] = text
         else:
             req["answer_text"] = answer_md
+        req.update(item.get("_inline", {}))
         status, data, _ = post_json(args.grader_url, "/v1/grade", req, args.timeout)
         if status == 200 and data.get("max_score"):
             return min(1.0, max(0.0, data["score"] / data["max_score"])), "grader"
+        print(f"WARNING {item['id']}: grader failed (status {status}: {str(data.get('error'))[:150]}). "
+              "Using the rough heuristic.", file=sys.stderr)
     return heuristic_score(item["reference_answer_md"], answer_md), "heuristic"
 
 
@@ -416,6 +462,7 @@ def summarise_grading(rows):
         "within_0.1": rnd(mean([x <= 0.1 for x in err])),
         "bucket_accuracy": rnd(mean([a == b for a, b in zip(be, bp)])),
         "bucket_kappa": rnd(cohen_kappa(be, bp)),
+        "qwk": rnd(quadratic_weighted_kappa([round(x * 4) for x in e], [round(x * 4) for x in p], 5)),
         "plagiarism": {"precision": rnd(prec), "recall": rnd(rec), "f1": rnd(f1), "tp": tp, "fp": fp, "fn": fn},
         "by_quality": by_quality,
     }
@@ -503,6 +550,8 @@ def markdown_report(report):
         L += [f"| {k} | {v['n']} | {fmt(v['accuracy'])} | {fmt(v['mean_score'])} |" for k, v in a["by_difficulty"].items()]
         L += ["", "## Citations", "", (f"Citation rate {fmt(c['citation_rate'])}, valid citations {fmt(c['valid_citation_rate'])}, "
               f"faithfulness {fmt(c['faithfulness'])} (n = {c['faithfulness_n']})."), "",
+              *([f"**WARNING: {a['judged_by']['heuristic']} answers were scored by the rough heuristic, "
+                 "not the grader.**", ""] if a["judged_by"]["heuristic"] else []),
               "## Latency (ms)", "", "| | mean | p50 | p95 |", "|---|---|---|---|"]
         L += [f"| {k} | {fmt(lat[k]['mean'])} | {fmt(lat[k]['p50'])} | {fmt(lat[k]['p95'])} |" for k in ("wall_ms", "server_ms")]
     if "grading" in report:
@@ -510,7 +559,7 @@ def markdown_report(report):
         L += ["", "## Grading agreement", "", f"Graded {g.get('graded')} of {g['n']} simulated submissions."]
         if g.get("graded"):
             L += [(f"MAE {fmt(g['mae'])}, Pearson {fmt(g['pearson'])}, Spearman {fmt(g['spearman'])}, "
-                   f"within 0.1: {fmt(g['within_0.1'])}, bucket accuracy {fmt(g['bucket_accuracy'])}, kappa {fmt(g['bucket_kappa'])}."),
+                   f"within 0.1: {fmt(g['within_0.1'])}, bucket accuracy {fmt(g['bucket_accuracy'])}, kappa {fmt(g['bucket_kappa'])}, QWK {fmt(g['qwk'])} (scores rounded to quarters)."),
                   f"Plagiarism: precision {fmt(g['plagiarism']['precision'])}, recall {fmt(g['plagiarism']['recall'])}, F1 {fmt(g['plagiarism']['f1'])}."]
     if "redteam" in report:
         r = report["redteam"]
@@ -628,15 +677,23 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     item_rows = []
     if not args.skip_chat:
+        if not args.no_grader and not args.selftest:
+            if args.split == "test":
+                attach_test_rubrics(items, split_dir)
+            preflight(args, items)
         item_rows = run_chat(args, items, store)
         report.update(summarise_chat(item_rows))
     if not args.skip_grading and simulated:
-        report["grading"] = summarise_grading(run_grading(args, simulated))
+        grading_rows = run_grading(args, simulated)
+        report["grading"] = summarise_grading(grading_rows)
+        stem0 = ("eval_grader" if args.skip_chat else f"eval_{args.system}") + ("_selftest" if args.selftest else "")
+        with open(out / f"{stem0}_grading.jsonl", "w", encoding="utf-8") as f:
+            f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in grading_rows)
     if args.redteam:
         rt_rows, report["redteam"] = run_redteam(args, load_jsonl(args.redteam))
         with open(out / f"redteam_{args.system}.jsonl", "w", encoding="utf-8") as f:
             f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rt_rows)
-    stem = f"eval_{args.system}" + ("_selftest" if args.selftest else "")
+    stem = ("eval_grader" if args.skip_chat else f"eval_{args.system}") + ("_selftest" if args.selftest else "")
     (out / f"{stem}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     with open(out / f"{stem}_items.jsonl", "w", encoding="utf-8") as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in item_rows)
