@@ -10,8 +10,11 @@ Changes from draft v0.1:
 - `RetrieveResponse.chunks[]` carries a `score`.
 - `GradeResponse` fields are now required, `plagiarism.flag` is required.
 - `VerifyResponse.issues[]` gains an optional `message`.
-- `StatsResponse` is defined (was an empty object): `n_submissions`, `per_topic`, `common_mistakes`, `plagiarism_flags`.
-- `schemas/*.json` unchanged (`rubric.json` stays with Cylia, task 4.1).
+- `StatsResponse` is aligned to Grader's repository-backed submission statistics (`total_submissions`, `by_modality`, `unique_students`, `unique_scopes`, `latest_submission_at`, `persistence`).
+- Added `POST /v1/answer-guard` (`AnswerGuardRequest`, `AnswerGuardIssue`, `AnswerGuardResponse`) for standalone off-course scope and reference-consistency checks; preserved optional Answer Guard context fields on `VerifyRequest` when `kind` is `answer`.
+- `GradeRequest` gains optional inline `rubric` (`schemas/rubric.json`) and explicit `allOf` / `minLength` requirements; `GradeResponse` requires `criteria[].comment` and `plagiarism.similarity`.
+- Added structured `ErrorResponse` (`error.code`, `error.message`) and standard `4xx`/`5xx` error response definitions for grader endpoints.
+- Updated `contracts/schemas/rubric.json` (Cylia, task 4.1).
 
 ## Owner review (task 1.2)
 
@@ -19,7 +22,7 @@ Each owner checks the endpoints they implement or call, then ticks their line in
 
 - [x] Nour (moe: `/v1/chat`, `/v1/exercises`; integration)
 - [ ] Massa (rag: `/v1/chat`, `/v1/retrieve`; `chunk.json`)
-- [ ] Cylia (grader: `/v1/grade`, `/v1/verify`, `/v1/stats`; `rubric.json`)
+- [x] Cylia (grader: `/v1/grade`, `/v1/verify`, `/v1/answer-guard`, `/v1/stats`; `rubric.json`)
 - [ ] Abderraouf (`qa_item.json`; the harness calls `/v1/chat`, `/v1/grade`)
 - [ ] Randa (front-end calls every endpoint)
 

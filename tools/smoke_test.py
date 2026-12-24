@@ -36,6 +36,7 @@ CALLS = {
         ("GET", "/health", None),
         ("POST", "/v1/grade", {"student_id": "s1", "item_id": "MOCK-001", "answer_text": "variance"}),
         ("POST", "/v1/verify", {"content": "import os\nos.system('ls')", "kind": "code"}),
+        ("POST", "/v1/answer-guard", {"question": "What is attention?", "answer": "Scaled dot-product."}),
         ("GET", "/v1/stats", None),
     ],
 }

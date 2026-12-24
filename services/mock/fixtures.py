@@ -50,14 +50,22 @@ GRADE = {
     "plagiarism": {"flag": False, "similarity": 0.12, "match": ""},
 }
 
+ANSWER_GUARD = {
+    "allowed": True,
+    "is_consistent": True,
+    "scope_status": "in_course",
+    "consistency_status": "consistent",
+    "issues": [],
+    "feedback": "The answer is within the NLP course scope and consistent with the reference material.",
+}
+
 STATS = {
-    "n_submissions": 3,
-    "per_topic": [
-        {"topic_id": "T05", "mean_score": 0.6, "n": 2},
-        {"topic_id": "T14", "mean_score": 0.8, "n": 1},
-    ],
-    "common_mistakes": [{"criterion": "Variance argument", "count": 2}],
-    "plagiarism_flags": [],
+    "total_submissions": 3,
+    "by_modality": {"code": 1, "text": 2},
+    "unique_students": 2,
+    "unique_scopes": 2,
+    "latest_submission_at": "2026-12-12T10:00:00Z",
+    "persistence": "in_memory",
 }
 
 BANNED = ("eval(", "exec(", "os.system", "subprocess", "socket", "requests.")
