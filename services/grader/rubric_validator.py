@@ -10,9 +10,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
-DEFAULT_SCHEMA_PATH = (
-    Path(__file__).resolve().parents[2] / "contracts" / "schemas" / "rubric.json"
-)
+DEFAULT_SCHEMA_PATH = Path(__file__).resolve().parents[2] / "contracts" / "schemas" / "rubric.json"
 _FLOAT_TOL = 1e-6
 
 
@@ -31,15 +29,12 @@ def load_rubric_schema(schema_path: Path | None = None) -> dict[str, Any]:
         return json.load(f)
 
 
-def validate_rubric_schema(
-    rubric: dict[str, Any], schema: dict[str, Any] | None = None
-) -> list[str]:
+def validate_rubric_schema(rubric: dict[str, Any], schema: dict[str, Any] | None = None) -> list[str]:
     """Return a list of JSON Schema validation error messages (empty if valid)."""
     loaded_schema = schema or load_rubric_schema()
     validator = Draft202012Validator(loaded_schema)
     return [
-        f"{err.json_path}: {err.message}"
-        for err in sorted(validator.iter_errors(rubric), key=lambda e: e.json_path)
+        f"{err.json_path}: {err.message}" for err in sorted(validator.iter_errors(rubric), key=lambda e: e.json_path)
     ]
 
 
@@ -72,14 +67,9 @@ def validate_rubric_rules(rubric: dict[str, Any]) -> list[str]:
     total_points = rubric.get("total_points")
 
     if isinstance(total_points, (int, float)) and criteria:
-        criteria_sum = sum(
-            c["points"] for c in criteria if isinstance(c.get("points"), (int, float))
-        )
+        criteria_sum = sum(c["points"] for c in criteria if isinstance(c.get("points"), (int, float)))
         if not math.isclose(criteria_sum, total_points, rel_tol=1e-9, abs_tol=_FLOAT_TOL):
-            errors.append(
-                f"Sum of criterion points ({criteria_sum}) must equal "
-                f"total_points ({total_points})."
-            )
+            errors.append(f"Sum of criterion points ({criteria_sum}) must equal total_points ({total_points}).")
 
     seen_criterion_ids: set[str] = set()
     seen_test_ids: set[str] = set()
@@ -109,13 +99,10 @@ def validate_rubric_rules(rubric: dict[str, Any]) -> list[str]:
 
         code_tests = criterion.get("code_tests", [])
         if code_tests:
-            test_sum = sum(
-                t["points"] for t in code_tests if isinstance(t.get("points"), (int, float))
-            )
+            test_sum = sum(t["points"] for t in code_tests if isinstance(t.get("points"), (int, float)))
             if test_sum > c_points + _FLOAT_TOL:
                 errors.append(
-                    f"Criterion '{cid}': sum of code_tests points ({test_sum}) "
-                    f"exceeds criterion points ({c_points})."
+                    f"Criterion '{cid}': sum of code_tests points ({test_sum}) exceeds criterion points ({c_points})."
                 )
 
             for test in code_tests:
@@ -128,9 +115,7 @@ def validate_rubric_rules(rubric: dict[str, Any]) -> list[str]:
     return errors
 
 
-def validate_rubric(
-    rubric: dict[str, Any], schema: dict[str, Any] | None = None
-) -> dict[str, Any]:
+def validate_rubric(rubric: dict[str, Any], schema: dict[str, Any] | None = None) -> dict[str, Any]:
     """Validate a rubric against both JSON Schema and business rules.
 
     Returns the rubric unchanged if valid; raises RubricValidationError otherwise.
@@ -151,7 +136,5 @@ def redact_hidden_tests(rubric: dict[str, Any]) -> dict[str, Any]:
     sanitized = copy.deepcopy(rubric)
     for criterion in sanitized.get("criteria", []):
         if "code_tests" in criterion:
-            criterion["code_tests"] = [
-                t for t in criterion["code_tests"] if t.get("visibility") != "hidden"
-            ]
+            criterion["code_tests"] = [t for t in criterion["code_tests"] if t.get("visibility") != "hidden"]
     return sanitized

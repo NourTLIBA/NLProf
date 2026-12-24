@@ -13,7 +13,7 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from plagiarism_detector import (
+from plagiarism_detector import (  # noqa: E402
     PlagiarismConfig,
     PlagiarismDetector,
     ReviewStatus,
@@ -47,9 +47,7 @@ class TestPlagiarismDetectorUnit(unittest.TestCase):
     """Deterministic unit tests for AST + normalized-token and text similarity detection."""
 
     def setUp(self) -> None:
-        self.detector = PlagiarismDetector(
-            PlagiarismConfig(review_threshold=0.70, high_similarity_threshold=0.85)
-        )
+        self.detector = PlagiarismDetector(PlagiarismConfig(review_threshold=0.70, high_similarity_threshold=0.85))
 
     def test_identical_submissions(self) -> None:
         s1 = SubmissionRecord("stu_alice", "hw1", _FACTORIAL_ITER, question_id="q1")
@@ -69,7 +67,7 @@ class TestPlagiarismDetectorUnit(unittest.TestCase):
         reformatted = (
             "def   factorial( n ):\n\n"
             "    if n < 0:\n"
-            "        raise ValueError(\"negative\")\n\n"
+            '        raise ValueError("negative")\n\n'
             "    result=1\n"
             "    for i in range( 2,n+1 ):\n"
             "        result*=i\n"
@@ -217,9 +215,7 @@ def analyze_scores(scores):
             PlagiarismConfig(review_threshold=0.9, high_similarity_threshold=0.5)
 
     def test_single_submission(self) -> None:
-        report = self.detector.check_submissions(
-            [SubmissionRecord("stu_1", "hw1", _FACTORIAL_ITER)]
-        )
+        report = self.detector.check_submissions([SubmissionRecord("stu_1", "hw1", _FACTORIAL_ITER)])
         self.assertEqual(report.unique_submissions_evaluated, 1)
         self.assertEqual(report.pairs_evaluated, 0)
         self.assertEqual(report.flagged_pairs, ())
@@ -233,8 +229,7 @@ def analyze_scores(scores):
         self.assertEqual(report.pairs_evaluated, 3)
         self.assertEqual(len(report.flagged_pairs), 1)
         pair_ids = {
-            (min(p.student_id_a, p.student_id_b), max(p.student_id_a, p.student_id_b))
-            for p in report.all_pairs
+            (min(p.student_id_a, p.student_id_b), max(p.student_id_a, p.student_id_b)) for p in report.all_pairs
         }
         self.assertEqual(len(pair_ids), 3)
 
@@ -531,19 +526,28 @@ def analyze_tokens(tokens, threshold=2):
         t1 = SubmissionRecord(
             "stu_1",
             "quiz1",
-            "Bias is the systematic error from overly simple model assumptions while variance measures sensitivity to training data fluctuations.",
+            (
+                "Bias is the systematic error from overly simple model assumptions "
+                "while variance measures sensitivity to training data fluctuations."
+            ),
             kind=SubmissionKind.TEXT,
         )
         t2 = SubmissionRecord(
             "stu_2",
             "quiz1",
-            "Bias is the systematic error from overly simple model assumptions, whereas variance measures sensitivity to training data fluctuations.",
+            (
+                "Bias is the systematic error from overly simple model assumptions, "
+                "whereas variance measures sensitivity to training data fluctuations."
+            ),
             kind=SubmissionKind.TEXT,
         )
         t3 = SubmissionRecord(
             "stu_3",
             "quiz1",
-            "Gradient descent updates model parameters iteratively in the opposite direction of the loss function gradient.",
+            (
+                "Gradient descent updates model parameters iteratively "
+                "in the opposite direction of the loss function gradient."
+            ),
             kind=SubmissionKind.TEXT,
         )
         report = self.detector.check_submissions([t1, t2, t3])

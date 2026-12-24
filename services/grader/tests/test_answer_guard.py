@@ -52,9 +52,17 @@ def _load_openapi_spec() -> dict[str, Any]:
     return yaml.safe_load(spec_path.read_text(encoding="utf-8"))
 
 
+def _resolve_openapi_schema(spec: dict[str, Any], schema: dict[str, Any]) -> dict[str, Any]:
+    ref = schema.get("$ref")
+    if isinstance(ref, str) and ref.startswith("#/components/schemas/"):
+        return spec["components"]["schemas"][ref.split("/")[-1]]
+    return schema
+
+
 def _load_openapi_verify_response_schema() -> dict[str, Any]:
     spec = _load_openapi_spec()
-    return spec["paths"]["/v1/verify"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
+    schema = spec["paths"]["/v1/verify"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
+    return _resolve_openapi_schema(spec, schema)
 
 
 def _make_openapi_validator(spec: dict[str, Any], schema_name: str) -> Draft202012Validator:
@@ -161,7 +169,9 @@ class TestAnswerGuardUnit(unittest.TestCase):
         guard = AnswerGuard(client)
         res = guard.check_consistency(
             question="Explain scaled dot-product attention.",
-            answer="Attention scores are dot products of Q and K divided by sqrt(d_k), passed through softmax to weight V.",
+            answer=(
+                "Attention scores are dot products of Q and K divided by sqrt(d_k), passed through softmax to weight V."
+            ),
             reference_answer=self.reference_answer,
         )
 
@@ -177,7 +187,9 @@ class TestAnswerGuardUnit(unittest.TestCase):
                     "in_course",
                     "contradictory",
                     contradictions=["Claims L2 regularization forces weights to exact zero sparsity."],
-                    student_feedback="L2 regularization shrinks weights toward zero rather than forcing exact sparsity.",
+                    student_feedback=(
+                        "L2 regularization shrinks weights toward zero rather than forcing exact sparsity."
+                    ),
                 )
             ]
         )
@@ -201,7 +213,9 @@ class TestAnswerGuardUnit(unittest.TestCase):
                     "in_course",
                     "partially_correct",
                     missing_concepts=["Irreducible noise", "U-shaped test error curve"],
-                    student_feedback="Good start on bias and variance; also explain irreducible noise and test error behavior.",
+                    student_feedback=(
+                        "Good start on bias and variance; also explain irreducible noise and test error behavior."
+                    ),
                 )
             ]
         )
@@ -231,7 +245,10 @@ class TestAnswerGuardUnit(unittest.TestCase):
         guard = AnswerGuard(client)
         res = guard.check_consistency(
             question="Explain bias and variance.",
-            answer="In a dartboard analogy, systematic offset from the bullseye is bias and spread across training sets is variance.",
+            answer=(
+                "In a dartboard analogy, systematic offset from the bullseye is bias "
+                "and spread across training sets is variance."
+            ),
             rubric=self.ml_rubric,
         )
 
@@ -345,7 +362,8 @@ class TestAnswerGuardUnit(unittest.TestCase):
         secret_ref = "CONFIDENTIAL_GOLD_KEY: Exact decomposition E = Bias^2 + Variance + Noise."
         leaked_feedback = (
             f"Incorrect. Compare with: {secret_ref} "
-            "Instructor note: Award full points if both concepts are clearly distinguished and linked to underfitting/overfitting. "
+            "Instructor note: Award full points if both concepts are clearly distinguished "
+            "and linked to underfitting/overfitting. "
             "Also hidden test: test_factorial_negative."
         )
         client = MockLLMClient(
@@ -392,19 +410,12 @@ class TestAnswerGuardUnit(unittest.TestCase):
         self.assertNotIn("test_factorial_negative", json.dumps(res_code.to_student_dict()))
 
     def test_multiline_confidential_snippets_scrubbed_from_feedback(self) -> None:
-        multiline_ref = (
-            "LINE_ONE_CONFIDENTIAL_DERIVATION_STEP\n"
-            "LINE_TWO_CONFIDENTIAL_NORMALIZATION_KEY"
-        )
+        multiline_ref = "LINE_ONE_CONFIDENTIAL_DERIVATION_STEP\nLINE_TWO_CONFIDENTIAL_NORMALIZATION_KEY"
         rubric_with_multiline = json.loads(json.dumps(self.ml_rubric))
         rubric_with_multiline["criteria"][0]["grading_guidelines"] = (
-            "GUIDELINE_LINE_ALPHA_SECRET_RULE\n"
-            "GUIDELINE_LINE_BETA_DEDUCTION_NOTE"
+            "GUIDELINE_LINE_ALPHA_SECRET_RULE\nGUIDELINE_LINE_BETA_DEDUCTION_NOTE"
         )
-        leaked_feedback = (
-            "Missed LINE_TWO_CONFIDENTIAL_NORMALIZATION_KEY "
-            "and GUIDELINE_LINE_BETA_DEDUCTION_NOTE"
-        )
+        leaked_feedback = "Missed LINE_TWO_CONFIDENTIAL_NORMALIZATION_KEY and GUIDELINE_LINE_BETA_DEDUCTION_NOTE"
         client = MockLLMClient(
             [
                 _guard_json(
@@ -447,7 +458,9 @@ class TestAnswerGuardAPI(unittest.TestCase):
             "topic_ids": ["T01"],
             "difficulty": 2,
             "question_md": "Explain the bias-variance tradeoff and L2 regularization.",
-            "reference_answer_md": "CONFIDENTIAL_REF: Bias is systematic underfitting error; variance is sensitivity to training samples.",
+            "reference_answer_md": (
+                "CONFIDENTIAL_REF: Bias is systematic underfitting error; variance is sensitivity to training samples."
+            ),
             "rubric_id": "rubric_ml_bias_variance_01",
             "source": "E01",
         }
@@ -580,10 +593,12 @@ class TestAnswerGuardAPI(unittest.TestCase):
 
         # Verify /v1/verify request & response contract remains unchanged
         verify_post = paths["/v1/verify"]["post"]
-        verify_req = verify_post["requestBody"]["content"]["application/json"]["schema"]
+        verify_req = _resolve_openapi_schema(spec, verify_post["requestBody"]["content"]["application/json"]["schema"])
         self.assertEqual(verify_req["required"], ["content", "kind"])
         self.assertEqual(verify_req["properties"]["kind"]["enum"], ["code", "answer"])
-        verify_resp = verify_post["responses"]["200"]["content"]["application/json"]["schema"]
+        verify_resp = _resolve_openapi_schema(
+            spec, verify_post["responses"]["200"]["content"]["application/json"]["schema"]
+        )
         self.assertEqual(sorted(verify_resp["properties"].keys()), ["issues", "ok"])
 
         # Validate /v1/answer-guard documented path & schemas
@@ -669,15 +684,13 @@ class TestAnswerGuardL1ReferenceSanitization(unittest.TestCase):
                 _guard_json(
                     "in_course",
                     "contradictory",
-                    contradictions=[
-                        "Contradicts b. increasing   n (for example 5-gram instead of 3-gram)"
-                    ],
+                    contradictions=["Contradicts b. increasing   n (for example 5-gram instead of 3-gram)"],
                     missing_concepts=[
-                        "Missing ｓｅｌｆ-attention\u00a0computes cafe\u0301 scaled dot products between queries and keys"
+                        "Missing ｓｅｌｆ-attention\u00a0computes cafe\u0301 "
+                        "scaled dot products between queries and keys"
                     ],
                     student_feedback=(
-                        "Keep x² in mind; the answer missed "
-                        "B. Increasing n (for example 5-gram instead of 3-gram)."
+                        "Keep x² in mind; the answer missed B. Increasing n (for example 5-gram instead of 3-gram)."
                     ),
                 )
             ]
@@ -747,12 +760,8 @@ class TestAnswerGuardL1ReferenceSanitization(unittest.TestCase):
                 _guard_json(
                     "in_course",
                     "contradictory",
-                    contradictions=[
-                        "Must produce secret_expected_return_value_99 on edge input."
-                    ],
-                    student_feedback=(
-                        "Your implementation failed to output SECRET_EXPECTED_RETURN_VALUE_99."
-                    ),
+                    contradictions=["Must produce secret_expected_return_value_99 on edge input."],
+                    student_feedback=("Your implementation failed to output SECRET_EXPECTED_RETURN_VALUE_99."),
                 )
             ]
         )
@@ -797,9 +806,7 @@ class TestAnswerGuardL1ReferenceSanitization(unittest.TestCase):
                 _guard_json(
                     "in_course",
                     "contradictory",
-                    contradictions=[
-                        "Expected ['pytorch_secret', 'nlp_token'] from hidden check."
-                    ],
+                    contradictions=["Expected ['pytorch_secret', 'nlp_token'] from hidden check."],
                     student_feedback=(
                         'Your code did not return ["pytorch_secret", "nlp_token"] '
                         "or ['pytorch_secret', 'nlp_token']."

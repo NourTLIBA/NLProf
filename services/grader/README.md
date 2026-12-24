@@ -121,7 +121,9 @@ from pathlib import Path
 from services.grader.code_scorer import score_rubric
 
 rubric = json.loads(Path("data/rubrics/example_python_factorial.json").read_text(encoding="utf-8"))
-student_code = "def factorial(n):\n    if n < 0: raise ValueError('neg')\n    return 1 if n <= 1 else n * factorial(n - 1)\n"
+student_code = (
+    "def factorial(n):\n    if n < 0: raise ValueError('neg')\n    return 1 if n <= 1 else n * factorial(n - 1)\n"
+)
 report = score_rubric(student_code, rubric)
 print(report.awarded_points, report.max_code_points, report.percentage)
 ```
@@ -226,10 +228,12 @@ from services.grader.plagiarism_detector import (
 )
 
 detector = PlagiarismDetector()
-report = detector.check_submissions([
-    SubmissionRecord(student_id="stu_1", assignment_id="hw1", content=code_a),
-    SubmissionRecord(student_id="stu_2", assignment_id="hw1", content=code_b),
-])
+report = detector.check_submissions(
+    [
+        SubmissionRecord(student_id="stu_1", assignment_id="hw1", content=code_a),
+        SubmissionRecord(student_id="stu_2", assignment_id="hw1", content=code_b),
+    ]
+)
 student_safe_payload = to_grade_response_plagiarism("stu_1", report, include_match_for_instructor=False)
 ```
 

@@ -60,9 +60,7 @@ from theory_scorer import (
     TheoryScorer,
 )
 
-DEFAULT_QA_ITEM_SCHEMA_PATH = (
-    Path(__file__).resolve().parents[2] / "contracts" / "schemas" / "qa_item.json"
-)
+DEFAULT_QA_ITEM_SCHEMA_PATH = Path(__file__).resolve().parents[2] / "contracts" / "schemas" / "qa_item.json"
 logger = logging.getLogger(__name__)
 
 
@@ -86,8 +84,7 @@ def validate_inline_item(item: dict[str, Any]) -> dict[str, Any]:
 
     validator = _get_qa_item_validator()
     errors = [
-        f"{err.json_path}: {err.message}"
-        for err in sorted(validator.iter_errors(item), key=lambda e: e.json_path)
+        f"{err.json_path}: {err.message}" for err in sorted(validator.iter_errors(item), key=lambda e: e.json_path)
     ]
 
     if isinstance(item.get("id"), str) and _has_invalid_identifier_chars(item["id"]):
@@ -114,8 +111,7 @@ def _format_code_criterion_comment(student_res: StudentCodeScoreResult) -> str:
         parts.append(f"Public test notes: {details}")
     if student_res.hidden_summary.total_tests > 0:
         parts.append(
-            f"Hidden tests: {student_res.hidden_summary.passed_tests}/"
-            f"{student_res.hidden_summary.total_tests} passed."
+            f"Hidden tests: {student_res.hidden_summary.passed_tests}/{student_res.hidden_summary.total_tests} passed."
         )
     return " ".join(parts)
 
@@ -132,11 +128,7 @@ def _build_hybrid_llm_subcriterion(
 
     # Filter performance levels that exceed the remaining qualitative budget.
     if "performance_levels" in sub:
-        valid_levels = [
-            lvl
-            for lvl in sub["performance_levels"]
-            if float(lvl.get("points", 0)) <= remaining_points
-        ]
+        valid_levels = [lvl for lvl in sub["performance_levels"] if float(lvl.get("points", 0)) <= remaining_points]
         if len(valid_levels) >= 2:
             sub["performance_levels"] = valid_levels
         else:
@@ -144,9 +136,7 @@ def _build_hybrid_llm_subcriterion(
 
     if "partial_credit_rules" in sub:
         sub["partial_credit_rules"] = [
-            r
-            for r in sub["partial_credit_rules"]
-            if float(r.get("points", 0)) <= remaining_points
+            r for r in sub["partial_credit_rules"] if float(r.get("points", 0)) <= remaining_points
         ]
 
     existing_note = str(sub.get("grading_guidelines") or "").strip()
@@ -172,13 +162,8 @@ def _is_code_based_derivation(
     if not is_derivation:
         return False
     criteria = rubric.get("criteria", [])
-    has_code_test_criterion = any(
-        isinstance(c, dict) and c.get("criterion_type") == "code_test"
-        for c in criteria
-    )
-    has_item_tests = bool(
-        item and isinstance(item.get("tests"), str) and item["tests"].strip()
-    )
+    has_code_test_criterion = any(isinstance(c, dict) and c.get("criterion_type") == "code_test" for c in criteria)
+    has_item_tests = bool(item and isinstance(item.get("tests"), str) and item["tests"].strip())
     return has_code_test_criterion or has_item_tests
 
 
@@ -193,9 +178,7 @@ def _validate_answer_modalities(
     has_code_criteria = bool(methods & _CODE_EVALUATION_METHODS)
 
     if has_code_criteria and request.answer_code is None:
-        raise BadRequestError(
-            "'answer_code' is required for exercises with code-test criteria."
-        )
+        raise BadRequestError("'answer_code' is required for exercises with code-test criteria.")
 
     item_type = item.get("type") if isinstance(item, dict) else None
     rubric_type = rubric.get("question_type")
@@ -215,11 +198,7 @@ def _validate_answer_modalities(
     is_theory_or_derivation = rubric_type in ("theory", "derivation") or (
         rubric_type is None and item_type in ("theory", "derivation")
     )
-    if (
-        is_theory_or_derivation
-        and not _is_code_based_derivation(rubric, item)
-        and request.answer_text is None
-    ):
+    if is_theory_or_derivation and not _is_code_based_derivation(rubric, item) and request.answer_text is None:
         raise BadRequestError("'answer_text' is required for theory exercises.")
 
 
@@ -231,10 +210,7 @@ def _build_semantic_input(
     text_clean = answer_text.strip() if isinstance(answer_text, str) else ""
     code_clean = answer_code.strip() if isinstance(answer_code, str) else ""
     if text_clean and code_clean:
-        return (
-            f"Student Explanation:\n{text_clean}\n\n"
-            f"Student Code:\n```python\n{code_clean}\n```"
-        )
+        return f"Student Explanation:\n{text_clean}\n\nStudent Code:\n```python\n{code_clean}\n```"
     if text_clean and answer_text is not None:
         return answer_text
     if code_clean and answer_code is not None:
@@ -283,14 +259,10 @@ class GradingOrchestrator:
         """Compute aggregate submission statistics from the backing repository."""
         get_stats_fn = getattr(self.submission_repository, "get_stats", None)
         if not callable(get_stats_fn):
-            raise ProviderUnavailableError(
-                "Submission statistics are not supported by the configured repository."
-            )
+            raise ProviderUnavailableError("Submission statistics are not supported by the configured repository.")
         stats = get_stats_fn()
         if not isinstance(stats, StatsResponseModel):
-            raise TypeError(
-                f"Expected StatsResponseModel from repository.get_stats(), got {type(stats).__name__}."
-            )
+            raise TypeError(f"Expected StatsResponseModel from repository.get_stats(), got {type(stats).__name__}.")
         return stats
 
     def grade(self, request: GradeRequestModel) -> GradeResponseModel:
@@ -301,18 +273,14 @@ class GradingOrchestrator:
             validate_finite_numbers(request.rubric, "$.rubric")
 
         item, scope_id, is_registered_item = self._resolve_item_and_scope(request)
-        rubric = self._resolve_and_validate_rubric(
-            request, item, is_registered_item=is_registered_item
-        )
+        rubric = self._resolve_and_validate_rubric(request, item, is_registered_item=is_registered_item)
 
         _validate_answer_modalities(request, rubric, item)
         criteria_list = list(rubric["criteria"])
 
         question_text = self._resolve_question_text(item, rubric, scope_id)
         reference_answer = (
-            str(item["reference_answer_md"])
-            if item and isinstance(item.get("reference_answer_md"), str)
-            else None
+            str(item["reference_answer_md"]) if item and isinstance(item.get("reference_answer_md"), str) else None
         )
 
         code_input = request.answer_code if request.answer_code is not None else ""
@@ -332,9 +300,7 @@ class GradingOrchestrator:
             if method == "unit_tests":
                 code_report = score_criterion_report(code_input, criterion, sandbox=self.sandbox)
                 if code_report.student.status == GradingStatus.SANDBOX_ERROR:
-                    raise ProviderUnavailableError(
-                        "Code execution sandbox is unavailable; cannot grade submission."
-                    )
+                    raise ProviderUnavailableError("Code execution sandbox is unavailable; cannot grade submission.")
                 awarded = min(cmax, max(0.0, code_report.student.awarded_points))
                 results_by_id[cid] = CriterionScoreItem(
                     name=cname,
@@ -349,9 +315,7 @@ class GradingOrchestrator:
                     )
                 raw_test_script = item.get("tests")
                 if not isinstance(raw_test_script, str) or not raw_test_script.strip():
-                    raise UnprocessableEntityError(
-                        "Exercise item is missing a valid instructor assertion test script."
-                    )
+                    raise UnprocessableEntityError("Exercise item is missing a valid instructor assertion test script.")
                 try:
                     code_report = score_assertion_script_report(
                         code_input,
@@ -364,9 +328,7 @@ class GradingOrchestrator:
                         "Exercise item contains an invalid instructor assertion test script."
                     ) from exc
                 if code_report.student.status == GradingStatus.SANDBOX_ERROR:
-                    raise ProviderUnavailableError(
-                        "Code execution sandbox is unavailable; cannot grade submission."
-                    )
+                    raise ProviderUnavailableError("Code execution sandbox is unavailable; cannot grade submission.")
                 awarded = min(cmax, max(0.0, code_report.student.awarded_points))
                 results_by_id[cid] = CriterionScoreItem(
                     name=cname,
@@ -377,9 +339,7 @@ class GradingOrchestrator:
             elif method == "hybrid":
                 code_report = score_criterion_report(code_input, criterion, sandbox=self.sandbox)
                 if code_report.student.status == GradingStatus.SANDBOX_ERROR:
-                    raise ProviderUnavailableError(
-                        "Code execution sandbox is unavailable; cannot grade submission."
-                    )
+                    raise ProviderUnavailableError("Code execution sandbox is unavailable; cannot grade submission.")
                 code_awarded = min(cmax, max(0.0, code_report.student.awarded_points))
                 allocated_tests = code_report.student.allocated_test_points
                 remaining_llm_max = max(0.0, round(cmax - allocated_tests, 6))
@@ -486,9 +446,7 @@ class GradingOrchestrator:
             plagiarism=plagiarism_summary,
         )
 
-    def _resolve_item_and_scope(
-        self, request: GradeRequestModel
-    ) -> tuple[dict[str, Any] | None, str, bool]:
+    def _resolve_item_and_scope(self, request: GradeRequestModel) -> tuple[dict[str, Any] | None, str, bool]:
         if request.item_id is None and request.item is None:
             raise BadRequestError("Either 'item_id' or 'item' must be provided.")
 
@@ -547,9 +505,7 @@ class GradingOrchestrator:
         is_registered_item: bool = False,
     ) -> dict[str, Any]:
         if is_registered_item and request.rubric is not None:
-            raise BadRequestError(
-                "Registered exercise cannot be graded with a request-provided 'rubric'."
-            )
+            raise BadRequestError("Registered exercise cannot be graded with a request-provided 'rubric'.")
 
         if not is_registered_item and request.rubric is not None:
             rubric = copy.deepcopy(request.rubric)
@@ -569,9 +525,7 @@ class GradingOrchestrator:
             raise UnprocessableEntityError(f"Invalid rubric: {exc}") from exc
 
     @staticmethod
-    def _resolve_question_text(
-        item: dict[str, Any] | None, rubric: dict[str, Any], scope_id: str
-    ) -> str:
+    def _resolve_question_text(item: dict[str, Any] | None, rubric: dict[str, Any], scope_id: str) -> str:
         if item and isinstance(item.get("question_md"), str) and item["question_md"].strip():
             return item["question_md"].strip()
         for key in ("description", "title"):
@@ -607,19 +561,13 @@ class GradingOrchestrator:
             )
         except LLMTimeoutError as exc:
             logger.warning("Theory grading LLM provider timed out: %s", exc)
-            raise ProviderUnavailableError(
-                "Theory grading LLM provider timed out; please try again later."
-            ) from exc
+            raise ProviderUnavailableError("Theory grading LLM provider timed out; please try again later.") from exc
         except LLMProviderError as exc:
             logger.warning("Theory grading LLM provider error: %s", exc)
-            raise ProviderUnavailableError(
-                "Theory grading LLM provider is currently unavailable."
-            ) from exc
+            raise ProviderUnavailableError("Theory grading LLM provider is currently unavailable.") from exc
         except LLMResponseValidationError as exc:
             logger.warning("Theory grading LLM returned invalid structured output: %s", exc)
-            raise UpstreamModelError(
-                "Theory grading LLM returned an invalid response."
-            ) from exc
+            raise UpstreamModelError("Theory grading LLM returned an invalid response.") from exc
         except InvalidGradingInputError as exc:
             raise UnprocessableEntityError(str(exc)) from exc
 
@@ -630,9 +578,7 @@ class GradingOrchestrator:
         if not normalized_ans:
             return 0.0, "No answer was submitted."
 
-        candidates = list(criterion.get("accepted_alternatives") or []) + list(
-            criterion.get("expected_elements") or []
-        )
+        candidates = list(criterion.get("accepted_alternatives") or []) + list(criterion.get("expected_elements") or [])
         for expected in candidates:
             if isinstance(expected, str) and normalized_ans == expected.strip().lower():
                 return cmax, "Exact match."
@@ -676,9 +622,7 @@ class GradingOrchestrator:
         delete_fn = getattr(self.submission_repository, "delete", None)
         try:
             for submission in submissions:
-                existing = self.submission_repository.list_by_scope(
-                    submission.scope_id, submission.kind
-                )
+                existing = self.submission_repository.list_by_scope(submission.scope_id, submission.kind)
                 prior = next(
                     (entry for entry in existing if entry.student_id == submission.student_id),
                     None,

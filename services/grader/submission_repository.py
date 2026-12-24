@@ -26,9 +26,7 @@ from models import StatsResponseModel
 from plagiarism_detector import SubmissionKind
 from rubric_validator import validate_rubric
 
-_ADAPTED_QUESTION_TYPES = frozenset(
-    {"theory", "derivation", "code_debug", "code_output", "code", "mixed"}
-)
+_ADAPTED_QUESTION_TYPES = frozenset({"theory", "derivation", "code_debug", "code_output", "code", "mixed"})
 _VALID_RAW_CRITERION_TYPES = frozenset({"concept", "maths", "code_test"})
 _DYNAMIC_EXEC_OR_IMPORT_NAMES = frozenset({"__import__", "eval", "exec", "compile"})
 _DYNAMIC_IMPORT_ATTRS = frozenset({"import_module", "__import__"})
@@ -93,9 +91,7 @@ class InMemorySubmissionRepository:
             self._entries[key] = submission
             return submission
 
-    def delete(
-        self, scope_id: str, kind: SubmissionKind, student_id: str
-    ) -> StoredSubmission | None:
+    def delete(self, scope_id: str, kind: SubmissionKind, student_id: str) -> StoredSubmission | None:
         with self._lock:
             key = (scope_id, kind, student_id)
             return self._entries.pop(key, None)
@@ -122,11 +118,7 @@ class InMemorySubmissionRepository:
 
     def list_by_scope(self, scope_id: str, kind: SubmissionKind) -> list[StoredSubmission]:
         with self._lock:
-            return [
-                sub
-                for (s_id, s_kind, _), sub in self._entries.items()
-                if s_id == scope_id and s_kind == kind
-            ]
+            return [sub for (s_id, s_kind, _), sub in self._entries.items() if s_id == scope_id and s_kind == kind]
 
     def count(self) -> int:
         with self._lock:
@@ -245,10 +237,7 @@ def _is_stdlib_python_source(source: str) -> bool:
         elif isinstance(node, ast.Call):
             if isinstance(node.func, ast.Name) and node.func.id in _DYNAMIC_EXEC_OR_IMPORT_NAMES:
                 return False
-            if (
-                isinstance(node.func, ast.Attribute)
-                and node.func.attr in _DYNAMIC_IMPORT_ATTRS
-            ):
+            if isinstance(node.func, ast.Attribute) and node.func.attr in _DYNAMIC_IMPORT_ATTRS:
                 return False
     return True
 
@@ -297,8 +286,7 @@ def _build_adapted_criterion(
     raw_type = _require_non_empty_str(raw_criterion, "type", context=ctx)
     if raw_type not in _VALID_RAW_CRITERION_TYPES:
         raise ValueError(
-            f"{ctx}: unsupported criterion type '{raw_type}'; expected one of "
-            f"{sorted(_VALID_RAW_CRITERION_TYPES)}."
+            f"{ctx}: unsupported criterion type '{raw_type}'; expected one of {sorted(_VALID_RAW_CRITERION_TYPES)}."
         )
 
     raw_points = raw_criterion.get("points")
@@ -422,9 +410,7 @@ class RubricRegistry:
                 rid = data.get("rubric_id")
                 if isinstance(rid, str) and rid:
                     if rid in loaded:
-                        raise ValueError(
-                            f"Duplicate rubric_id '{rid}' in {path}."
-                        )
+                        raise ValueError(f"Duplicate rubric_id '{rid}' in {path}.")
                     loaded[rid] = data
         return cls(loaded)
 
@@ -452,16 +438,10 @@ class RubricRegistry:
 
         loaded: dict[str, dict[str, Any]] = {}
         for lineno, raw_rubric in _iter_jsonl_objects(path):
-            rid = _require_non_empty_str(
-                raw_rubric, "id", context=f"{path}:{lineno}"
-            )
+            rid = _require_non_empty_str(raw_rubric, "id", context=f"{path}:{lineno}")
             if rid in loaded:
-                raise ValueError(
-                    f"Duplicate rubric id '{rid}' in {path} at line {lineno}."
-                )
-            adapted = adapt_dataset_rubric(
-                raw_rubric, item=items_by_rubric_id.get(rid)
-            )
+                raise ValueError(f"Duplicate rubric id '{rid}' in {path} at line {lineno}.")
+            adapted = adapt_dataset_rubric(raw_rubric, item=items_by_rubric_id.get(rid))
             if validate:
                 validate_rubric(adapted)
             loaded[rid] = adapted
@@ -512,9 +492,7 @@ class ItemRegistry:
             _require_non_empty_str(row, "question_md", context=ctx)
             _require_non_empty_str(row, "rubric_id", context=ctx)
             if iid in loaded:
-                raise ValueError(
-                    f"Duplicate item id '{iid}' in {path} at line {lineno}."
-                )
+                raise ValueError(f"Duplicate item id '{iid}' in {path} at line {lineno}.")
             loaded[iid] = row
         return cls(loaded)
 

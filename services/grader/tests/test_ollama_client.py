@@ -18,17 +18,17 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from answer_guard import AnswerGuard, ConsistencyStatus, ScopeStatus
-from app import build_dependencies, handle_grade_payload
-from ollama_client import (
+from answer_guard import AnswerGuard, ConsistencyStatus, ScopeStatus  # noqa: E402
+from app import build_dependencies, handle_grade_payload  # noqa: E402
+from ollama_client import (  # noqa: E402
     DEFAULT_OLLAMA_MODEL,
     DEFAULT_OLLAMA_URL,
     OllamaLLMClient,
     build_ollama_llm_config_from_env,
     resolve_ollama_base_url,
 )
-from rubric_validator import validate_rubric
-from theory_scorer import (
+from rubric_validator import validate_rubric  # noqa: E402
+from theory_scorer import (  # noqa: E402
     LLMConfig,
     LLMProviderError,
     LLMResponseValidationError,
@@ -447,7 +447,9 @@ class TestOllamaLLMClientUnit(unittest.TestCase):
             "topic_ids": ["T06"],
             "difficulty": 2,
             "question_md": "Explain the bias-variance tradeoff and L2 regularization.",
-            "reference_answer_md": "Bias is systematic underfitting error; variance is sensitivity to training samples.",
+            "reference_answer_md": (
+                "Bias is systematic underfitting error; variance is sensitivity to training samples."
+            ),
             "rubric_id": rubric["rubric_id"],
             "source": "E01",
         }
@@ -476,9 +478,7 @@ class TestOllamaLLMClientUnit(unittest.TestCase):
 
         with patch(
             "ollama_client.urllib.request.urlopen",
-            return_value=_FakeHTTPResponse(
-                _ollama_chat_envelope(json.dumps(_valid_ml_judge_payload()))
-            ),
+            return_value=_FakeHTTPResponse(_ollama_chat_envelope(json.dumps(_valid_ml_judge_payload()))),
         ):
             status, body = handle_grade_payload(req_bytes, deps)
 

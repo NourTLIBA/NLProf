@@ -40,9 +40,7 @@ def _validate_http_url(raw_url: str, source_name: str) -> str:
     if parsed.username is not None or parsed.password is not None or "@" in parsed.netloc:
         raise ValueError(f"{source_name} must not contain embedded credentials.")
     if parsed.scheme not in ("http", "https") or not parsed.netloc or not parsed.hostname:
-        raise ValueError(
-            f"{source_name} must be a valid http:// or https:// URL, got {raw_url!r}."
-        )
+        raise ValueError(f"{source_name} must be a valid http:// or https:// URL, got {raw_url!r}.")
     return cleaned
 
 
@@ -97,9 +95,7 @@ def _parse_env_int(env_name: str, default: int) -> int:
 def build_ollama_llm_config_from_env() -> LLMConfig:
     """Build an ``LLMConfig`` for Ollama from environment variables."""
     model = (
-        os.environ.get(ENV_LLM_MODEL, "").strip()
-        or os.environ.get("OLLAMA_MODEL", "").strip()
-        or DEFAULT_OLLAMA_MODEL
+        os.environ.get(ENV_LLM_MODEL, "").strip() or os.environ.get("OLLAMA_MODEL", "").strip() or DEFAULT_OLLAMA_MODEL
     )
     temperature = _parse_env_float(ENV_LLM_TEMPERATURE, 0.0)
     max_tokens = _parse_env_int(ENV_LLM_MAX_TOKENS, 2048)
@@ -169,25 +165,17 @@ class OllamaLLMClient:
                 raw_bytes = response.read()
         except urllib.error.HTTPError as exc:
             detail = _read_http_error_detail(exc)
-            raise LLMProviderError(
-                f"Ollama returned HTTP {exc.code} from '{self.chat_url}': {detail}"
-            ) from exc
+            raise LLMProviderError(f"Ollama returned HTTP {exc.code} from '{self.chat_url}': {detail}") from exc
         except urllib.error.URLError as exc:
             if isinstance(exc.reason, TimeoutError):
                 raise LLMTimeoutError(
                     f"Ollama request timed out after {config.timeout_seconds}s: {exc.reason}"
                 ) from exc
-            raise LLMProviderError(
-                f"Failed to connect to Ollama at '{self.chat_url}': {exc.reason}"
-            ) from exc
+            raise LLMProviderError(f"Failed to connect to Ollama at '{self.chat_url}': {exc.reason}") from exc
         except TimeoutError as exc:
-            raise LLMTimeoutError(
-                f"Ollama request timed out after {config.timeout_seconds}s: {exc}"
-            ) from exc
+            raise LLMTimeoutError(f"Ollama request timed out after {config.timeout_seconds}s: {exc}") from exc
         except OSError as exc:
-            raise LLMProviderError(
-                f"Network error communicating with Ollama at '{self.chat_url}': {exc}"
-            ) from exc
+            raise LLMProviderError(f"Network error communicating with Ollama at '{self.chat_url}': {exc}") from exc
 
         try:
             raw_text = raw_bytes.decode("utf-8")
@@ -220,13 +208,9 @@ class OllamaLLMClient:
         try:
             parsed_content = json.loads(content)
         except json.JSONDecodeError as exc:
-            raise LLMResponseValidationError(
-                f"Ollama model returned invalid JSON content: {exc}"
-            ) from exc
+            raise LLMResponseValidationError(f"Ollama model returned invalid JSON content: {exc}") from exc
 
         if not isinstance(parsed_content, dict):
-            raise LLMResponseValidationError(
-                "Ollama model JSON output root must be a JSON object."
-            )
+            raise LLMResponseValidationError("Ollama model JSON output root must be a JSON object.")
 
         return parsed_content

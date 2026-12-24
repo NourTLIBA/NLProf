@@ -19,7 +19,7 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from app import (
+from app import (  # noqa: E402
     ENV_GRADER_HOST,
     ENV_GRADER_PORT,
     ENV_ITEMS_JSONL_PATH,
@@ -28,23 +28,23 @@ from app import (
     build_runtime_dependencies,
     handle_grade_payload,
 )
-from app import (
+from app import (  # noqa: E402
     main as app_main,
 )
-from rubric_validator import validate_rubric
-from sandbox_runner import (
+from rubric_validator import validate_rubric  # noqa: E402
+from sandbox_runner import (  # noqa: E402
     DockerPythonSandbox,
     ExecutionResult,
     ExecutionStatus,
     SandboxConfig,
 )
-from submission_repository import (
+from submission_repository import (  # noqa: E402
     ItemRegistry,
     RubricRegistry,
     adapt_dataset_rubric,
     is_stdlib_code_debug_item,
 )
-from theory_scorer import MockLLMClient
+from theory_scorer import MockLLMClient  # noqa: E402
 
 DATASET_QA_PATH = REPO_ROOT / "data" / "qa" / "dataset_v1.jsonl"
 DATASET_RUBRICS_PATH = REPO_ROOT / "data" / "rubrics" / "rubrics_v1.jsonl"
@@ -58,10 +58,7 @@ EXAMPLE_RUBRICS_DIR = REPO_ROOT / "data" / "rubrics"
 
 
 def _write_jsonl(path: Path, rows: list[Any]) -> None:
-    lines = [
-        row if isinstance(row, str) else json.dumps(row, ensure_ascii=False)
-        for row in rows
-    ]
+    lines = [row if isinstance(row, str) else json.dumps(row, ensure_ascii=False) for row in rows]
     path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -321,9 +318,7 @@ class ItemAndRubricLoaderUnitTests(unittest.TestCase):
             adapt_dataset_rubric(
                 {
                     "id": "R2",
-                    "criteria": [
-                        {"name": "C1", "points": 1.0, "expected": "x", "type": "unknown"}
-                    ],
+                    "criteria": [{"name": "C1", "points": 1.0, "expected": "x", "type": "unknown"}],
                 }
             )
 
@@ -331,9 +326,7 @@ class ItemAndRubricLoaderUnitTests(unittest.TestCase):
             adapt_dataset_rubric(
                 {
                     "id": "R3",
-                    "criteria": [
-                        {"name": "C1", "points": True, "expected": "x", "type": "concept"}
-                    ],
+                    "criteria": [{"name": "C1", "points": True, "expected": "x", "type": "concept"}],
                 }
             )
 
@@ -341,9 +334,7 @@ class ItemAndRubricLoaderUnitTests(unittest.TestCase):
             adapt_dataset_rubric(
                 {
                     "id": "R4",
-                    "criteria": [
-                        {"name": "C1", "points": 1.0, "expected": "   ", "type": "concept"}
-                    ],
+                    "criteria": [{"name": "C1", "points": 1.0, "expected": "   ", "type": "concept"}],
                 }
             )
 
@@ -388,9 +379,7 @@ class ItemAndRubricLoaderUnitTests(unittest.TestCase):
         for label, bad_item in excluded_cases:
             with self.subTest(case=label):
                 self.assertFalse(is_stdlib_code_debug_item(bad_item))
-                adapted_fallback = validate_rubric(
-                    adapt_dataset_rubric(raw_dbg_rubric, item=bad_item)
-                )
+                adapted_fallback = validate_rubric(adapt_dataset_rubric(raw_dbg_rubric, item=bad_item))
                 for crit in adapted_fallback["criteria"]:
                     self.assertEqual(crit["evaluation_method"], "llm_semantic")
 
@@ -412,9 +401,7 @@ class ItemAndRubricLoaderUnitTests(unittest.TestCase):
                     }
                 ],
             }
-            (rubrics_dir / "example_a.json").write_text(
-                json.dumps(json_rubric), encoding="utf-8"
-            )
+            (rubrics_dir / "example_a.json").write_text(json.dumps(json_rubric), encoding="utf-8")
 
             items_path = tmp_dir / "items.jsonl"
             rubrics_jsonl = tmp_dir / "rubrics.jsonl"
@@ -455,9 +442,7 @@ class ItemAndRubricLoaderUnitTests(unittest.TestCase):
                 )
 
             # Colliding *.json files in the same directory must also fail loudly.
-            (rubrics_dir / "example_b.json").write_text(
-                json.dumps(json_rubric), encoding="utf-8"
-            )
+            (rubrics_dir / "example_b.json").write_text(json.dumps(json_rubric), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "Duplicate rubric_id"):
                 RubricRegistry.from_directory(rubrics_dir)
 
@@ -730,9 +715,7 @@ class RealDatasetIntegrationTests(unittest.TestCase):
 
     def test_all_387_real_dataset_items_and_rubrics_adapt_and_validate(self) -> None:
         item_reg = ItemRegistry.from_jsonl(DATASET_QA_PATH)
-        rubric_reg = RubricRegistry.from_jsonl(
-            DATASET_RUBRICS_PATH, items=item_reg, validate=True
-        )
+        rubric_reg = RubricRegistry.from_jsonl(DATASET_RUBRICS_PATH, items=item_reg, validate=True)
 
         all_items = item_reg.all_items()
         all_rubrics = rubric_reg.all_rubrics()
@@ -835,7 +818,12 @@ class RealDatasetIntegrationTests(unittest.TestCase):
 
     def test_grade_api_with_real_train_items_hides_confidential_answers(self) -> None:
         spec = yaml.safe_load((REPO_ROOT / "contracts" / "openapi.yaml").read_text(encoding="utf-8"))
-        grade_validator = Draft202012Validator(spec["components"]["schemas"]["GradeResponse"])
+        grade_validator = Draft202012Validator(
+            {
+                **spec["components"]["schemas"]["GradeResponse"],
+                "components": {"schemas": spec["components"]["schemas"]},
+            }
+        )
 
         train_items = ItemRegistry.from_jsonl(TRAIN_QA_PATH).all_items()
         chosen: dict[str, dict[str, Any]] = {}
@@ -955,9 +943,7 @@ class RealDatasetIntegrationTests(unittest.TestCase):
             rubric = deps.rubric_registry.get(item["rubric_id"])
             self.assertIsNotNone(rubric, msg=f"Expected rubric for {item_id} to be loaded")
             status, body = handle_grade_payload(
-                json.dumps({"student_id": f"stu_{item_id}", "item_id": item_id, **payload}).encode(
-                    "utf-8"
-                ),
+                json.dumps({"student_id": f"stu_{item_id}", "item_id": item_id, **payload}).encode("utf-8"),
                 deps,
             )
             self.assertEqual(status, 200, msg=f"Unexpected status for {item_id}: {body}")
@@ -987,9 +973,9 @@ def _make_full_credit_judge(
     """Build a deterministic MockLLMClient callback scoring criteria from prompt."""
 
     def _responder(_system_prompt: str, user_prompt: str, _config: Any) -> str:
-        crit_line = user_prompt.split("=== CONFIDENTIAL RUBRIC CRITERIA ===")[1].split(
-            "=== UNTRUSTED STUDENT ANSWER"
-        )[0]
+        crit_line = user_prompt.split("=== CONFIDENTIAL RUBRIC CRITERIA ===")[1].split("=== UNTRUSTED STUDENT ANSWER")[
+            0
+        ]
         rub = json.loads(crit_line)
         extra = f" {leak_text}" if leak_text else ""
         return json.dumps(
@@ -1386,9 +1372,7 @@ class DatasetRoutingRegressionTests(unittest.TestCase):
         secret_ref = dbg_item["reference_answer_md"]
         sandbox, _ = self._make_local_spy_sandbox()
 
-        llm = MockLLMClient(
-            responses=[_make_full_credit_judge(leak_text=secret_ref)]
-        )
+        llm = MockLLMClient(responses=[_make_full_credit_judge(leak_text=secret_ref)])
         deps = build_dependencies(
             rubrics_dir=None,
             items={dbg_item["id"]: dbg_item},

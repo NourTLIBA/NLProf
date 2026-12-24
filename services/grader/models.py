@@ -17,9 +17,7 @@ def validate_finite_numbers(value: Any, path: str = "$") -> None:
         return
     if isinstance(value, float):
         if not math.isfinite(value):
-            raise BadRequestError(
-                f"Non-finite numeric value at '{path}' is not allowed."
-            )
+            raise BadRequestError(f"Non-finite numeric value at '{path}' is not allowed.")
         return
     if isinstance(value, dict):
         for key, item in value.items():
@@ -211,9 +209,7 @@ class GradeResponseModel:
     max_score: float
     criteria: tuple[CriterionScoreItem, ...]
     feedback_md: str
-    plagiarism: PlagiarismSummary = field(
-        default_factory=lambda: PlagiarismSummary(flag=False, similarity=0.0)
-    )
+    plagiarism: PlagiarismSummary = field(default_factory=lambda: PlagiarismSummary(flag=False, similarity=0.0))
 
     def to_dict(self) -> dict[str, Any]:
         return {

@@ -252,9 +252,7 @@ def sanitize_text(
         pattern = _compile_snippet_pattern(snippet)
         if pattern is None:
             continue
-        sanitized = _replace_pattern_preserving_original(
-            sanitized, pattern, placeholder
-        )
+        sanitized = _replace_pattern_preserving_original(sanitized, pattern, placeholder)
 
     return sanitized.strip()
 

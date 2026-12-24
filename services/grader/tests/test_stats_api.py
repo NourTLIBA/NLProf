@@ -18,15 +18,15 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from app import (
+from app import (  # noqa: E402
     GraderDependencies,
     build_dependencies,
     create_http_server,
     handle_grade_payload,
     handle_stats_request,
 )
-from plagiarism_detector import SubmissionKind
-from submission_repository import (
+from plagiarism_detector import SubmissionKind  # noqa: E402
+from submission_repository import (  # noqa: E402
     InMemorySubmissionRepository,
     StoredSubmission,
     make_stored_submission,
@@ -107,12 +107,8 @@ class TestStatsAggregationInProcess(unittest.TestCase):
 
     def setUp(self) -> None:
         self.spec = _load_openapi_spec()
-        self.stats_validator = Draft202012Validator(
-            self.spec["components"]["schemas"]["StatsResponse"]
-        )
-        self.error_validator = Draft202012Validator(
-            self.spec["components"]["schemas"]["ErrorResponse"]
-        )
+        self.stats_validator = Draft202012Validator(self.spec["components"]["schemas"]["StatsResponse"])
+        self.error_validator = Draft202012Validator(self.spec["components"]["schemas"]["ErrorResponse"])
 
     def _assert_valid_stats(self, body: dict[str, Any]) -> None:
         errors = list(self.stats_validator.iter_errors(body))
@@ -318,9 +314,7 @@ class TestStatsAggregationInProcess(unittest.TestCase):
             def save(self, submission: StoredSubmission) -> StoredSubmission:
                 return submission
 
-            def list_by_scope(
-                self, scope_id: str, kind: SubmissionKind
-            ) -> list[StoredSubmission]:
+            def list_by_scope(self, scope_id: str, kind: SubmissionKind) -> list[StoredSubmission]:
                 return []
 
         deps = _make_deps(submission_repository=MinimalRepo())
@@ -415,12 +409,8 @@ class TestStatsHTTPTransport(unittest.TestCase):
 
     def setUp(self) -> None:
         self.spec = _load_openapi_spec()
-        self.stats_validator = Draft202012Validator(
-            self.spec["components"]["schemas"]["StatsResponse"]
-        )
-        self.error_validator = Draft202012Validator(
-            self.spec["components"]["schemas"]["ErrorResponse"]
-        )
+        self.stats_validator = Draft202012Validator(self.spec["components"]["schemas"]["StatsResponse"])
+        self.error_validator = Draft202012Validator(self.spec["components"]["schemas"]["ErrorResponse"])
 
     def _start_server(self, deps: GraderDependencies) -> tuple[Any, threading.Thread, int]:
         try:

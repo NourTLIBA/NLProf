@@ -43,7 +43,11 @@ from code_verifier import (  # noqa: E402
 def _load_openapi_verify_response_schema() -> dict[str, Any]:
     spec_path = REPO_ROOT / "contracts" / "openapi.yaml"
     spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
-    return spec["paths"]["/v1/verify"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
+    schema = spec["paths"]["/v1/verify"]["post"]["responses"]["200"]["content"]["application/json"]["schema"]
+    ref = schema.get("$ref")
+    if isinstance(ref, str) and ref.startswith("#/components/schemas/"):
+        return spec["components"]["schemas"][ref.split("/")[-1]]
+    return schema
 
 
 def _mock_clean_tools(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
@@ -51,9 +55,7 @@ def _mock_clean_tools(cmd: list[str], **kwargs: Any) -> subprocess.CompletedProc
     if "ruff" in executable:
         return subprocess.CompletedProcess(args=cmd, returncode=0, stdout="[]", stderr="")
     if "bandit" in executable:
-        return subprocess.CompletedProcess(
-            args=cmd, returncode=0, stdout='{"results": [], "errors": []}', stderr=""
-        )
+        return subprocess.CompletedProcess(args=cmd, returncode=0, stdout='{"results": [], "errors": []}', stderr="")
     raise AssertionError(f"Unexpected tool command: {cmd}")
 
 
@@ -61,11 +63,7 @@ class TestBannedPatternDetection(unittest.TestCase):
     """AST-based banned-pattern detection tests."""
 
     def test_eval_and_exec_detected_with_accurate_lines(self) -> None:
-        code = (
-            "x = 1\n"
-            "y = eval('1 + 1')\n"
-            "exec('z = 2')\n"
-        )
+        code = "x = 1\ny = eval('1 + 1')\nexec('z = 2')\n"
         issues = detect_banned_patterns(code)
         rules_lines = [(i.rule, i.severity, i.line) for i in issues]
         self.assertIn(("BANNED_PATTERN_EVAL", Severity.HIGH, 2), rules_lines)
@@ -109,7 +107,7 @@ class TestBannedPatternDetection(unittest.TestCase):
             "# eval('x') and os.system('ls') and import socket\n"
             "eval_score = 0.95\n"
             "network_loss = 0.05\n"
-            "msg = \"Never call eval() or os.system() or requests.get()\"\n"
+            'msg = "Never call eval() or os.system() or requests.get()"\n'
             "def evaluate_network(values):\n"
             "    return sum(values) / len(values)\n"
         )
@@ -142,9 +140,7 @@ class TestRuffAndBanditIntegration(unittest.TestCase):
     """Tests for Ruff and Bandit subprocess execution, parsing, and failure handling."""
 
     def setUp(self) -> None:
-        self.verifier = CodeVerifier(
-            VerifierConfig(ruff_bin="ruff", bandit_bin="bandit", timeout_seconds=5.0)
-        )
+        self.verifier = CodeVerifier(VerifierConfig(ruff_bin="ruff", bandit_bin="bandit", timeout_seconds=5.0))
 
     @patch("code_verifier._resolve_tool_executable", side_effect=lambda b: b)
     @patch("code_verifier.subprocess.run", side_effect=_mock_clean_tools)
@@ -156,9 +152,7 @@ class TestRuffAndBanditIntegration(unittest.TestCase):
 
     @patch("code_verifier._resolve_tool_executable", side_effect=lambda b: b)
     @patch("code_verifier.subprocess.run")
-    def test_ruff_and_bandit_findings_converted_without_temp_paths(
-        self, mock_run: Any, mock_resolve: Any
-    ) -> None:
+    def test_ruff_and_bandit_findings_converted_without_temp_paths(self, mock_run: Any, mock_resolve: Any) -> None:
         ruff_json = json.dumps(
             [
                 {
@@ -316,9 +310,7 @@ class TestVerifyAPIEndpoint(unittest.TestCase):
     def test_missing_tools_return_503_not_false_clean(self) -> None:
         deps = build_dependencies(
             rubrics_dir=None,
-            code_verifier=CodeVerifier(
-                VerifierConfig(ruff_bin="nonexistent-ruff", bandit_bin="nonexistent-bandit")
-            ),
+            code_verifier=CodeVerifier(VerifierConfig(ruff_bin="nonexistent-ruff", bandit_bin="nonexistent-bandit")),
         )
         status, body = handle_verify_payload(
             json.dumps({"content": "x = 1\n", "kind": "code"}).encode("utf-8"),
@@ -386,9 +378,7 @@ class TestVerifyAPIEndpoint(unittest.TestCase):
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
         try:
-            payload = json.dumps(
-                {"content": "eval('1+1')\n", "kind": "code"}
-            ).encode("utf-8")
+            payload = json.dumps({"content": "eval('1+1')\n", "kind": "code"}).encode("utf-8")
             req = urllib.request.Request(
                 f"http://127.0.0.1:{port}/v1/verify",
                 data=payload,

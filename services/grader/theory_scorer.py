@@ -104,12 +104,7 @@ class LLMClient(Protocol):
         ...
 
 
-MockResponseItem = (
-    str
-    | dict[str, Any]
-    | BaseException
-    | Callable[[str, str, LLMConfig], str | dict[str, Any]]
-)
+MockResponseItem = str | dict[str, Any] | BaseException | Callable[[str, str, LLMConfig], str | dict[str, Any]]
 
 
 class MockLLMClient:
@@ -483,9 +478,7 @@ def _parse_and_validate_llm_response(
             )
         awarded = float(raw_awarded)
         if awarded < 0.0:
-            raise LLMResponseValidationError(
-                f"Criterion '{cid}': 'awarded_points' ({awarded}) cannot be negative."
-            )
+            raise LLMResponseValidationError(f"Criterion '{cid}': 'awarded_points' ({awarded}) cannot be negative.")
         if awarded > max_pts + _FLOAT_TOL:
             raise LLMResponseValidationError(
                 f"Criterion '{cid}': 'awarded_points' ({awarded}) exceeds maximum ({max_pts})."
@@ -501,15 +494,11 @@ def _parse_and_validate_llm_response(
 
         explanation = item.get("explanation")
         if not isinstance(explanation, str) or not explanation.strip():
-            raise LLMResponseValidationError(
-                f"Criterion '{cid}': 'explanation' must be a non-empty string."
-            )
+            raise LLMResponseValidationError(f"Criterion '{cid}': 'explanation' must be a non-empty string.")
 
         student_fb = item.get("student_feedback")
         if not isinstance(student_fb, str) or not student_fb.strip():
-            raise LLMResponseValidationError(
-                f"Criterion '{cid}': 'student_feedback' must be a non-empty string."
-            )
+            raise LLMResponseValidationError(f"Criterion '{cid}': 'student_feedback' must be a non-empty string.")
 
         correct_elements = _validate_string_list(item.get("correct_elements", []), "correct_elements")
         missing_elements = _validate_string_list(item.get("missing_elements", []), "missing_elements")
@@ -530,17 +519,13 @@ def _parse_and_validate_llm_response(
 
     missing_ids = [cid for cid in criterion_map if cid not in seen_ids]
     if missing_ids:
-        raise LLMResponseValidationError(
-            f"Model response omitted required criteria: {', '.join(missing_ids)}."
-        )
+        raise LLMResponseValidationError(f"Model response omitted required criteria: {', '.join(missing_ids)}.")
 
     ordered_evals = [eval_by_id[str(c["id"])] for c in criteria]
     computed_total = sum(ev.awarded_points for ev in ordered_evals)
     criteria_max_sum = sum(ev.max_points for ev in ordered_evals)
     if computed_total > criteria_max_sum + _FLOAT_TOL or computed_total > rubric_total_points + _FLOAT_TOL:
-        raise LLMResponseValidationError(
-            f"Sum of awarded points ({computed_total}) exceeds rubric limit."
-        )
+        raise LLMResponseValidationError(f"Sum of awarded points ({computed_total}) exceeds rubric limit.")
 
     clean_overall = _sanitize_student_text(overall_feedback, confidential_snippets, nonce)
     return ordered_evals, clean_overall, raw_text
@@ -560,9 +545,7 @@ def _render_feedback_markdown(
         "",
     ]
     for crit in criteria:
-        lines.append(
-            f"### {crit.criterion_name} ({crit.awarded_points:g} / {crit.max_points:g})"
-        )
+        lines.append(f"### {crit.criterion_name} ({crit.awarded_points:g} / {crit.max_points:g})")
         lines.append(crit.feedback)
         if crit.correct_elements:
             lines.append("- **Understood:** " + "; ".join(crit.correct_elements))
@@ -610,9 +593,7 @@ class TheoryScorer:
                 raise InvalidGradingInputError(f"Invalid rubric: {exc}") from exc
 
         target_criteria = [
-            c
-            for c in rubric.get("criteria", [])
-            if c.get("evaluation_method") in self.evaluation_methods
+            c for c in rubric.get("criteria", []) if c.get("evaluation_method") in self.evaluation_methods
         ]
         if not target_criteria:
             raise InvalidGradingInputError(
@@ -623,9 +604,7 @@ class TheoryScorer:
         rubric_id = str(rubric["rubric_id"])
         rubric_total_points = float(rubric["total_points"])
         max_points = round(sum(float(c["points"]) for c in target_criteria), 6)
-        confidential_snippets = _extract_confidential_snippets(
-            rubric, target_criteria, reference_answer
-        )
+        confidential_snippets = _extract_confidential_snippets(rubric, target_criteria, reference_answer)
 
         if not student_answer.strip():
             return self._build_empty_submission_report(
@@ -682,9 +661,7 @@ class TheoryScorer:
                 break
             except LLMResponseValidationError as exc:
                 raw_responses.append(
-                    raw_response
-                    if isinstance(raw_response, str)
-                    else json.dumps(raw_response, default=str)
+                    raw_response if isinstance(raw_response, str) else json.dumps(raw_response, default=str)
                 )
                 last_error = exc
                 retry_hint = str(exc)
@@ -705,15 +682,9 @@ class TheoryScorer:
                 awarded_points=ev.awarded_points,
                 status=ev.status,
                 feedback=ev.student_feedback,
-                correct_elements=_sanitize_student_list(
-                    ev.correct_elements, confidential_snippets, nonce
-                ),
-                missing_elements=_sanitize_student_list(
-                    ev.missing_elements, confidential_snippets, nonce
-                ),
-                misconceptions=_sanitize_student_list(
-                    ev.misconceptions, confidential_snippets, nonce
-                ),
+                correct_elements=_sanitize_student_list(ev.correct_elements, confidential_snippets, nonce),
+                missing_elements=_sanitize_student_list(ev.missing_elements, confidential_snippets, nonce),
+                misconceptions=_sanitize_student_list(ev.misconceptions, confidential_snippets, nonce),
             )
             for ev in teacher_evals
         )

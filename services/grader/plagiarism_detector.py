@@ -30,9 +30,10 @@ import math
 import re
 import tokenize
 from collections import Counter
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Iterable
+from typing import Any
 
 
 class SubmissionKind(str, Enum):
@@ -140,9 +141,7 @@ class PairwiseSimilarityResult:
     flagged: bool
     review_status: ReviewStatus
     evidence: SimilarityEvidence
-    review_notice: str = (
-        "Automated similarity is an indicator for human review, not proof of misconduct."
-    )
+    review_notice: str = "Automated similarity is an indicator for human review, not proof of misconduct."
 
 
 @dataclass(frozen=True)
@@ -414,9 +413,7 @@ class PlagiarismDetector:
         raw_list = list(submissions)
         for item in raw_list:
             if not isinstance(item, SubmissionRecord):
-                raise TypeError(
-                    f"All submissions must be SubmissionRecord instances, got {type(item).__name__}."
-                )
+                raise TypeError(f"All submissions must be SubmissionRecord instances, got {type(item).__name__}.")
 
         # Deduplicate per (assignment_id, question_id, kind, student_id), keeping latest submission.
         deduped: dict[tuple[str, str | None, SubmissionKind, str], SubmissionRecord] = {}
@@ -454,9 +451,7 @@ class PlagiarismDetector:
                     if pair_key in seen_pair_keys:
                         continue
                     seen_pair_keys.add(pair_key)
-                    all_pairs.append(
-                        self.compare_pair(sub_a, sub_b, starter_code=starter_code)
-                    )
+                    all_pairs.append(self.compare_pair(sub_a, sub_b, starter_code=starter_code))
 
         flagged = tuple(
             sorted(
@@ -474,9 +469,7 @@ class PlagiarismDetector:
             all_pairs=tuple(all_pairs),
         )
 
-    def _classify_review_status(
-        self, similarity: float, insufficient: bool
-    ) -> tuple[bool, ReviewStatus]:
+    def _classify_review_status(self, similarity: float, insufficient: bool) -> tuple[bool, ReviewStatus]:
         if insufficient:
             return False, ReviewStatus.INSUFFICIENT_CONTENT
         if similarity >= self.config.high_similarity_threshold:
@@ -497,10 +490,7 @@ class PlagiarismDetector:
         sub_id_a = sub_a.submission_id or f"{sub_a.assignment_id}:{sub_a.student_id}"
         sub_id_b = sub_b.submission_id or f"{sub_b.assignment_id}:{sub_b.student_id}"
 
-        if (
-            len(tokens_a) < self.config.min_code_tokens
-            or len(tokens_b) < self.config.min_code_tokens
-        ):
+        if len(tokens_a) < self.config.min_code_tokens or len(tokens_b) < self.config.min_code_tokens:
             return PairwiseSimilarityResult(
                 assignment_id=sub_a.assignment_id,
                 question_id=sub_a.question_id,
@@ -543,17 +533,12 @@ class PlagiarismDetector:
             sigs_b_filtered = sigs_b - starter_sigs
             ast_sim = round(_jaccard_similarity(sigs_a_filtered, sigs_b_filtered), 4)
             component_scores["ast_subtree_jaccard"] = ast_sim
-            combined = (
-                self.config.ast_weight * ast_sim
-                + (1.0 - self.config.ast_weight) * token_sim
-            )
+            combined = self.config.ast_weight * ast_sim + (1.0 - self.config.ast_weight) * token_sim
             method = "python_ast_and_normalized_tokens"
             shared_sigs = sorted(sigs_a_filtered & sigs_b_filtered)
-            shared_ast_constructs = tuple(
-                previews_a[s]
-                for s in shared_sigs
-                if s in previews_a
-            )[: self.config.max_evidence_items]
+            shared_ast_constructs = tuple(previews_a[s] for s in shared_sigs if s in previews_a)[
+                : self.config.max_evidence_items
+            ]
         else:
             combined = token_sim
             method = "python_normalized_tokens_fallback"
@@ -568,11 +553,7 @@ class PlagiarismDetector:
             summary = (
                 f"Similarity={similarity:.2f} ({review_status.value}) via {method}; "
                 f"shared {len(shared_shingles)} normalized token shingles"
-                + (
-                    f" and {len(shared_ast_constructs)} canonical AST constructs."
-                    if shared_ast_constructs
-                    else "."
-                )
+                + (f" and {len(shared_ast_constructs)} canonical AST constructs." if shared_ast_constructs else ".")
             )
         else:
             summary = f"Similarity={similarity:.2f} below review threshold ({self.config.review_threshold:.2f})."
@@ -610,10 +591,7 @@ class PlagiarismDetector:
         sub_id_a = sub_a.submission_id or f"{sub_a.assignment_id}:{sub_a.student_id}"
         sub_id_b = sub_b.submission_id or f"{sub_b.assignment_id}:{sub_b.student_id}"
 
-        if (
-            len(tokens_a) < self.config.min_text_tokens
-            or len(tokens_b) < self.config.min_text_tokens
-        ):
+        if len(tokens_a) < self.config.min_text_tokens or len(tokens_b) < self.config.min_text_tokens:
             return PairwiseSimilarityResult(
                 assignment_id=sub_a.assignment_id,
                 question_id=sub_a.question_id,
@@ -644,9 +622,7 @@ class PlagiarismDetector:
         shared_shingles = sorted(shingles_a & shingles_b)
         shared_patterns = tuple(" ".join(sh) for sh in shared_shingles[: self.config.max_evidence_items])
 
-        summary = (
-            f"Text similarity={similarity:.2f} (word_ngram={ngram_sim:.2f}, tfidf_cosine={cosine_sim:.2f})."
-        )
+        summary = f"Text similarity={similarity:.2f} (word_ngram={ngram_sim:.2f}, tfidf_cosine={cosine_sim:.2f})."
         return PairwiseSimilarityResult(
             assignment_id=sub_a.assignment_id,
             question_id=sub_a.question_id,
@@ -677,9 +653,7 @@ def build_student_safe_status(
     report: InstructorPlagiarismReport,
 ) -> StudentSafePlagiarismStatus:
     """Return a student-facing status that never exposes peer student IDs or evidence."""
-    is_flagged = any(
-        student_id in (pair.student_id_a, pair.student_id_b) for pair in report.flagged_pairs
-    )
+    is_flagged = any(student_id in (pair.student_id_a, pair.student_id_b) for pair in report.flagged_pairs)
     if is_flagged:
         return StudentSafePlagiarismStatus(
             flagged_for_review=True,
@@ -700,22 +674,14 @@ def to_grade_response_plagiarism(
 
     Never exposes peer ``student_id`` unless ``include_match_for_instructor=True``.
     """
-    matching_pairs = [
-        p for p in report.flagged_pairs if student_id in (p.student_id_a, p.student_id_b)
-    ]
+    matching_pairs = [p for p in report.flagged_pairs if student_id in (p.student_id_a, p.student_id_b)]
     if not matching_pairs:
-        all_for_student = [
-            p for p in report.all_pairs if student_id in (p.student_id_a, p.student_id_b)
-        ]
+        all_for_student = [p for p in report.all_pairs if student_id in (p.student_id_a, p.student_id_b)]
         max_sim = max((p.similarity for p in all_for_student), default=0.0)
         return {"flag": False, "similarity": round(max_sim, 4), "match": None}
 
     top_pair = max(matching_pairs, key=lambda p: p.similarity)
-    other_id = (
-        top_pair.student_id_b
-        if top_pair.student_id_a == student_id
-        else top_pair.student_id_a
-    )
+    other_id = top_pair.student_id_b if top_pair.student_id_a == student_id else top_pair.student_id_a
     return {
         "flag": True,
         "similarity": top_pair.similarity,

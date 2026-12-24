@@ -26,34 +26,37 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from app import (
+from app import (  # noqa: E402
     build_dependencies,
     create_http_handler,
     create_http_server,
     handle_answer_guard_payload,
     handle_grade_payload,
 )
-from models import BadRequestError, GradeRequestModel
-from plagiarism_detector import PlagiarismDetector, SubmissionKind
-from rubric_validator import RubricValidationError, validate_rubric
-from sandbox_runner import (
+from models import BadRequestError, GradeRequestModel  # noqa: E402
+from plagiarism_detector import PlagiarismDetector, SubmissionKind  # noqa: E402
+from rubric_validator import RubricValidationError, validate_rubric  # noqa: E402
+from sandbox_runner import (  # noqa: E402
     DockerPythonSandbox,
     ExecutionResult,
     ExecutionStatus,
     SandboxConfig,
 )
-from submission_repository import (
+from submission_repository import (  # noqa: E402
     InMemorySubmissionRepository,
     StoredSubmission,
     adapt_dataset_rubric,
 )
-from theory_scorer import MockLLMClient
+from theory_scorer import MockLLMClient  # noqa: E402
 
 
 def _load_openapi_grade_response_schema() -> dict[str, Any]:
     spec_path = REPO_ROOT / "contracts" / "openapi.yaml"
     spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
-    return spec["components"]["schemas"]["GradeResponse"]
+    return {
+        **spec["components"]["schemas"]["GradeResponse"],
+        "components": {"schemas": spec["components"]["schemas"]},
+    }
 
 
 def _make_local_python_sandbox() -> DockerPythonSandbox:
@@ -391,9 +394,7 @@ class TestGradeAPIEndpoints(unittest.TestCase):
         # Missing / blank student_id
         status, _ = self._call_grade(deps, {"item_id": self.code_item["id"], "answer_code": "x=1"})
         self.assertEqual(status, 400)
-        status, _ = self._call_grade(
-            deps, {"student_id": "  ", "item_id": self.code_item["id"], "answer_code": "x=1"}
-        )
+        status, _ = self._call_grade(deps, {"student_id": "  ", "item_id": self.code_item["id"], "answer_code": "x=1"})
         self.assertEqual(status, 400)
 
         # Missing both item and item_id
@@ -401,9 +402,7 @@ class TestGradeAPIEndpoints(unittest.TestCase):
         self.assertEqual(status, 400)
 
         # Unknown item_id -> 404
-        status, _ = self._call_grade(
-            deps, {"student_id": "stu_1", "item_id": "nonexistent_item", "answer_code": "x=1"}
-        )
+        status, _ = self._call_grade(deps, {"student_id": "stu_1", "item_id": "nonexistent_item", "answer_code": "x=1"})
         self.assertEqual(status, 404)
 
         # Invalid rubric -> 422
@@ -2398,12 +2397,8 @@ def normalize_records(items, min_len=2, drop_digits=True):
             "    out = val * val\n"
             "    return out\n"
         )
-        self._call_grade(
-            deps, {"student_id": "stu_p1", "item_id": pure_item["id"], "answer_code": code_a}
-        )
-        s_p2, r_p2 = self._call_grade(
-            deps, {"student_id": "stu_p2", "item_id": pure_item["id"], "answer_code": code_b}
-        )
+        self._call_grade(deps, {"student_id": "stu_p1", "item_id": pure_item["id"], "answer_code": code_a})
+        s_p2, r_p2 = self._call_grade(deps, {"student_id": "stu_p2", "item_id": pure_item["id"], "answer_code": code_b})
         self.assertEqual(s_p2, 200)
         self.assertTrue(r_p2["plagiarism"]["flag"])
         self.assertEqual(calls[-1], (SubmissionKind.CODE, None))
@@ -2501,9 +2496,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
         raw = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
         return handle_grade_payload(raw, deps)
 
-    def _http_post_grade(
-        self, deps: Any, raw_body: bytes
-    ) -> tuple[int, dict[str, str], dict[str, Any]]:
+    def _http_post_grade(self, deps: Any, raw_body: bytes) -> tuple[int, dict[str, str], dict[str, Any]]:
         server = create_http_server(deps, host="127.0.0.1", port=0)
         port = server.server_address[1]
         thread = threading.Thread(target=server.serve_forever, daemon=True)
@@ -2557,8 +2550,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
         self,
     ) -> None:
         secret_detail = (
-            "sqlite3.OperationalError at /var/lib/nlprof/secret.db "
-            "postgres://admin:supersecret@internal-db:5432/nlprof"
+            "sqlite3.OperationalError at /var/lib/nlprof/secret.db postgres://admin:supersecret@internal-db:5432/nlprof"
         )
 
         class BrokenRepository(InMemorySubmissionRepository):
@@ -2591,9 +2583,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
 
         # Verify the real HTTP boundary returns valid JSON 500 without leaking details in body or headers.
         with self.assertLogs("app", level="ERROR"):
-            http_status, headers, http_body = self._http_post_grade(
-                deps, json.dumps(payload).encode("utf-8")
-            )
+            http_status, headers, http_body = self._http_post_grade(deps, json.dumps(payload).encode("utf-8"))
         self.assertEqual(http_status, 500)
         self.assertIn("application/json", headers.get("content-type", ""))
         self.assertEqual(http_body, body)
@@ -2629,9 +2619,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
         self.assertNotIn("No space left", json.dumps(body))
 
         with self.assertLogs("app", level="ERROR"):
-            http_status, _, http_body = self._http_post_grade(
-                deps, json.dumps(payload).encode("utf-8")
-            )
+            http_status, _, http_body = self._http_post_grade(deps, json.dumps(payload).encode("utf-8"))
         self.assertEqual(http_status, 500)
         self.assertEqual(http_body["error"]["code"], "internal_error")
         self.assertNotIn(secret_path, json.dumps(http_body))
@@ -2683,9 +2671,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
             "student_id": "stu_nan",
             "item_id": "adhoc_nan_01",
             "answer_text": "42",
-            "rubric": self._make_inline_exact_match_rubric(
-                total_points=float("nan"), criterion_points=float("nan")
-            ),
+            "rubric": self._make_inline_exact_match_rubric(total_points=float("nan"), criterion_points=float("nan")),
         }
         raw = json.dumps(payload, allow_nan=True).encode("utf-8")
 
@@ -2710,9 +2696,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
                 "student_id": "stu_inf",
                 "item_id": "adhoc_inf_01",
                 "answer_text": "42",
-                "rubric": self._make_inline_exact_match_rubric(
-                    total_points=non_finite, criterion_points=non_finite
-                ),
+                "rubric": self._make_inline_exact_match_rubric(total_points=non_finite, criterion_points=non_finite),
             }
             raw = json.dumps(payload, allow_nan=True).encode("utf-8")
             status, body = self._call_grade(deps, raw)
@@ -2734,9 +2718,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
                 "student_id": "stu_weight",
                 "item_id": "adhoc_weight_01",
                 "answer_text": "42",
-                "rubric": self._make_inline_exact_match_rubric(
-                    extra_criterion_fields={"weight": bad_val}
-                ),
+                "rubric": self._make_inline_exact_match_rubric(extra_criterion_fields={"weight": bad_val}),
             }
             raw = json.dumps(weight_payload, allow_nan=True).encode("utf-8")
             status, body = self._call_grade(deps, raw)
@@ -2893,9 +2875,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
                 "student_id": "stu_valid_float",
                 "item_id": "adhoc_valid_float",
                 "answer_text": "42",
-                "rubric": self._make_inline_exact_match_rubric(
-                    total_points=2.5, criterion_points=2.5
-                ),
+                "rubric": self._make_inline_exact_match_rubric(total_points=2.5, criterion_points=2.5),
             },
         )
         self.assertEqual(s_inline, 200)
@@ -2918,14 +2898,8 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
                 self._entries[key] = submission
                 return submission
 
-            def list_by_scope(
-                self, scope_id: str, kind: SubmissionKind
-            ) -> list[StoredSubmission]:
-                return [
-                    entry
-                    for (s_id, k, _), entry in self._entries.items()
-                    if s_id == scope_id and k == kind
-                ]
+            def list_by_scope(self, scope_id: str, kind: SubmissionKind) -> list[StoredSubmission]:
+                return [entry for (s_id, k, _), entry in self._entries.items() if s_id == scope_id and k == kind]
 
         return ProtocolOnlyRepository()
 
@@ -3009,9 +2983,7 @@ class TestGradeAPIH5ExceptionAndPersistenceSafety(unittest.TestCase):
 
         self.assertEqual(status, 500)
         self.assertEqual(body["error"]["code"], "internal_error")
-        self.assertTrue(
-            any("Cannot remove newly inserted submission" in msg for msg in gs_logs.output)
-        )
+        self.assertTrue(any("Cannot remove newly inserted submission" in msg for msg in gs_logs.output))
         # Known limitation: a protocol-only repository without save_many() or delete()
         # cannot remove a newly inserted CODE record when the subsequent TEXT save fails.
         code_entries = repo.list_by_scope("qa_code_square_01", SubmissionKind.CODE)
@@ -3326,9 +3298,7 @@ class TestGraderOpenAPIConsistency(unittest.TestCase):
         resources: list[tuple[str, Resource[Any]]] = [
             (
                 "urn:nlprof:openapi",
-                Resource.from_contents(
-                    _rewrite_refs(self.spec), default_specification=DRAFT202012
-                ),
+                Resource.from_contents(_rewrite_refs(self.spec), default_specification=DRAFT202012),
             ),
         ]
         schemas_dir = self.SPEC_PATH.parent / "schemas"
@@ -3372,11 +3342,8 @@ class TestGraderOpenAPIConsistency(unittest.TestCase):
         grader_paths = {
             path: op_map
             for path, op_map in paths.items()
-            if any(
-                "(services/grader)" in str(op.get("summary", ""))
-                for op in op_map.values()
-                if isinstance(op, dict)
-            )
+            if path == "/health"
+            or any("(services/grader)" in str(op.get("summary", "")) for op in op_map.values() if isinstance(op, dict))
         }
         self.assertEqual(set(grader_paths.keys()), set(_ROUTE_ALLOWED_METHODS.keys()))
 
@@ -3402,17 +3369,12 @@ class TestGraderOpenAPIConsistency(unittest.TestCase):
                         else resp_obj
                     )
                     self.assertTrue(
-                        isinstance(resolved.get("description"), str)
-                        and resolved["description"].strip(),
+                        isinstance(resolved.get("description"), str) and resolved["description"].strip(),
                         f"{method} {route} response {code} must have a non-empty description",
                     )
 
                 resp_405 = responses["405"]
-                resolved_405 = (
-                    self._resolve_ref(resp_405["$ref"])
-                    if "$ref" in resp_405
-                    else resp_405
-                )
+                resolved_405 = self._resolve_ref(resp_405["$ref"]) if "$ref" in resp_405 else resp_405
                 allow_header = resolved_405.get("headers", {}).get("Allow", {})
                 self.assertTrue(allow_header.get("required"))
                 self.assertEqual(
@@ -3440,13 +3402,9 @@ class TestGraderOpenAPIConsistency(unittest.TestCase):
         )
 
     def test_grade_request_and_verify_request_schemas_match_validation(self) -> None:
-        grade_req_validator = self._make_schema_validator(
-            {"$ref": "#/components/schemas/GradeRequest"}
-        )
+        grade_req_validator = self._make_schema_validator({"$ref": "#/components/schemas/GradeRequest"})
         verify_req_validator = self._make_schema_validator(
-            self.spec["paths"]["/v1/verify"]["post"]["requestBody"]["content"][
-                "application/json"
-            ]["schema"]
+            self.spec["paths"]["/v1/verify"]["post"]["requestBody"]["content"]["application/json"]["schema"]
         )
 
         # Valid GradeRequest with inline rubric
@@ -3468,35 +3426,17 @@ class TestGraderOpenAPIConsistency(unittest.TestCase):
 
         # Invalid GradeRequest: missing item_id and item
         self.assertGreater(
-            len(
-                list(
-                    grade_req_validator.iter_errors(
-                        {"student_id": "stu_1", "answer_text": "hello"}
-                    )
-                )
-            ),
+            len(list(grade_req_validator.iter_errors({"student_id": "stu_1", "answer_text": "hello"}))),
             0,
         )
         # Invalid GradeRequest: missing answer_text and answer_code
         self.assertGreater(
-            len(
-                list(
-                    grade_req_validator.iter_errors(
-                        {"student_id": "stu_1", "item_id": "qa_1"}
-                    )
-                )
-            ),
+            len(list(grade_req_validator.iter_errors({"student_id": "stu_1", "item_id": "qa_1"}))),
             0,
         )
         # Invalid GradeRequest: empty student_id
         self.assertGreater(
-            len(
-                list(
-                    grade_req_validator.iter_errors(
-                        {"student_id": "", "item_id": "qa_1", "answer_text": "hi"}
-                    )
-                )
-            ),
+            len(list(grade_req_validator.iter_errors({"student_id": "", "item_id": "qa_1", "answer_text": "hi"}))),
             0,
         )
 
@@ -3512,12 +3452,8 @@ class TestGraderOpenAPIConsistency(unittest.TestCase):
         self.assertEqual(list(verify_req_validator.iter_errors(valid_verify_guard)), [])
 
     def test_live_responses_match_health_and_error_schemas(self) -> None:
-        health_validator = self._make_schema_validator(
-            {"$ref": "#/components/schemas/HealthResponse"}
-        )
-        error_validator = self._make_schema_validator(
-            {"$ref": "#/components/schemas/ErrorResponse"}
-        )
+        health_validator = self._make_schema_validator({"$ref": "#/components/schemas/Health"})
+        error_validator = self._make_schema_validator({"$ref": "#/components/schemas/ErrorResponse"})
 
         deps = build_dependencies(
             rubrics_dir=None,
@@ -3549,9 +3485,7 @@ class TestGraderOpenAPIConsistency(unittest.TestCase):
                 resp_stats = conn.getresponse()
                 body_stats = json.loads(resp_stats.read().decode("utf-8"))
                 self.assertEqual(resp_stats.status, 200)
-                stats_validator = Draft202012Validator(
-                    self.spec["components"]["schemas"]["StatsResponse"]
-                )
+                stats_validator = Draft202012Validator(self.spec["components"]["schemas"]["StatsResponse"])
                 self.assertEqual(list(stats_validator.iter_errors(body_stats)), [])
 
                 conn.request("GET", "/v1/unknown-route")
@@ -3620,9 +3554,7 @@ class TestGradeAPIL2OllamaErrorSanitization(unittest.TestCase):
             }
         ).encode("utf-8")
 
-    def _assert_no_sensitive_fragments(
-        self, body: dict[str, Any], extra_forbidden: tuple[str, ...] = ()
-    ) -> None:
+    def _assert_no_sensitive_fragments(self, body: dict[str, Any], extra_forbidden: tuple[str, ...] = ()) -> None:
         serialized = json.dumps(body)
         forbidden = (
             self.INTERNAL_HOST,
@@ -3643,9 +3575,7 @@ class TestGradeAPIL2OllamaErrorSanitization(unittest.TestCase):
             code=500,
             msg="Internal Server Error",
             hdrs=None,  # type: ignore[arg-type]
-            fp=io.BytesIO(
-                b'{"error":"runner panic at /var/lib/ollama/models/qwen2.5-secret"}'
-            ),
+            fp=io.BytesIO(b'{"error":"runner panic at /var/lib/ollama/models/qwen2.5-secret"}'),
         )
         try:
             with (
@@ -3666,9 +3596,7 @@ class TestGradeAPIL2OllamaErrorSanitization(unittest.TestCase):
                 }
             },
         )
-        self._assert_no_sensitive_fragments(
-            body, ("HTTP 500", "runner panic", "/var/lib/ollama")
-        )
+        self._assert_no_sensitive_fragments(body, ("HTTP 500", "runner panic", "/var/lib/ollama"))
         combined_logs = "\n".join(logs.output)
         self.assertIn("HTTP 500", combined_logs)
         self.assertIn("runner panic", combined_logs)
@@ -3676,9 +3604,7 @@ class TestGradeAPIL2OllamaErrorSanitization(unittest.TestCase):
 
     def test_ollama_connection_error_is_sanitized_and_logged(self) -> None:
         deps = self._build_ollama_deps()
-        conn_err = urllib.error.URLError(
-            ConnectionRefusedError("Connection refused to internal socket")
-        )
+        conn_err = urllib.error.URLError(ConnectionRefusedError("Connection refused to internal socket"))
         with (
             patch("ollama_client.urllib.request.urlopen", side_effect=conn_err),
             self.assertLogs("grading_service", level="WARNING") as logs,
@@ -3695,9 +3621,7 @@ class TestGradeAPIL2OllamaErrorSanitization(unittest.TestCase):
                 }
             },
         )
-        self._assert_no_sensitive_fragments(
-            body, ("Connection refused", "internal socket")
-        )
+        self._assert_no_sensitive_fragments(body, ("Connection refused", "internal socket"))
         combined_logs = "\n".join(logs.output)
         self.assertIn("Connection refused", combined_logs)
         self.assertIn(self.INTERNAL_HOST, combined_logs)
@@ -3729,9 +3653,7 @@ class TestGradeAPIL2OllamaErrorSanitization(unittest.TestCase):
 
     def test_ollama_error_envelope_is_sanitized_and_logged(self) -> None:
         deps = self._build_ollama_deps()
-        envelope_body = json.dumps(
-            {"error": f"model '{self.SECRET_MODEL}' not found in /srv/models"}
-        ).encode("utf-8")
+        envelope_body = json.dumps({"error": f"model '{self.SECRET_MODEL}' not found in /srv/models"}).encode("utf-8")
         with (
             patch(
                 "ollama_client.urllib.request.urlopen",
@@ -3896,31 +3818,24 @@ class TestGradeAPIL1ReferenceSanitization(unittest.TestCase):
         self.assertNotIn("scaled dot products between queries and keys", serialized)
         # Ordinary feedback without confidential text stays intact
         self.assertEqual(body["criteria"][1]["comment"], "Good intuition on x² complexity.")
-        self.assertEqual(
-            body["criteria"][2]["comment"], "Explain “L2 shrinkage” more clearly."
-        )
+        self.assertEqual(body["criteria"][2]["comment"], "Explain “L2 shrinkage” more clearly.")
         self.assertIn("Good intuition on x² complexity.", body["feedback_md"])
         self.assertIn("Explain “L2 shrinkage” more clearly.", body["feedback_md"])
         self.assertNotIn("b. [instructor reference omitted]", body["feedback_md"].lower())
 
     def test_answer_guard_api_scrubs_reference_and_preserves_clean_feedback(self) -> None:
         theory_item = _make_theory_item()
-        theory_item["reference_answer_md"] = (
-            "**B. Increasing n (for example 5-gram instead of 3-gram)**"
-        )
+        theory_item["reference_answer_md"] = "**B. Increasing n (for example 5-gram instead of 3-gram)**"
         guard_llm = MockLLMClient(
             [
                 json.dumps(
                     {
                         "scope_status": "in_course",
                         "consistency_status": "contradictory",
-                        "contradictions": [
-                            "Contradicts b. increasing   n (for example 5-gram instead of 3-gram)."
-                        ],
+                        "contradictions": ["Contradicts b. increasing   n (for example 5-gram instead of 3-gram)."],
                         "missing_concepts": [],
                         "student_feedback": (
-                            "Your answer disagrees with b. increasing n "
-                            "(for example 5-gram instead of 3-gram)."
+                            "Your answer disagrees with b. increasing n (for example 5-gram instead of 3-gram)."
                         ),
                         "internal_reasoning": "Internal check.",
                     }
@@ -4058,9 +3973,7 @@ class TestGradeAPIL3HTTPRequestValidation(unittest.TestCase):
                 }
             ).encode("utf-8")
         if route == "/v1/verify":
-            return json.dumps({"content": "Bias is underfitting.", "kind": "answer"}).encode(
-                "utf-8"
-            )
+            return json.dumps({"content": "Bias is underfitting.", "kind": "answer"}).encode("utf-8")
         return json.dumps({"question": "What is BPE?"}).encode("utf-8")
 
     def test_content_type_validation_across_all_post_routes(self) -> None:
@@ -4090,10 +4003,7 @@ class TestGradeAPIL3HTTPRequestValidation(unittest.TestCase):
 
             # Missing Content-Type -> 415 + Connection: close
             req_missing = (
-                f"POST {route} HTTP/1.1\r\n"
-                f"Host: 127.0.0.1:{self.port}\r\n"
-                f"Content-Length: {len(payload)}\r\n"
-                f"\r\n"
+                f"POST {route} HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nContent-Length: {len(payload)}\r\n\r\n"
             ).encode("ascii") + payload
             st, hdrs, body, closed = self._raw_http_exchange(req_missing)
             self.assertEqual(st, 415)
@@ -4143,10 +4053,7 @@ class TestGradeAPIL3HTTPRequestValidation(unittest.TestCase):
 
         # Missing Content-Length -> 400 + Connection: close
         req_missing = (
-            f"POST /v1/verify HTTP/1.1\r\n"
-            f"Host: 127.0.0.1:{self.port}\r\n"
-            f"Content-Type: application/json\r\n"
-            f"\r\n"
+            f"POST /v1/verify HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nContent-Type: application/json\r\n\r\n"
         ).encode("ascii")
         st, hdrs, body, closed = self._raw_http_exchange(req_missing)
         self.assertEqual(st, 400)
@@ -4248,13 +4155,9 @@ class TestGradeAPIL3HTTPRequestValidation(unittest.TestCase):
         self.assertTrue(closed2)
 
     def test_get_health_with_body_headers_rejected_and_closed(self) -> None:
-        req_cl = (
-            f"GET /health HTTP/1.1\r\n"
-            f"Host: 127.0.0.1:{self.port}\r\n"
-            f"Content-Length: 4\r\n"
-            f"\r\n"
-            f"body"
-        ).encode("ascii")
+        req_cl = (f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nContent-Length: 4\r\n\r\nbody").encode(
+            "ascii"
+        )
         st, hdrs, body, closed = self._raw_http_exchange(req_cl)
         self.assertEqual(st, 400)
         self.assertEqual(body["error"]["code"], "bad_request")
@@ -4262,11 +4165,7 @@ class TestGradeAPIL3HTTPRequestValidation(unittest.TestCase):
         self.assertTrue(closed)
 
         req_te = (
-            f"GET /health HTTP/1.1\r\n"
-            f"Host: 127.0.0.1:{self.port}\r\n"
-            f"Transfer-Encoding: chunked\r\n"
-            f"\r\n"
-            f"0\r\n\r\n"
+            f"GET /health HTTP/1.1\r\nHost: 127.0.0.1:{self.port}\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n"
         ).encode("ascii")
         st2, hdrs2, body2, closed2 = self._raw_http_exchange(req_te)
         self.assertEqual(st2, 400)
@@ -4459,7 +4358,7 @@ class TestGradeAPIL3HTTPRequestValidation(unittest.TestCase):
             f"Content-Type: application/json\r\n"
             f"Content-Length: \u0661\u0662\r\n"
             f"\r\n"
-        ).encode("utf-8")
+        ).encode()
         st, hdrs, body, closed = self._raw_http_exchange(req)
         self.assertEqual(st, 400)
         self.assertEqual(body["error"]["code"], "bad_request")

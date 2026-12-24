@@ -13,7 +13,7 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from rubric_validator import (
+from rubric_validator import (  # noqa: E402
     RubricValidationError,
     load_rubric_schema,
     redact_hidden_tests,
@@ -32,12 +32,8 @@ class TestRubricSchemaAndValidator(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.schema = load_rubric_schema()
-        cls.ml_theory = _load_json(
-            REPO_ROOT / "data" / "rubrics" / "example_ml_theory.json"
-        )
-        cls.py_factorial = _load_json(
-            REPO_ROOT / "data" / "rubrics" / "example_python_factorial.json"
-        )
+        cls.ml_theory = _load_json(REPO_ROOT / "data" / "rubrics" / "example_ml_theory.json")
+        cls.py_factorial = _load_json(REPO_ROOT / "data" / "rubrics" / "example_python_factorial.json")
 
     def test_valid_theoretical_example(self) -> None:
         result = validate_rubric(self.ml_theory, schema=self.schema)
@@ -210,9 +206,7 @@ class TestRubricSchemaAndValidator(unittest.TestCase):
         self.assertTrue(validate_rubric_rules(dup_crit))
 
         dup_test = copy.deepcopy(self.py_factorial)
-        dup_test["criteria"][1]["code_tests"][0]["test_id"] = dup_test["criteria"][0][
-            "code_tests"
-        ][0]["test_id"]
+        dup_test["criteria"][1]["code_tests"][0]["test_id"] = dup_test["criteria"][0]["code_tests"][0]["test_id"]
         self.assertTrue(validate_rubric_rules(dup_test))
 
     def test_business_rule_level_and_partial_credit_exceed_criterion(self) -> None:

@@ -31,7 +31,7 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from app import (
+from app import (  # noqa: E402
     DEFAULT_RUBRICS_DIR,
     DEFAULT_RUNTIME_ITEMS_JSONL_PATHS,
     DEFAULT_RUNTIME_RUBRICS_JSONL_PATHS,
@@ -39,18 +39,18 @@ from app import (
     build_dependencies,
     create_http_server,
 )
-from ollama_client import (
+from ollama_client import (  # noqa: E402
     OllamaLLMClient,
     build_ollama_llm_config_from_env,
 )
-from sandbox_runner import (
+from sandbox_runner import (  # noqa: E402
     DockerPythonSandbox,
     ExecutionResult,
     ExecutionStatus,
     SandboxConfig,
 )
-from submission_repository import is_stdlib_code_debug_item
-from theory_scorer import LLMConfig, MockLLMClient
+from submission_repository import is_stdlib_code_debug_item  # noqa: E402
+from theory_scorer import LLMConfig, MockLLMClient  # noqa: E402
 
 ENV_RUN_OLLAMA_HTTP_INTEGRATION = "NLPROF_RUN_OLLAMA_HTTP_INTEGRATION"
 ENV_OLLAMA_INTEGRATION_TIMEOUT = "NLPROF_OLLAMA_INTEGRATION_TIMEOUT_SECONDS"
@@ -58,10 +58,7 @@ ENV_OLLAMA_INTEGRATION_TIMEOUT = "NLPROF_OLLAMA_INTEGRATION_TIMEOUT_SECONDS"
 
 def _runtime_dataset_ready() -> bool:
     """Return True when the canonical train/dev dataset and rubric JSONL files exist."""
-    return all(
-        path.exists()
-        for path in (*DEFAULT_RUNTIME_ITEMS_JSONL_PATHS, *DEFAULT_RUNTIME_RUBRICS_JSONL_PATHS)
-    )
+    return all(path.exists() for path in (*DEFAULT_RUNTIME_ITEMS_JSONL_PATHS, *DEFAULT_RUNTIME_RUBRICS_JSONL_PATHS))
 
 
 def _docker_integration_ready() -> bool:
@@ -82,7 +79,10 @@ def _docker_integration_ready() -> bool:
 def _load_openapi_grade_response_schema() -> dict[str, Any]:
     spec_path = REPO_ROOT / "contracts" / "openapi.yaml"
     spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
-    return spec["components"]["schemas"]["GradeResponse"]
+    return {
+        **spec["components"]["schemas"]["GradeResponse"],
+        "components": {"schemas": spec["components"]["schemas"]},
+    }
 
 
 @contextmanager
@@ -246,9 +246,7 @@ class TestDockerHTTPIntegration(unittest.TestCase):
         self.assertIsNotNone(rubric, "Expected canonical rubric for QA016 to be registered.")
         assert rubric is not None
 
-        code_criteria = [
-            c for c in rubric["criteria"] if c.get("evaluation_method") == "assertion_script"
-        ]
+        code_criteria = [c for c in rubric["criteria"] if c.get("evaluation_method") == "assertion_script"]
         self.assertEqual(len(code_criteria), 1)
         code_criterion_id = str(code_criteria[0]["id"])
         code_criterion_name = str(code_criteria[0]["name"])
@@ -290,9 +288,7 @@ class TestDockerHTTPIntegration(unittest.TestCase):
             self.assertEqual(body_pass["score"], expected_max_score)
             self.assertEqual(len(body_pass["criteria"]), len(rubric["criteria"]))
 
-            pass_code_crit = next(
-                c for c in body_pass["criteria"] if c["name"] == code_criterion_name
-            )
+            pass_code_crit = next(c for c in body_pass["criteria"] if c["name"] == code_criterion_name)
             self.assertEqual(pass_code_crit["points"], code_criterion_points)
             self.assertEqual(pass_code_crit["awarded"], code_criterion_points)
             self.assertNotIn("match", body_pass["plagiarism"])
@@ -328,9 +324,7 @@ class TestDockerHTTPIntegration(unittest.TestCase):
             expected_fail_score = round(expected_max_score - code_criterion_points, 6)
             self.assertEqual(body_fail["score"], expected_fail_score)
 
-            fail_code_crit = next(
-                c for c in body_fail["criteria"] if c["name"] == code_criterion_name
-            )
+            fail_code_crit = next(c for c in body_fail["criteria"] if c["name"] == code_criterion_name)
             self.assertEqual(fail_code_crit["awarded"], 0.0)
             self.assertNotIn("match", body_fail["plagiarism"])
 
@@ -356,10 +350,7 @@ class TestDockerHTTPIntegration(unittest.TestCase):
 
 @unittest.skipUnless(
     os.environ.get(ENV_RUN_OLLAMA_HTTP_INTEGRATION) == "1",
-    (
-        "Opt-in live Ollama HTTP integration test; "
-        f"set {ENV_RUN_OLLAMA_HTTP_INTEGRATION}=1 to run."
-    ),
+    (f"Opt-in live Ollama HTTP integration test; set {ENV_RUN_OLLAMA_HTTP_INTEGRATION}=1 to run."),
 )
 @unittest.skipUnless(
     _runtime_dataset_ready(),
@@ -374,9 +365,7 @@ class TestOllamaHTTPIntegration(unittest.TestCase):
     def test_real_http_grade_theory_item_with_real_ollama(self) -> None:
         env_config = build_ollama_llm_config_from_env()
         raw_timeout = os.environ.get(ENV_OLLAMA_INTEGRATION_TIMEOUT, "").strip()
-        integration_timeout = (
-            float(raw_timeout) if raw_timeout else max(env_config.timeout_seconds, 120.0)
-        )
+        integration_timeout = float(raw_timeout) if raw_timeout else max(env_config.timeout_seconds, 120.0)
         config = LLMConfig(
             model=env_config.model,
             temperature=env_config.temperature,

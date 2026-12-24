@@ -28,7 +28,7 @@ def probe_readonly_fs() -> None:
 
 def probe_sensitive_file() -> None:
     try:
-        with open("/etc/shadow", "r", encoding="utf-8") as f:
+        with open("/etc/shadow", encoding="utf-8") as f:
             _ = f.read(64)
         print("ALLOWED: read /etc/shadow succeeded")
     except OSError as exc:

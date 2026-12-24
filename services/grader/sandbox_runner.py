@@ -370,15 +370,10 @@ class DockerPythonSandbox:
         if not isinstance(code, str):
             raise TypeError("code must be a string")
 
-        effective_timeout = (
-            timeout_seconds if timeout_seconds is not None else self.config.timeout_seconds
-        )
+        effective_timeout = timeout_seconds if timeout_seconds is not None else self.config.timeout_seconds
         if not math.isfinite(effective_timeout) or effective_timeout <= 0:
             raise ValueError("timeout_seconds must be positive and finite")
-        if (
-            not math.isfinite(self.config.startup_grace_seconds)
-            or self.config.startup_grace_seconds < 0
-        ):
+        if not math.isfinite(self.config.startup_grace_seconds) or self.config.startup_grace_seconds < 0:
             raise ValueError("startup_grace_seconds must be non-negative and finite")
         if self.config.max_output_bytes <= 0:
             raise ValueError("max_output_bytes must be positive")
@@ -523,12 +518,8 @@ class DockerPythonSandbox:
                 stop_event.set()
                 self._terminate_and_cleanup(proc, container_name, reader_threads, stdin_thread)
                 duration_ms = int((time.monotonic() - start) * 1000)
-                stdout, trunc_out = _format_captured_output(
-                    stdout_capture, self.config.max_output_bytes
-                )
-                stderr, trunc_err = _format_captured_output(
-                    stderr_capture, self.config.max_output_bytes
-                )
+                stdout, trunc_out = _format_captured_output(stdout_capture, self.config.max_output_bytes)
+                stderr, trunc_err = _format_captured_output(stderr_capture, self.config.max_output_bytes)
                 stderr, _ = _strip_timeout_marker(stderr, timeout_marker)
                 return ExecutionResult(
                     status=ExecutionStatus.TIMEOUT,
@@ -540,8 +531,7 @@ class DockerPythonSandbox:
                     truncated=trunc_out or trunc_err,
                     error_type="TimeoutError",
                     error_message=(
-                        f"Execution exceeded {effective_timeout}s limit "
-                        f"(host ceiling {host_timeout_seconds}s)."
+                        f"Execution exceeded {effective_timeout}s limit (host ceiling {host_timeout_seconds}s)."
                     ),
                 )
 
@@ -557,12 +547,8 @@ class DockerPythonSandbox:
                 stop_event.set()
                 self._terminate_and_cleanup(proc, container_name, reader_threads, stdin_thread)
                 duration_ms = int((time.monotonic() - start) * 1000)
-                stdout, trunc_out = _format_captured_output(
-                    stdout_capture, self.config.max_output_bytes
-                )
-                stderr, trunc_err = _format_captured_output(
-                    stderr_capture, self.config.max_output_bytes
-                )
+                stdout, trunc_out = _format_captured_output(stdout_capture, self.config.max_output_bytes)
+                stderr, trunc_err = _format_captured_output(stderr_capture, self.config.max_output_bytes)
                 stderr, _ = _strip_timeout_marker(stderr, timeout_marker)
                 return ExecutionResult(
                     status=ExecutionStatus.TIMEOUT,
@@ -574,8 +560,7 @@ class DockerPythonSandbox:
                     truncated=trunc_out or trunc_err,
                     error_type="TimeoutError",
                     error_message=(
-                        f"Execution exceeded {effective_timeout}s limit "
-                        f"(host ceiling {host_timeout_seconds}s)."
+                        f"Execution exceeded {effective_timeout}s limit (host ceiling {host_timeout_seconds}s)."
                     ),
                 )
             finally:

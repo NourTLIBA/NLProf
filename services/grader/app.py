@@ -24,34 +24,34 @@ GRADER_DIR = Path(__file__).resolve().parent
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from answer_guard import AnswerGuard
-from code_verifier import (
+from answer_guard import AnswerGuard  # noqa: E402
+from code_verifier import (  # noqa: E402
     CodeVerifier,
     VerifierError,
     VerifyKind,
 )
-from grading_service import GradingOrchestrator
-from models import (
+from grading_service import GradingOrchestrator  # noqa: E402
+from models import (  # noqa: E402
     BadRequestError,
     GraderAPIError,
     GradeRequestModel,
     NotFoundError,
     ProviderUnavailableError,
 )
-from ollama_client import (
+from ollama_client import (  # noqa: E402
     ENV_LLM_PROVIDER,
     OllamaLLMClient,
     build_ollama_llm_config_from_env,
 )
-from plagiarism_detector import PlagiarismDetector
-from sandbox_runner import DockerPythonSandbox
-from submission_repository import (
+from plagiarism_detector import PlagiarismDetector  # noqa: E402
+from sandbox_runner import DockerPythonSandbox  # noqa: E402
+from submission_repository import (  # noqa: E402
     InMemorySubmissionRepository,
     ItemRegistry,
     RubricRegistry,
     SubmissionRepository,
 )
-from theory_scorer import LLMClient, LLMConfig, TheoryScorer
+from theory_scorer import LLMClient, LLMConfig, TheoryScorer  # noqa: E402
 
 REPO_ROOT = GRADER_DIR.parents[1]
 DEFAULT_RUBRICS_DIR = REPO_ROOT / "data" / "rubrics"
@@ -96,9 +96,7 @@ def _internal_error_payload() -> dict[str, Any]:
 
 def _reject_non_finite_json_constant(token: str) -> Any:
     """Reject non-standard JSON constants (NaN, Infinity, -Infinity)."""
-    raise BadRequestError(
-        f"Request body contains non-finite numeric value '{token}'."
-    )
+    raise BadRequestError(f"Request body contains non-finite numeric value '{token}'.")
 
 
 @dataclass
@@ -137,21 +135,15 @@ def _resolve_llm_wiring(
     if llm_client is not None:
         return llm_client, llm_config
 
-    raw_provider = (
-        llm_provider if llm_provider is not None else os.environ.get(ENV_LLM_PROVIDER, "none")
-    )
+    raw_provider = llm_provider if llm_provider is not None else os.environ.get(ENV_LLM_PROVIDER, "none")
     provider = raw_provider.strip().lower() or "none"
     if provider == "none":
         return None, llm_config
     if provider == "ollama":
         resolved_client = OllamaLLMClient()
-        resolved_config = (
-            llm_config if llm_config is not None else build_ollama_llm_config_from_env()
-        )
+        resolved_config = llm_config if llm_config is not None else build_ollama_llm_config_from_env()
         return resolved_client, resolved_config
-    raise ValueError(
-        f"Unsupported LLM provider {raw_provider!r}. Expected 'none' or 'ollama'."
-    )
+    raise ValueError(f"Unsupported LLM provider {raw_provider!r}. Expected 'none' or 'ollama'.")
 
 
 def _normalize_jsonl_paths(
@@ -182,9 +174,7 @@ def _normalize_jsonl_paths(
             elif isinstance(entry, str) and entry.strip():
                 normalized.append(Path(entry.strip()))
             else:
-                raise TypeError(
-                    f"Each entry in '{name}' must be a Path or non-empty string, got {entry!r}."
-                )
+                raise TypeError(f"Each entry in '{name}' must be a Path or non-empty string, got {entry!r}.")
         return tuple(normalized)
     raise TypeError(f"'{name}' must be a Path or sequence of Paths, got {type(target).__name__}.")
 
@@ -198,16 +188,9 @@ def _parse_jsonl_paths_env(
     if raw is None:
         return default_paths
 
-    parts = [
-        token.strip()
-        for chunk in raw.split(os.pathsep)
-        for token in chunk.split(",")
-        if token.strip()
-    ]
+    parts = [token.strip() for chunk in raw.split(os.pathsep) for token in chunk.split(",") if token.strip()]
     if not parts:
-        raise ValueError(
-            f"{env_name} was set to {raw!r}, which does not contain any valid file paths."
-        )
+        raise ValueError(f"{env_name} was set to {raw!r}, which does not contain any valid file paths.")
     return tuple(Path(part) for part in parts)
 
 
@@ -244,24 +227,16 @@ def _resolve_grader_port(port: int | None = None) -> int:
     try:
         parsed = int(stripped)
     except ValueError as exc:
-        raise ValueError(
-            f"{ENV_GRADER_PORT} must be an integer between 1 and 65535, got {raw!r}."
-        ) from exc
+        raise ValueError(f"{ENV_GRADER_PORT} must be an integer between 1 and 65535, got {raw!r}.") from exc
     if not (1 <= parsed <= 65535):
-        raise ValueError(
-            f"{ENV_GRADER_PORT} must be between 1 and 65535, got {parsed}."
-        )
+        raise ValueError(f"{ENV_GRADER_PORT} must be between 1 and 65535, got {parsed}.")
     return parsed
 
 
 def resolve_runtime_dataset_paths() -> tuple[tuple[Path, ...], tuple[Path, ...]]:
     """Resolve item and rubric JSONL paths for live startup from env vars or train+dev defaults."""
-    items_paths = _parse_jsonl_paths_env(
-        ENV_ITEMS_JSONL_PATH, DEFAULT_RUNTIME_ITEMS_JSONL_PATHS
-    )
-    rubrics_paths = _parse_jsonl_paths_env(
-        ENV_RUBRICS_JSONL_PATH, DEFAULT_RUNTIME_RUBRICS_JSONL_PATHS
-    )
+    items_paths = _parse_jsonl_paths_env(ENV_ITEMS_JSONL_PATH, DEFAULT_RUNTIME_ITEMS_JSONL_PATHS)
+    rubrics_paths = _parse_jsonl_paths_env(ENV_RUBRICS_JSONL_PATH, DEFAULT_RUNTIME_RUBRICS_JSONL_PATHS)
     for path in (*items_paths, *rubrics_paths):
         _validate_non_test_split_path(path)
     return items_paths, rubrics_paths
@@ -285,12 +260,8 @@ def build_dependencies(
     rubrics_jsonl_paths: Sequence[Path] | None = None,
 ) -> GraderDependencies:
     """Create a configured ``GraderDependencies`` bundle for production or tests."""
-    resolved_item_paths = _normalize_jsonl_paths(
-        items_jsonl_path, items_jsonl_paths, name="items_jsonl"
-    )
-    resolved_rubric_paths = _normalize_jsonl_paths(
-        rubrics_jsonl_path, rubrics_jsonl_paths, name="rubrics_jsonl"
-    )
+    resolved_item_paths = _normalize_jsonl_paths(items_jsonl_path, items_jsonl_paths, name="items_jsonl")
+    resolved_rubric_paths = _normalize_jsonl_paths(rubrics_jsonl_path, rubrics_jsonl_paths, name="rubrics_jsonl")
 
     item_reg = ItemRegistry()
     for item_path in resolved_item_paths:
@@ -314,9 +285,7 @@ def build_dependencies(
         _validate_non_test_split_path(rubric_path)
         jsonl_rubrics = RubricRegistry.from_jsonl(rubric_path, items=item_reg).all_rubrics()
         if not jsonl_rubrics:
-            raise ValueError(
-                f"Configured rubric JSONL file '{rubric_path}' contains no rubric records."
-            )
+            raise ValueError(f"Configured rubric JSONL file '{rubric_path}' contains no rubric records.")
         for rubric in jsonl_rubrics.values():
             rubric_reg.register(rubric, allow_overwrite=False)
 
@@ -330,11 +299,7 @@ def build_dependencies(
         llm_config=llm_config,
         llm_provider=llm_provider,
     )
-    scorer = (
-        TheoryScorer(resolved_llm_client, config=resolved_llm_config)
-        if resolved_llm_client is not None
-        else None
-    )
+    scorer = TheoryScorer(resolved_llm_client, config=resolved_llm_config) if resolved_llm_client is not None else None
     detector = plagiarism_detector or PlagiarismDetector()
     verifier = code_verifier or CodeVerifier()
     guard = (
@@ -476,8 +441,7 @@ def handle_verify_payload(
 
         if kind == VerifyKind.ANSWER:
             has_context = any(
-                k in payload
-                for k in ("question", "reference_answer", "rubric", "rubric_id", "item_id", "item")
+                k in payload for k in ("question", "reference_answer", "rubric", "rubric_id", "item_id", "item")
             )
             if deps.answer_guard is not None or has_context:
                 question, reference_answer, rubric = _resolve_guard_context(payload, deps)
@@ -558,7 +522,11 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
     """Build a ``BaseHTTPRequestHandler`` class bound to ``deps``."""
 
     class GraderRequestHandler(BaseHTTPRequestHandler):
-        """HTTP handler exposing ``POST /v1/grade``, ``POST /v1/verify``, ``POST /v1/answer-guard``, ``GET /v1/stats``, and ``GET /health``."""
+        """HTTP handler exposing the grader service endpoints.
+
+        Exposes ``POST /v1/grade``, ``POST /v1/verify``, ``POST /v1/answer-guard``,
+        ``GET /v1/stats``, and ``GET /health``.
+        """
 
         protocol_version = "HTTP/1.1"
 
@@ -569,8 +537,7 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
             if allowed is None or method not in allowed:
                 extra_headers: dict[str, str] = {}
                 if self.headers and (
-                    self.headers.get("Content-Length") is not None
-                    or self.headers.get("Transfer-Encoding") is not None
+                    self.headers.get("Content-Length") is not None or self.headers.get("Transfer-Encoding") is not None
                 ):
                     self.close_connection = True
                     extra_headers["Connection"] = "close"
@@ -602,9 +569,7 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
         def __getattr__(self, name: str) -> Any:
             if name.startswith("do_"):
                 return self._handle_unsupported_method
-            raise AttributeError(
-                f"'{type(self).__name__}' object has no attribute {name!r}"
-            )
+            raise AttributeError(f"'{type(self).__name__}' object has no attribute {name!r}")
 
         def _send_json_and_close(
             self,
@@ -729,10 +694,7 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
             path = self._resolve_route_or_send_error("GET")
             if path is None:
                 return
-            if self.headers and (
-                self.headers.get_all("Content-Length")
-                or self.headers.get_all("Transfer-Encoding")
-            ):
+            if self.headers and (self.headers.get_all("Content-Length") or self.headers.get_all("Transfer-Encoding")):
                 self._send_json_and_close(
                     HTTPStatus.BAD_REQUEST,
                     {
@@ -793,11 +755,7 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
                 return
 
             content_length_raw = cl_headers[0].strip()
-            if (
-                not content_length_raw
-                or not content_length_raw.isascii()
-                or not content_length_raw.isdigit()
-            ):
+            if not content_length_raw or not content_length_raw.isascii() or not content_length_raw.isdigit():
                 self._send_json_and_close(
                     HTTPStatus.BAD_REQUEST,
                     {
@@ -834,9 +792,7 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
                 self.close_connection = True
                 return
             except Exception:
-                logger.exception(
-                    "Unexpected error while reading HTTP POST body '%s'", path
-                )
+                logger.exception("Unexpected error while reading HTTP POST body '%s'", path)
                 self._send_json_and_close(
                     HTTPStatus.INTERNAL_SERVER_ERROR,
                     _internal_error_payload(),
@@ -863,9 +819,7 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
                 else:
                     status_code, body = handle_answer_guard_payload(raw_body, deps)
             except Exception:
-                logger.exception(
-                    "Unexpected error while processing HTTP POST '%s'", path
-                )
+                logger.exception("Unexpected error while processing HTTP POST '%s'", path)
                 status_code = HTTPStatus.INTERNAL_SERVER_ERROR
                 body = _internal_error_payload()
 
@@ -878,20 +832,12 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
             extra_headers: dict[str, str] | None = None,
         ) -> None:
             try:
-                encoded = json.dumps(
-                    payload, ensure_ascii=False, allow_nan=False
-                ).encode("utf-8")
+                encoded = json.dumps(payload, ensure_ascii=False, allow_nan=False).encode("utf-8")
             except (TypeError, ValueError):
                 logger.exception("Failed to serialize JSON response payload")
                 status_code = HTTPStatus.INTERNAL_SERVER_ERROR
-                encoded = json.dumps(
-                    _internal_error_payload(), ensure_ascii=False, allow_nan=False
-                ).encode("utf-8")
-                extra_headers = (
-                    {"Connection": "close"}
-                    if getattr(self, "close_connection", False)
-                    else None
-                )
+                encoded = json.dumps(_internal_error_payload(), ensure_ascii=False, allow_nan=False).encode("utf-8")
+                extra_headers = {"Connection": "close"} if getattr(self, "close_connection", False) else None
             self.send_response(status_code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(encoded)))
@@ -901,10 +847,7 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
             self.end_headers()
             if getattr(self, "command", None) != "HEAD":
                 self.wfile.write(encoded)
-            if (
-                getattr(self, "close_connection", False)
-                and getattr(self, "connection", None) is not None
-            ):
+            if getattr(self, "close_connection", False) and getattr(self, "connection", None) is not None:
                 try:
                     self.wfile.flush()
                     self.connection.shutdown(socket.SHUT_WR)

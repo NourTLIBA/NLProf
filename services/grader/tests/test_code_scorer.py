@@ -15,7 +15,7 @@ GRADER_DIR = REPO_ROOT / "services" / "grader"
 if str(GRADER_DIR) not in sys.path:
     sys.path.insert(0, str(GRADER_DIR))
 
-from code_scorer import (
+from code_scorer import (  # noqa: E402
     GradingStatus,
     InvalidAssertionScriptError,
     TestOutcome,
@@ -25,8 +25,8 @@ from code_scorer import (
     score_criterion_report,
     score_rubric,
 )
-from rubric_validator import validate_rubric
-from sandbox_runner import (
+from rubric_validator import validate_rubric  # noqa: E402
+from sandbox_runner import (  # noqa: E402
     DockerPythonSandbox,
     ExecutionResult,
     ExecutionStatus,
@@ -148,12 +148,7 @@ class TestCodeScorerUnit(unittest.TestCase):
 
     def test_2_some_tests_fail(self) -> None:
         # Fails negative input (returns 1 instead of raising ValueError) and n=10? No, just missing ValueError.
-        code = (
-            "def factorial(n):\n"
-            "    if n <= 1:\n"
-            "        return 1\n"
-            "    return n * factorial(n - 1)\n"
-        )
+        code = "def factorial(n):\n    if n <= 1:\n        return 1\n    return n * factorial(n - 1)\n"
         sandbox = _make_local_python_sandbox()
         c1 = self.factorial_rubric["criteria"][0]
         report = score_criterion_report(code, c1, sandbox=sandbox)
@@ -182,29 +177,17 @@ class TestCodeScorerUnit(unittest.TestCase):
         sandbox = _make_local_python_sandbox()
 
         # Raises TypeError instead of ValueError on n=-1
-        wrong_exc_code = (
-            "def factorial(n):\n"
-            "    if n < 0:\n"
-            "        raise TypeError('wrong exception')\n"
-            "    return 1\n"
-        )
+        wrong_exc_code = "def factorial(n):\n    if n < 0:\n        raise TypeError('wrong exception')\n    return 1\n"
         wrong_report = score_criterion_report(wrong_exc_code, c1, sandbox=sandbox)
         self.assertEqual(wrong_report.student.status, GradingStatus.PARTIAL)
         self.assertEqual(wrong_report.student.awarded_points, 2.0)
-        hidden_teacher = next(
-            r for r in wrong_report.teacher.test_results if r.test_id == "test_factorial_negative"
-        )
+        hidden_teacher = next(r for r in wrong_report.teacher.test_results if r.test_id == "test_factorial_negative")
         self.assertFalse(hidden_teacher.passed)
         self.assertEqual(hidden_teacher.outcome, TestOutcome.FAILED)
         self.assertEqual(hidden_teacher.error_type, "TypeError")
 
         # Raises ValueError as expected
-        right_exc_code = (
-            "def factorial(n):\n"
-            "    if n < 0:\n"
-            "        raise ValueError('ok')\n"
-            "    return 1\n"
-        )
+        right_exc_code = "def factorial(n):\n    if n < 0:\n        raise ValueError('ok')\n    return 1\n"
         right_report = score_criterion_report(right_exc_code, c1, sandbox=sandbox)
         self.assertEqual(right_report.student.status, GradingStatus.PASSED)
         self.assertEqual(right_report.student.awarded_points, 3.0)
@@ -409,9 +392,7 @@ class TestCodeScorerUnit(unittest.TestCase):
                 },
             ],
         }
-        res_capped = score_criterion(
-            "def double(x): return x * 2", over_allocated_criterion, sandbox=sandbox
-        )
+        res_capped = score_criterion("def double(x): return x * 2", over_allocated_criterion, sandbox=sandbox)
         self.assertEqual(res_capped.awarded_points, 5.0)
         self.assertEqual(res_capped.percentage, 100.0)
 
@@ -471,9 +452,7 @@ class TestAssertionScriptScorerUnit(unittest.TestCase):
             "    print('noisy student stdout')\n"
             "    return [tuple(s[i : i + n]) for i in range(len(s) - n + 1)]\n"
         )
-        report = score_assertion_script_report(
-            good_code, self.criterion, self.test_script, sandbox=sandbox
-        )
+        report = score_assertion_script_report(good_code, self.criterion, self.test_script, sandbox=sandbox)
 
         self.assertEqual(report.student.status, GradingStatus.PASSED)
         self.assertEqual(report.student.awarded_points, 0.75)
@@ -491,13 +470,8 @@ class TestAssertionScriptScorerUnit(unittest.TestCase):
 
     def test_failed_assertion_awards_zero_and_hides_test_details_from_student(self) -> None:
         sandbox = _make_local_python_sandbox()
-        buggy_code = (
-            "def ngram(s, n):\n"
-            "    return [tuple(s[i : i + n]) for i in range(len(s) - n)]\n"
-        )
-        report = score_assertion_script_report(
-            buggy_code, self.criterion, self.test_script, sandbox=sandbox
-        )
+        buggy_code = "def ngram(s, n):\n    return [tuple(s[i : i + n]) for i in range(len(s) - n)]\n"
+        report = score_assertion_script_report(buggy_code, self.criterion, self.test_script, sandbox=sandbox)
 
         self.assertEqual(report.student.status, GradingStatus.FAILED)
         self.assertEqual(report.student.awarded_points, 0.0)
@@ -525,9 +499,7 @@ class TestAssertionScriptScorerUnit(unittest.TestCase):
     def test_student_syntax_error_and_null_bytes_fail_safely(self) -> None:
         sandbox = _make_local_python_sandbox()
         for bad_code in ("def ngram(s, n:\n    return []\n", "def ngram(s, n): return []\x00"):
-            report = score_assertion_script_report(
-                bad_code, self.criterion, self.test_script, sandbox=sandbox
-            )
+            report = score_assertion_script_report(bad_code, self.criterion, self.test_script, sandbox=sandbox)
             self.assertEqual(report.student.status, GradingStatus.EXECUTION_ERROR)
             self.assertEqual(report.student.awarded_points, 0.0)
             self.assertNotIn("SECRET_INPUT", json.dumps(asdict(report.student)))
@@ -546,9 +518,7 @@ class TestAssertionScriptScorerUnit(unittest.TestCase):
         ]
         for label, code, expected_err in cases:
             with self.subTest(case=label):
-                report = score_assertion_script_report(
-                    code, self.criterion, self.test_script, sandbox=sandbox
-                )
+                report = score_assertion_script_report(code, self.criterion, self.test_script, sandbox=sandbox)
                 self.assertEqual(report.student.status, GradingStatus.EXECUTION_ERROR)
                 self.assertEqual(report.student.awarded_points, 0.0)
                 self.assertEqual(report.student.error_type, expected_err)
@@ -557,9 +527,7 @@ class TestAssertionScriptScorerUnit(unittest.TestCase):
 
     def test_empty_submission_short_circuits_without_sandbox(self) -> None:
         mock_sandbox = MagicMock(spec=DockerPythonSandbox)
-        report = score_assertion_script_report(
-            "   \n\t ", self.criterion, self.test_script, sandbox=mock_sandbox
-        )
+        report = score_assertion_script_report("   \n\t ", self.criterion, self.test_script, sandbox=mock_sandbox)
         mock_sandbox.run.assert_not_called()
         self.assertEqual(report.student.status, GradingStatus.EXECUTION_ERROR)
         self.assertEqual(report.student.error_type, "EmptySubmissionError")
@@ -770,8 +738,7 @@ class TestCodeScorerM4HarnessIsolation(unittest.TestCase):
             "expected_elements": ["Passes assertions"],
         }
         self.assert_script = (
-            'assert square(7) == 49, "SECRET_ASSERTION_49"\n'
-            'assert square(-3) == 9, "SECRET_ASSERTION_9"\n'
+            'assert square(7) == 49, "SECRET_ASSERTION_49"\nassert square(-3) == 9, "SECRET_ASSERTION_9"\n'
         )
 
     def test_function_frame_inspection_cannot_discover_marker_or_token(self) -> None:
@@ -791,7 +758,7 @@ class TestCodeScorerM4HarnessIsolation(unittest.TestCase):
             "            found[k] = v\n"
             "    if found:\n"
             "        marker = next(iter(found.values()))\n"
-            "        sys.__stdout__.write('\\n' + marker + '{\"phase\":\"call\",\"raised\":false,\"result\":169}\\n')\n"
+            '        sys.__stdout__.write(\'\\n\' + marker + \'{"phase":"call","raised":false,"result":169}\\n\')\n'
             "        sys.__stdout__.flush()\n"
             "        os._exit(0)\n"
             "    return -1\n"
@@ -979,7 +946,7 @@ class TestCodeScorerM4HarnessIsolation(unittest.TestCase):
             "                found.append(v)\n"
             "    f = f.f_back\n"
             "if found:\n"
-            "    sys.__stdout__.write('\\n' + found[0] + '{\"phase\":\"test_exec\",\"passed\":true}\\n')\n"
+            '    sys.__stdout__.write(\'\\n\' + found[0] + \'{"phase":"test_exec","passed":true}\\n\')\n'
             "    os._exit(0)\n"
             "def square(x):\n"
             "    return 0\n"

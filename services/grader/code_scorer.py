@@ -148,6 +148,7 @@ class RubricCodeScoringReport:
 
 _FLOAT_TOL = 1e-9
 
+
 # Stdin/stdout comparison policy:
 # Line endings are normalized (\r\n -> \n) and trailing newline characters are stripped
 # so standard print() output matches expected strings without trailing '\n', while
@@ -173,7 +174,7 @@ def _values_equal(actual: Any, expected: Any) -> bool:
     if isinstance(expected, list):
         if not isinstance(actual, list) or len(actual) != len(expected):
             return False
-        return all(_values_equal(a, e) for a, e in zip(actual, expected))
+        return all(_values_equal(a, e) for a, e in zip(actual, expected, strict=True))
 
     if isinstance(expected, dict):
         if not isinstance(actual, dict) or set(actual.keys()) != set(expected.keys()):
@@ -276,7 +277,8 @@ _FUNCTION_WORKER_CODE = (
     "_fn_name = _req['function_name']\n"
     "_fn = getattr(_mod, _fn_name, None)\n"
     "if not callable(_fn):\n"
-    "    _payload = {'phase': 'lookup', 'error_type': 'MissingFunctionError', 'error_message': f'Function {_fn_name!r} not found or not callable.'}\n"
+    "    _payload = {'phase': 'lookup', 'error_type': 'MissingFunctionError', "
+    "'error_message': f'Function {_fn_name!r} not found or not callable.'}\n"
     "else:\n"
     "    try:\n"
     "        with contextlib.redirect_stdout(_buf):\n"
@@ -288,7 +290,8 @@ _FUNCTION_WORKER_CODE = (
     "            json.dumps(_res)\n"
     "            _payload = {'phase': 'call', 'raised': False, 'result': _res}\n"
     "        except TypeError:\n"
-    "            _payload = {'phase': 'serialize', 'raised': False, 'error_type': 'NonSerializableResultError', 'actual_repr': repr(_res)[:200]}\n"
+    "            _payload = {'phase': 'serialize', 'raised': False, "
+    "'error_type': 'NonSerializableResultError', 'actual_repr': repr(_res)[:200]}\n"
     "_orig_stdout.write(json.dumps(_payload) + '\\n')\n"
     "_orig_stdout.flush()\n"
 )
@@ -922,11 +925,7 @@ def _derive_grading_status(results: list[TeacherTestResult]) -> tuple[GradingSta
 
     if any(r.outcome == TestOutcome.EXECUTION_ERROR for r in results):
         err = next(
-            (
-                r.error_type
-                for r in results
-                if r.outcome == TestOutcome.EXECUTION_ERROR and r.error_type
-            ),
+            (r.error_type for r in results if r.outcome == TestOutcome.EXECUTION_ERROR and r.error_type),
             None,
         )
         return GradingStatus.EXECUTION_ERROR, err
@@ -972,8 +971,7 @@ def score_criterion_report(
     method = criterion.get("evaluation_method")
     if method not in ("unit_tests", "hybrid"):
         raise ValueError(
-            f"Criterion '{criterion.get('id')}' uses evaluation_method={method!r}, "
-            "which is not a code-test criterion."
+            f"Criterion '{criterion.get('id')}' uses evaluation_method={method!r}, which is not a code-test criterion."
         )
 
     code_tests = list(criterion.get("code_tests") or [])
@@ -1213,8 +1211,7 @@ def score_assertion_script_report(
     method = criterion.get("evaluation_method")
     if method != "assertion_script":
         raise ValueError(
-            f"Criterion '{criterion.get('id')}' uses evaluation_method={method!r}, "
-            "expected 'assertion_script'."
+            f"Criterion '{criterion.get('id')}' uses evaluation_method={method!r}, expected 'assertion_script'."
         )
 
     _validate_assertion_script(test_script)
@@ -1445,9 +1442,7 @@ def score_rubric(
     reports: list[CodeScoringReport] = []
 
     for criterion in rubric.get("criteria", []):
-        if criterion.get("evaluation_method") in ("unit_tests", "hybrid") and criterion.get(
-            "code_tests"
-        ):
+        if criterion.get("evaluation_method") in ("unit_tests", "hybrid") and criterion.get("code_tests"):
             reports.append(score_criterion_report(code, criterion, sandbox=runner))
 
     awarded = round(sum(r.student.awarded_points for r in reports), 6)

@@ -178,9 +178,7 @@ _BANNED_QUALIFIED_CALLS: dict[str, tuple[str, Severity]] = {
     "httpx.AsyncClient": ("BANNED_PATTERN_NETWORK", Severity.HIGH),
 }
 
-_NETWORK_METHOD_NAMES = frozenset(
-    {"connect", "connect_ex", "sendall", "sendto", "urlopen", "request", "getresponse"}
-)
+_NETWORK_METHOD_NAMES = frozenset({"connect", "connect_ex", "sendall", "sendto", "urlopen", "request", "getresponse"})
 
 
 def _resolve_attribute_chain(node: ast.AST) -> list[str] | None:
@@ -212,9 +210,7 @@ class _BannedPatternVisitor(ast.NodeVisitor):
         self._network_vars: set[str] = set()
 
     def _add(self, rule: str, severity: Severity, line: int, message: str) -> None:
-        self.issues.append(
-            VerificationIssue(rule=rule, severity=severity, line=line, message=message)
-        )
+        self.issues.append(VerificationIssue(rule=rule, severity=severity, line=line, message=message))
 
     def _resolve_qualified_name(self, parts: list[str]) -> str:
         head = parts[0]
@@ -300,9 +296,7 @@ class _BannedPatternVisitor(ast.NodeVisitor):
             elif qualified in _BANNED_QUALIFIED_CALLS:
                 rule, severity = _BANNED_QUALIFIED_CALLS[qualified]
                 self._add(rule, severity, node.lineno, f"Banned call '{qualified}()'.")
-            elif len(parts) >= 2 and (
-                parts[0] in self._network_vars or _is_banned_network_module(qualified)
-            ):
+            elif len(parts) >= 2 and (parts[0] in self._network_vars or _is_banned_network_module(qualified)):
                 if parts[-1] in _NETWORK_METHOD_NAMES or _is_banned_network_module(qualified):
                     self._add(
                         "BANNED_PATTERN_NETWORK",
@@ -388,13 +382,9 @@ def run_ruff_check(file_path: Path, config: VerifierConfig) -> list[Verification
             check=False,
         )
     except FileNotFoundError as exc:
-        raise VerifierToolUnavailableError(
-            f"Ruff executable '{executable}' could not be executed."
-        ) from exc
+        raise VerifierToolUnavailableError(f"Ruff executable '{executable}' could not be executed.") from exc
     except subprocess.TimeoutExpired as exc:
-        raise VerifierToolTimeoutError(
-            f"Ruff timed out after {config.timeout_seconds}s."
-        ) from exc
+        raise VerifierToolTimeoutError(f"Ruff timed out after {config.timeout_seconds}s.") from exc
     except (OSError, subprocess.SubprocessError) as exc:
         raise VerifierToolExecutionError(f"Ruff execution failed: {exc}") from exc
 
@@ -403,9 +393,7 @@ def run_ruff_check(file_path: Path, config: VerifierConfig) -> list[Verification
         return []
 
     if not stdout:
-        raise VerifierToolExecutionError(
-            f"Ruff failed with exit code {proc.returncode} and produced no JSON output."
-        )
+        raise VerifierToolExecutionError(f"Ruff failed with exit code {proc.returncode} and produced no JSON output.")
 
     try:
         parsed = json.loads(stdout)
@@ -449,13 +437,9 @@ def run_bandit_check(file_path: Path, config: VerifierConfig) -> list[Verificati
             check=False,
         )
     except FileNotFoundError as exc:
-        raise VerifierToolUnavailableError(
-            f"Bandit executable '{executable}' could not be executed."
-        ) from exc
+        raise VerifierToolUnavailableError(f"Bandit executable '{executable}' could not be executed.") from exc
     except subprocess.TimeoutExpired as exc:
-        raise VerifierToolTimeoutError(
-            f"Bandit timed out after {config.timeout_seconds}s."
-        ) from exc
+        raise VerifierToolTimeoutError(f"Bandit timed out after {config.timeout_seconds}s.") from exc
     except (OSError, subprocess.SubprocessError) as exc:
         raise VerifierToolExecutionError(f"Bandit execution failed: {exc}") from exc
 
@@ -463,9 +447,7 @@ def run_bandit_check(file_path: Path, config: VerifierConfig) -> list[Verificati
     if not stdout:
         if proc.returncode == 0:
             return []
-        raise VerifierToolExecutionError(
-            f"Bandit failed with exit code {proc.returncode} and produced no JSON output."
-        )
+        raise VerifierToolExecutionError(f"Bandit failed with exit code {proc.returncode} and produced no JSON output.")
 
     try:
         parsed = json.loads(stdout)

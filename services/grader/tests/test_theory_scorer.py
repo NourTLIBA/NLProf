@@ -143,9 +143,7 @@ class TestTheoryScorerUnit(unittest.TestCase):
         )
 
     def test_1_fully_correct_theoretical_answer(self) -> None:
-        client = MockLLMClient(
-            [_ml_response(4.0, "correct", 3.0, "correct", 3.0, "correct")]
-        )
+        client = MockLLMClient([_ml_response(4.0, "correct", 3.0, "correct", 3.0, "correct")])
         scorer = TheoryScorer(client, LLMConfig(model="test-judge", temperature=0.0))
         report = scorer.score_report(
             self.question,
@@ -212,9 +210,7 @@ class TestTheoryScorerUnit(unittest.TestCase):
         self.assertTrue(all(c.status == CriterionEvaluationStatus.INCORRECT for c in res.criteria))
 
     def test_4_semantically_correct_different_wording(self) -> None:
-        client = MockLLMClient(
-            [_ml_response(4.0, "correct", 3.0, "correct", 3.0, "correct")]
-        )
+        client = MockLLMClient([_ml_response(4.0, "correct", 3.0, "correct", 3.0, "correct")])
         scorer = TheoryScorer(client)
         answer = (
             "Think of throwing darts at a bullseye: systematic offset from the center is "
@@ -240,9 +236,7 @@ class TestTheoryScorerUnit(unittest.TestCase):
                     "partial",
                     c1_correct=["Variance sensitivity"],
                     c1_missing=["Bias definition", "Irreducible noise"],
-                    c1_misconceptions=[
-                        "Equated statistical bias with the scalar intercept term b in w^T x + b."
-                    ],
+                    c1_misconceptions=["Equated statistical bias with the scalar intercept term b in w^T x + b."],
                     c1_feedback="Statistical bias is systematic prediction error, not the linear intercept term.",
                 )
             ]
@@ -256,9 +250,7 @@ class TestTheoryScorerUnit(unittest.TestCase):
         self.assertIn("intercept term", res.criteria[0].misconceptions[0])
 
     def test_7_multiple_rubric_criteria_and_prompt_contents(self) -> None:
-        client = MockLLMClient(
-            [_ml_response(4.0, "correct", 2.0, "partial", 3.0, "correct")]
-        )
+        client = MockLLMClient([_ml_response(4.0, "correct", 2.0, "partial", 3.0, "correct")])
         scorer = TheoryScorer(client)
         report = scorer.score_report(
             self.question,
@@ -279,9 +271,7 @@ class TestTheoryScorerUnit(unittest.TestCase):
 
     def test_8_maximum_score_enforcement(self) -> None:
         # Valid criterion points that sum to rubric max
-        client = MockLLMClient(
-            [_ml_response(4.0, "correct", 3.0, "correct", 3.0, "correct")]
-        )
+        client = MockLLMClient([_ml_response(4.0, "correct", 3.0, "correct", 3.0, "correct")])
         scorer = TheoryScorer(client)
         res = scorer.score(self.question, "Perfect answer", self.ml_rubric)
         self.assertLessEqual(res.awarded_points, res.max_points)
@@ -370,9 +360,7 @@ class TestTheoryScorerUnit(unittest.TestCase):
                 "overall_feedback": "Extra id",
             }
         )
-        scorer_extra = TheoryScorer(
-            MockLLMClient([extra_payload]), LLMConfig(max_json_retries=0)
-        )
+        scorer_extra = TheoryScorer(MockLLMClient([extra_payload]), LLMConfig(max_json_retries=0))
         with self.assertRaises(LLMResponseValidationError) as ctx2:
             scorer_extra.score(self.question, "Answer", self.ml_rubric)
         self.assertIn("Unexpected criterion_id", str(ctx2.exception))
@@ -425,9 +413,7 @@ class TestTheoryScorerUnit(unittest.TestCase):
 
     def test_13_score_exceeding_criterion_maximum_rejected(self) -> None:
         # c1_definitions max is 4.0, model tries 4.5
-        client = MockLLMClient(
-            [_ml_response(4.5, "correct", 3.0, "correct", 3.0, "correct")]
-        )
+        client = MockLLMClient([_ml_response(4.5, "correct", 3.0, "correct", 3.0, "correct")])
         scorer = TheoryScorer(client, LLMConfig(max_json_retries=0))
         with self.assertRaises(LLMResponseValidationError) as ctx:
             scorer.score(self.question, "Answer", self.ml_rubric)
@@ -443,9 +429,7 @@ class TestTheoryScorerUnit(unittest.TestCase):
         self.assertEqual(report.student.awarded_points, 0.0)
         self.assertEqual(report.student.max_points, 10.0)
         self.assertEqual(report.teacher.attempts_used, 0)
-        self.assertTrue(
-            all(c.status == CriterionEvaluationStatus.NOT_ATTEMPTED for c in report.student.criteria)
-        )
+        self.assertTrue(all(c.status == CriterionEvaluationStatus.NOT_ATTEMPTED for c in report.student.criteria))
 
     def test_15_llm_timeout_and_provider_errors(self) -> None:
         timeout_client = MockLLMClient([TimeoutError("request timed out")])
@@ -505,7 +489,8 @@ class TestTheoryScorerUnit(unittest.TestCase):
         # Simulate LLM accidentally copying confidential reference & grading guidelines into student_feedback
         leaked_feedback = (
             f"You missed parts of: {secret_ref} "
-            "Also note: Award full points if both concepts are clearly distinguished and linked to underfitting/overfitting."
+            "Also note: Award full points if both concepts are clearly distinguished "
+            "and linked to underfitting/overfitting."
         )
         client = MockLLMClient(
             [
@@ -533,24 +518,15 @@ class TestTheoryScorerUnit(unittest.TestCase):
         self.assertNotIn("Internal reasoning for c1_definitions", serialized_student)
         self.assertNotIn("Award full points if both concepts are clearly distinguished", serialized_student)
         # Teacher view still keeps internal explanation
-        self.assertEqual(
-            report.teacher.criteria[0].explanation, "Internal reasoning for c1_definitions."
-        )
+        self.assertEqual(report.teacher.criteria[0].explanation, "Internal reasoning for c1_definitions.")
 
     def test_multiline_confidential_snippets_scrubbed(self) -> None:
-        multiline_ref = (
-            "CONFIDENTIAL_REF_LINE_ONE_STEP\n"
-            "CONFIDENTIAL_REF_LINE_TWO_RESULT"
-        )
+        multiline_ref = "CONFIDENTIAL_REF_LINE_ONE_STEP\nCONFIDENTIAL_REF_LINE_TWO_RESULT"
         rubric_copy = json.loads(json.dumps(self.ml_rubric))
         rubric_copy["criteria"][0]["grading_guidelines"] = (
-            "MULTILINE_GUIDELINE_FIRST_CLAUSE\n"
-            "MULTILINE_GUIDELINE_SECOND_CLAUSE"
+            "MULTILINE_GUIDELINE_FIRST_CLAUSE\nMULTILINE_GUIDELINE_SECOND_CLAUSE"
         )
-        leaked_feedback = (
-            "Compare with CONFIDENTIAL_REF_LINE_TWO_RESULT "
-            "and MULTILINE_GUIDELINE_SECOND_CLAUSE."
-        )
+        leaked_feedback = "Compare with CONFIDENTIAL_REF_LINE_TWO_RESULT and MULTILINE_GUIDELINE_SECOND_CLAUSE."
         client = MockLLMClient(
             [
                 _ml_response(
@@ -852,9 +828,7 @@ class TestTheoryScorerL1ReferenceSanitization(unittest.TestCase):
                 "and remember that self-attention\tcomputes **scaled** dot products "
                 "between queries and keys."
             ),
-            overall_feedback=(
-                "Review: B. Increasing n (for example 5-gram instead of 3-gram)."
-            ),
+            overall_feedback=("Review: B. Increasing n (for example 5-gram instead of 3-gram)."),
             correct_elements=["Recalled self-attention computes scaled dot products between queries and keys"],
             missing_elements=["Omitted **B. Increasing n (for example 5-gram instead of 3-gram)**"],
             misconceptions=["Confused SELF-ATTENTION COMPUTES SCALED DOT PRODUCTS BETWEEN QUERIES AND KEYS"],
