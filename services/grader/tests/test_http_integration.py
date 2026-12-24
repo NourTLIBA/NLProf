@@ -445,5 +445,38 @@ class TestOllamaHTTPIntegration(unittest.TestCase):
         _assert_no_confidential_leaks(self, body, item)
 
 
+class TestSecurityAndErrorSanitizationUnit(unittest.TestCase):
+    """Regression tests verifying sanitized HTTP 500 handling across all endpoints."""
+
+    def test_verify_and_answer_guard_sanitize_unexpected_internal_errors(self) -> None:
+        from unittest.mock import patch
+
+        from app import (
+            build_dependencies,
+            handle_answer_guard_payload,
+            handle_verify_payload,
+        )
+
+        deps = build_dependencies(rubrics_dir=None)
+
+        with patch.object(deps.code_verifier, "verify", side_effect=RuntimeError("secret_internal_stack_token")):
+            status_v, body_v = handle_verify_payload(
+                json.dumps({"content": "x = 1\n", "kind": "code"}).encode("utf-8"),
+                deps,
+            )
+        self.assertEqual(status_v, 500)
+        self.assertEqual(body_v["error"]["code"], "internal_error")
+        self.assertNotIn("secret_internal_stack_token", json.dumps(body_v))
+
+        with patch("app.AnswerGuard.check", side_effect=RuntimeError("secret_guard_internal_token")):
+            status_g, body_g = handle_answer_guard_payload(
+                json.dumps({"question": "What is BPE?"}).encode("utf-8"),
+                deps,
+            )
+        self.assertEqual(status_g, 500)
+        self.assertEqual(body_g["error"]["code"], "internal_error")
+        self.assertNotIn("secret_guard_internal_token", json.dumps(body_g))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

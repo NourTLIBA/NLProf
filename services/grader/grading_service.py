@@ -300,6 +300,10 @@ class GradingOrchestrator:
             if method == "unit_tests":
                 code_report = score_criterion_report(code_input, criterion, sandbox=self.sandbox)
                 if code_report.student.status == GradingStatus.SANDBOX_ERROR:
+                    if code_report.student.error_type == "SandboxCapacityError":
+                        raise ProviderUnavailableError(
+                            "Code execution sandbox is currently at capacity; please try again later."
+                        )
                     raise ProviderUnavailableError("Code execution sandbox is unavailable; cannot grade submission.")
                 awarded = min(cmax, max(0.0, code_report.student.awarded_points))
                 results_by_id[cid] = CriterionScoreItem(
@@ -328,6 +332,10 @@ class GradingOrchestrator:
                         "Exercise item contains an invalid instructor assertion test script."
                     ) from exc
                 if code_report.student.status == GradingStatus.SANDBOX_ERROR:
+                    if code_report.student.error_type == "SandboxCapacityError":
+                        raise ProviderUnavailableError(
+                            "Code execution sandbox is currently at capacity; please try again later."
+                        )
                     raise ProviderUnavailableError("Code execution sandbox is unavailable; cannot grade submission.")
                 awarded = min(cmax, max(0.0, code_report.student.awarded_points))
                 results_by_id[cid] = CriterionScoreItem(
@@ -339,6 +347,10 @@ class GradingOrchestrator:
             elif method == "hybrid":
                 code_report = score_criterion_report(code_input, criterion, sandbox=self.sandbox)
                 if code_report.student.status == GradingStatus.SANDBOX_ERROR:
+                    if code_report.student.error_type == "SandboxCapacityError":
+                        raise ProviderUnavailableError(
+                            "Code execution sandbox is currently at capacity; please try again later."
+                        )
                     raise ProviderUnavailableError("Code execution sandbox is unavailable; cannot grade submission.")
                 code_awarded = min(cmax, max(0.0, code_report.student.awarded_points))
                 allocated_tests = code_report.student.allocated_test_points
@@ -509,15 +521,25 @@ class GradingOrchestrator:
 
         if not is_registered_item and request.rubric is not None:
             rubric = copy.deepcopy(request.rubric)
+            skip_validation = False
         else:
             assert item is not None
             rubric_id = item.get("rubric_id")
             if not isinstance(rubric_id, str) or not rubric_id.strip():
                 raise UnprocessableEntityError("Item does not specify a valid 'rubric_id'.")
-            found = self.rubric_registry.get(rubric_id)
+            get_with_status = getattr(self.rubric_registry, "get_with_validation_status", None)
+            if callable(get_with_status):
+                found, is_validated = get_with_status(rubric_id)
+            else:
+                found = self.rubric_registry.get(rubric_id)
+                is_validated = False
             if found is None:
                 raise NotFoundError(f"Rubric '{rubric_id}' was not found.")
             rubric = found
+            skip_validation = bool(is_validated)
+
+        if skip_validation:
+            return rubric
 
         try:
             return validate_rubric(rubric)
@@ -699,10 +721,32 @@ class GradingOrchestrator:
                 )
                 for entry in peers_and_self
             ]
-            report = self.plagiarism_detector.check_submissions(
-                records,
-                starter_code=starter_code if kind == SubmissionKind.CODE else None,
+            effective_starter = starter_code if kind == SubmissionKind.CODE else None
+            targeted_check = getattr(self.plagiarism_detector, "check_submission_against_peers", None)
+            detector_cls = type(self.plagiarism_detector)
+            instance_dict = getattr(self.plagiarism_detector, "__dict__", {})
+            overrides_only_batch = (
+                isinstance(self.plagiarism_detector, PlagiarismDetector)
+                and (
+                    "check_submissions" in instance_dict
+                    or detector_cls.check_submissions is not PlagiarismDetector.check_submissions
+                )
+                and "check_submission_against_peers" not in instance_dict
+                and detector_cls.check_submission_against_peers is PlagiarismDetector.check_submission_against_peers
             )
+            target_record = next((r for r in records if r.student_id == request.student_id), None)
+            if callable(targeted_check) and not overrides_only_batch and target_record is not None:
+                peer_records = [r for r in records if r.student_id != request.student_id]
+                report = targeted_check(
+                    target_record,
+                    peer_records,
+                    starter_code=effective_starter,
+                )
+            else:
+                report = self.plagiarism_detector.check_submissions(
+                    records,
+                    starter_code=effective_starter,
+                )
             payload = to_grade_response_plagiarism(
                 request.student_id,
                 report,

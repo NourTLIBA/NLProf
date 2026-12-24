@@ -17,6 +17,7 @@ if str(GRADER_DIR) not in sys.path:
 
 from sandbox_runner import (  # noqa: E402
     DockerPythonSandbox,
+    ExecutionResult,
     ExecutionStatus,
     SandboxConfig,
 )
@@ -698,6 +699,309 @@ class TestDockerSandboxIntegration(unittest.TestCase):
         self.assertEqual(result.status, ExecutionStatus.SUCCESS)
         self.assertFalse(result.timed_out)
         self.assertEqual(result.stdout.strip(), "budget-preserved")
+
+    def test_14_concurrent_docker_submissions_isolated_and_cleaned_up(self) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                timeout_seconds=5.0,
+                max_concurrent_containers=2,
+                queue_timeout_seconds=15.0,
+            )
+        )
+
+        def _worker(idx: int) -> tuple[int, ExecutionResult]:
+            res = sandbox.run(f"import time\ntime.sleep(0.05)\nprint('worker-{idx}')\n")
+            return idx, res
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            outputs = list(pool.map(_worker, range(6)))
+
+        for idx, res in outputs:
+            self.assertEqual(res.status, ExecutionStatus.SUCCESS)
+            self.assertEqual(res.stdout.strip(), f"worker-{idx}")
+        self.assertEqual(sandbox.active_containers, 0)
+
+        # Verify no leftover nlprof-sandbox containers remain
+        ps_proc = subprocess.run(
+            [sandbox.config.docker_bin, "ps", "-a", "--filter", "name=nlprof-sandbox-", "--format", "{{.Names}}"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            shell=False,
+            check=False,
+        )
+        self.assertEqual(ps_proc.returncode, 0)
+        self.assertEqual(ps_proc.stdout.strip(), "")
+
+
+class TestSandboxConcurrencyUnit(unittest.TestCase):
+    """Unit tests verifying bounded concurrency, queue timeouts, and permit safety."""
+
+    def test_config_and_env_validation(self) -> None:
+        import os
+
+        from sandbox_runner import (
+            ENV_SANDBOX_MAX_CONCURRENCY,
+            ENV_SANDBOX_QUEUE_TIMEOUT_SECONDS,
+            build_sandbox_config_from_env,
+        )
+
+        with self.assertRaises(ValueError):
+            DockerPythonSandbox(SandboxConfig(max_concurrent_containers=0))
+        with self.assertRaises(ValueError):
+            DockerPythonSandbox(SandboxConfig(max_concurrent_containers=True))  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            DockerPythonSandbox(SandboxConfig(queue_timeout_seconds=-1.0))
+        with self.assertRaises(ValueError):
+            DockerPythonSandbox(SandboxConfig(queue_timeout_seconds=float("inf")))
+
+        with patch.dict(
+            os.environ,
+            {
+                ENV_SANDBOX_MAX_CONCURRENCY: "3",
+                ENV_SANDBOX_QUEUE_TIMEOUT_SECONDS: "7.5",
+            },
+            clear=False,
+        ):
+            cfg = build_sandbox_config_from_env()
+            self.assertEqual(cfg.max_concurrent_containers, 3)
+            self.assertEqual(cfg.queue_timeout_seconds, 7.5)
+
+        with (
+            patch.dict(os.environ, {ENV_SANDBOX_MAX_CONCURRENCY: "0"}, clear=False),
+            self.assertRaises(ValueError),
+        ):
+            build_sandbox_config_from_env()
+
+        with (
+            patch.dict(os.environ, {ENV_SANDBOX_QUEUE_TIMEOUT_SECONDS: "nan"}, clear=False),
+            self.assertRaises(ValueError),
+        ):
+            build_sandbox_config_from_env()
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_concurrency_limit_enforced_and_queue_wait_measured_separately(self, mock_popen: MagicMock) -> None:
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+
+        lock = threading.Lock()
+        in_flight = 0
+        peak_in_flight = 0
+
+        def _fake_popen(cmd: list[str], **kwargs: object) -> MagicMock:
+            nonlocal in_flight, peak_in_flight
+            with lock:
+                in_flight += 1
+                peak_in_flight = max(peak_in_flight, in_flight)
+
+            mount_arg = cmd[cmd.index("-v") + 1]
+            sub_dir = Path(mount_arg.rsplit(":/submission:ro", 1)[0])
+            code_text = (sub_dir / "_submission.py").read_text(encoding="utf-8")
+
+            proc = MagicMock()
+            proc.poll.return_value = 0
+            proc.returncode = 0
+            proc.stdout = _DelayedStream(code_text.encode("utf-8"), delay_seconds=0.12)
+            proc.stderr = io.BytesIO(b"")
+            proc.stdin = io.BytesIO()
+
+            def _wait(timeout: float | None = None) -> int:
+                nonlocal in_flight
+                with lock:
+                    in_flight -= 1
+                return 0
+
+            proc.wait.side_effect = _wait
+            return proc
+
+        mock_popen.side_effect = _fake_popen
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                timeout_seconds=2.0,
+                max_concurrent_containers=2,
+                queue_timeout_seconds=5.0,
+            )
+        )
+
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            results = list(pool.map(lambda i: sandbox.run(f"job-{i}"), range(6)))
+
+        self.assertLessEqual(peak_in_flight, 2)
+        self.assertEqual(peak_in_flight, 2)
+        self.assertEqual(sandbox.active_containers, 0)
+        for i, res in enumerate(results):
+            self.assertEqual(res.status, ExecutionStatus.SUCCESS)
+            self.assertEqual(res.stdout, f"job-{i}")
+        # At least some queued runs must record measurable queue_wait_ms
+        self.assertTrue(any(r.queue_wait_ms >= 80 for r in results))
+
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_queue_timeout_returns_sandbox_capacity_error(self, mock_popen: MagicMock) -> None:
+        import threading
+
+        started = threading.Event()
+        release = threading.Event()
+
+        class _GatedStream:
+            def __init__(self) -> None:
+                self.closed = False
+                self._done = False
+
+            def read1(self, size: int = 4096) -> bytes:
+                if self._done or self.closed:
+                    return b""
+                started.set()
+                release.wait(timeout=2.0)
+                self._done = True
+                return b"first\n"
+
+            def close(self) -> None:
+                self.closed = True
+
+        proc = MagicMock()
+        proc.poll.return_value = 0
+        proc.wait.return_value = 0
+        proc.stdout = _GatedStream()
+        proc.stderr = io.BytesIO(b"")
+        proc.stdin = io.BytesIO()
+        proc.returncode = 0
+        mock_popen.return_value = proc
+
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                timeout_seconds=2.0,
+                max_concurrent_containers=1,
+                queue_timeout_seconds=0.05,
+            )
+        )
+
+        first_result: list[ExecutionResult] = []
+        t = threading.Thread(target=lambda: first_result.append(sandbox.run("print('first')")))
+        t.start()
+        self.assertTrue(started.wait(timeout=1.0))
+        self.assertEqual(sandbox.active_containers, 1)
+
+        rejected = sandbox.run("print('second')")
+        self.assertEqual(rejected.status, ExecutionStatus.SANDBOX_ERROR)
+        self.assertEqual(rejected.error_type, "SandboxCapacityError")
+        self.assertEqual(rejected.duration_ms, 0)
+        self.assertGreaterEqual(rejected.queue_wait_ms, 30)
+        self.assertEqual(mock_popen.call_count, 1)
+
+        release.set()
+        t.join(timeout=2.0)
+        self.assertEqual(first_result[0].status, ExecutionStatus.SUCCESS)
+        self.assertEqual(sandbox.active_containers, 0)
+
+    @patch("sandbox_runner.subprocess.run")
+    @patch("sandbox_runner.subprocess.Popen")
+    def test_permit_released_after_failures_timeouts_and_cleanup_errors(
+        self,
+        mock_popen: MagicMock,
+        mock_run: MagicMock,
+    ) -> None:
+        sandbox = DockerPythonSandbox(
+            SandboxConfig(
+                timeout_seconds=0.05,
+                startup_grace_seconds=0.05,
+                max_concurrent_containers=1,
+                queue_timeout_seconds=0.1,
+            )
+        )
+
+        # 1. FileNotFoundError
+        mock_popen.side_effect = FileNotFoundError("docker missing")
+        res1 = sandbox.run("print(1)")
+        self.assertEqual(res1.status, ExecutionStatus.SANDBOX_ERROR)
+        self.assertEqual(sandbox.active_containers, 0)
+
+        # 2. Timeout with cleanup raising OSError
+        mock_popen.side_effect = None
+        mock_popen.return_value = _make_mock_popen(hang=True)
+        mock_run.side_effect = OSError("cleanup failed")
+        res2 = sandbox.run("while True: pass")
+        self.assertEqual(res2.status, ExecutionStatus.TIMEOUT)
+        self.assertEqual(sandbox.active_containers, 0)
+
+        # 3. Unexpected exception mid-run still releases permit and attempts cleanup
+        mock_run.side_effect = None
+        mock_run.return_value = subprocess.CompletedProcess(args=["docker", "rm", "-f"], returncode=0)
+        bad_proc = _make_mock_popen(returncode=0, stdout=b"ok")
+        bad_proc.wait.side_effect = RuntimeError("unexpected host failure")
+        mock_popen.return_value = bad_proc
+        with self.assertRaises(RuntimeError):
+            sandbox.run("print(2)")
+        self.assertEqual(sandbox.active_containers, 0)
+
+        # 4. Subsequent run succeeds cleanly using the released permit
+        mock_popen.return_value = _make_mock_popen(returncode=0, stdout=b"recovered\n")
+        res4 = sandbox.run("print('recovered')")
+        self.assertEqual(res4.status, ExecutionStatus.SUCCESS)
+        self.assertEqual(res4.stdout, "recovered\n")
+        self.assertEqual(sandbox.active_containers, 0)
+
+    def test_orchestrator_maps_capacity_exhausted_to_503(self) -> None:
+        from grading_service import GradingOrchestrator
+        from models import GradeRequestModel, ProviderUnavailableError
+        from submission_repository import InMemorySubmissionRepository, ItemRegistry, RubricRegistry
+
+        class _FullSandbox(DockerPythonSandbox):
+            def run(self, *args: object, **kwargs: object) -> ExecutionResult:
+                return ExecutionResult(
+                    status=ExecutionStatus.SANDBOX_ERROR,
+                    stdout="",
+                    stderr="",
+                    exit_code=None,
+                    duration_ms=0,
+                    queue_wait_ms=100,
+                    error_type="SandboxCapacityError",
+                    error_message="Sandbox concurrency limit reached.",
+                )
+
+        rubric = {
+            "rubric_id": "rub_cap_test",
+            "total_points": 5,
+            "criteria": [
+                {
+                    "id": "c1",
+                    "name": "Code test",
+                    "points": 5,
+                    "criterion_type": "code_test",
+                    "evaluation_method": "unit_tests",
+                    "expected_elements": ["Implements f(x) returning x + 1"],
+                    "code_tests": [
+                        {
+                            "test_id": "t1",
+                            "name": "basic",
+                            "visibility": "public",
+                            "interface": "function",
+                            "function_name": "f",
+                            "args": [1],
+                            "expected_output": 2,
+                            "points": 5,
+                        }
+                    ],
+                }
+            ],
+        }
+        orch = GradingOrchestrator(
+            rubric_registry=RubricRegistry(),
+            item_registry=ItemRegistry(),
+            submission_repository=InMemorySubmissionRepository(),
+            sandbox=_FullSandbox(),
+        )
+        req = GradeRequestModel(
+            student_id="s1",
+            item_id="item_cap",
+            rubric=rubric,
+            answer_code="def f(x): return x + 1\n",
+        )
+        with self.assertRaises(ProviderUnavailableError) as ctx:
+            orch.grade(req)
+        self.assertEqual(ctx.exception.status_code, 503)
+        self.assertIn("capacity", ctx.exception.message.lower())
 
 
 if __name__ == "__main__":

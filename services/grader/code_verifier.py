@@ -328,7 +328,32 @@ def detect_banned_patterns(source: str) -> list[VerificationIssue]:
 
 
 def _resolve_tool_executable(configured_bin: str) -> str:
-    """Locate a CLI executable on PATH or next to the active Python interpreter."""
+    """Locate a CLI executable next to the active Python interpreter or on PATH.
+
+    For bare executable names (no path separator), checks the active
+    interpreter's un-resolved environment directory (and Windows ``Scripts``)
+    before ``shutil.which()`` so an unactivated virtual environment uses its own
+    pinned tools rather than an unrelated system binary on ``PATH``, then falls
+    back to ``PATH`` and the resolved interpreter directory.
+    """
+    has_sep = os.sep in configured_bin or (os.altsep is not None and os.altsep in configured_bin)
+    if has_sep:
+        if Path(configured_bin).is_file():
+            return configured_bin
+        found = shutil.which(configured_bin)
+        if found:
+            return found
+        raise VerifierToolUnavailableError(
+            f"Required static analysis tool '{configured_bin}' is not installed or not on PATH."
+        )
+
+    raw_py_dir = Path(sys.executable).parent
+    for search_dir in (raw_py_dir, raw_py_dir / "Scripts"):
+        for suffix in ("", ".exe"):
+            candidate = search_dir / f"{configured_bin}{suffix}"
+            if candidate.is_file():
+                return str(candidate)
+
     found = shutil.which(configured_bin)
     if found:
         return found
@@ -336,12 +361,13 @@ def _resolve_tool_executable(configured_bin: str) -> str:
     if Path(configured_bin).is_file():
         return configured_bin
 
-    py_dir = Path(sys.executable).resolve().parent
-    for search_dir in (py_dir, py_dir / "Scripts"):
-        for suffix in ("", ".exe"):
-            candidate = search_dir / f"{configured_bin}{suffix}"
-            if candidate.is_file():
-                return str(candidate)
+    resolved_py_dir = Path(sys.executable).resolve().parent
+    if resolved_py_dir != raw_py_dir:
+        for search_dir in (resolved_py_dir, resolved_py_dir / "Scripts"):
+            for suffix in ("", ".exe"):
+                candidate = search_dir / f"{configured_bin}{suffix}"
+                if candidate.is_file():
+                    return str(candidate)
 
     raise VerifierToolUnavailableError(
         f"Required static analysis tool '{configured_bin}' is not installed or not on PATH."

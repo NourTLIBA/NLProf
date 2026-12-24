@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import re
 import shutil
 import subprocess
@@ -15,6 +16,12 @@ from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
 from typing import Any
+
+DEFAULT_MAX_CONCURRENT_CONTAINERS = 4
+DEFAULT_QUEUE_TIMEOUT_SECONDS = 15.0
+
+ENV_SANDBOX_MAX_CONCURRENCY = "NLPROF_SANDBOX_MAX_CONCURRENCY"
+ENV_SANDBOX_QUEUE_TIMEOUT_SECONDS = "NLPROF_SANDBOX_QUEUE_TIMEOUT_SECONDS"
 
 
 class ExecutionStatus(str, Enum):
@@ -41,6 +48,42 @@ class SandboxConfig:
     max_output_bytes: int = 65536
     tmpfs_size: str = "16m"
     docker_bin: str = "docker"
+    max_concurrent_containers: int = DEFAULT_MAX_CONCURRENT_CONTAINERS
+    queue_timeout_seconds: float = DEFAULT_QUEUE_TIMEOUT_SECONDS
+
+
+def build_sandbox_config_from_env() -> SandboxConfig:
+    """Build a ``SandboxConfig`` honoring concurrency environment variables."""
+    raw_max = os.environ.get(ENV_SANDBOX_MAX_CONCURRENCY)
+    if raw_max is None or not raw_max.strip():
+        max_concurrent = DEFAULT_MAX_CONCURRENT_CONTAINERS
+    else:
+        try:
+            max_concurrent = int(raw_max.strip())
+        except ValueError as exc:
+            raise ValueError(f"{ENV_SANDBOX_MAX_CONCURRENCY} must be a positive integer, got {raw_max!r}.") from exc
+        if max_concurrent < 1:
+            raise ValueError(f"{ENV_SANDBOX_MAX_CONCURRENCY} must be >= 1, got {max_concurrent}.")
+
+    raw_queue_timeout = os.environ.get(ENV_SANDBOX_QUEUE_TIMEOUT_SECONDS)
+    if raw_queue_timeout is None or not raw_queue_timeout.strip():
+        queue_timeout = DEFAULT_QUEUE_TIMEOUT_SECONDS
+    else:
+        try:
+            queue_timeout = float(raw_queue_timeout.strip())
+        except ValueError as exc:
+            raise ValueError(
+                f"{ENV_SANDBOX_QUEUE_TIMEOUT_SECONDS} must be a non-negative finite number, got {raw_queue_timeout!r}."
+            ) from exc
+        if not math.isfinite(queue_timeout) or queue_timeout < 0:
+            raise ValueError(
+                f"{ENV_SANDBOX_QUEUE_TIMEOUT_SECONDS} must be non-negative and finite, got {queue_timeout}."
+            )
+
+    return SandboxConfig(
+        max_concurrent_containers=max_concurrent,
+        queue_timeout_seconds=queue_timeout,
+    )
 
 
 @dataclass(frozen=True)
@@ -56,6 +99,7 @@ class ExecutionResult:
     truncated: bool = False
     error_type: str | None = None
     error_message: str | None = None
+    queue_wait_ms: int = 0
 
 
 _SYNTAX_ERROR_RE = re.compile(r"^(SyntaxError|IndentationError|TabError):", re.MULTILINE)
@@ -256,6 +300,23 @@ class DockerPythonSandbox:
 
     def __init__(self, config: SandboxConfig | None = None) -> None:
         self.config = config or SandboxConfig()
+        if isinstance(self.config.max_concurrent_containers, bool) or not isinstance(
+            self.config.max_concurrent_containers, int
+        ):
+            raise ValueError("max_concurrent_containers must be a positive integer")
+        if self.config.max_concurrent_containers < 1:
+            raise ValueError("max_concurrent_containers must be >= 1")
+        if not math.isfinite(self.config.queue_timeout_seconds) or self.config.queue_timeout_seconds < 0:
+            raise ValueError("queue_timeout_seconds must be non-negative and finite")
+        self._semaphore = threading.BoundedSemaphore(self.config.max_concurrent_containers)
+        self._state_lock = threading.Lock()
+        self._active_containers = 0
+
+    @property
+    def active_containers(self) -> int:
+        """Return the number of containers currently holding an execution permit."""
+        with self._state_lock:
+            return self._active_containers
 
     def is_docker_available(self) -> bool:
         """Return True if the Docker CLI is installed and the daemon responds."""
@@ -360,9 +421,11 @@ class DockerPythonSandbox:
         code: str,
         stdin_data: str | None = None,
         timeout_seconds: float | None = None,
+        queue_timeout_seconds: float | None = None,
     ) -> ExecutionResult:
         """Execute Python source code inside a fresh, restricted Docker container.
 
+        Enforces the configured concurrency cap via a ``BoundedSemaphore``.
         Stdout and stderr are streamed concurrently and each stream is bounded to
         ``config.max_output_bytes`` in host memory. If either stream exceeds the limit,
         the container is terminated and removed immediately.
@@ -378,6 +441,56 @@ class DockerPythonSandbox:
         if self.config.max_output_bytes <= 0:
             raise ValueError("max_output_bytes must be positive")
 
+        effective_queue_timeout = (
+            queue_timeout_seconds if queue_timeout_seconds is not None else self.config.queue_timeout_seconds
+        )
+        if not math.isfinite(effective_queue_timeout) or effective_queue_timeout < 0:
+            raise ValueError("queue_timeout_seconds must be non-negative and finite")
+
+        queue_start = time.monotonic()
+        acquired = self._semaphore.acquire(timeout=effective_queue_timeout)
+        queue_wait_ms = int((time.monotonic() - queue_start) * 1000)
+
+        if not acquired:
+            return ExecutionResult(
+                status=ExecutionStatus.SANDBOX_ERROR,
+                stdout="",
+                stderr="",
+                exit_code=None,
+                duration_ms=0,
+                queue_wait_ms=queue_wait_ms,
+                timed_out=False,
+                truncated=False,
+                error_type="SandboxCapacityError",
+                error_message=(
+                    f"Sandbox concurrency limit ({self.config.max_concurrent_containers}) reached; "
+                    f"timed out waiting {effective_queue_timeout}s for an available container slot."
+                ),
+            )
+
+        with self._state_lock:
+            self._active_containers += 1
+        try:
+            return self._run_with_permit(
+                code=code,
+                stdin_data=stdin_data,
+                effective_timeout=effective_timeout,
+                queue_wait_ms=queue_wait_ms,
+            )
+        finally:
+            with self._state_lock:
+                self._active_containers -= 1
+            self._semaphore.release()
+
+    def _run_with_permit(
+        self,
+        *,
+        code: str,
+        stdin_data: str | None,
+        effective_timeout: float,
+        queue_wait_ms: int,
+    ) -> ExecutionResult:
+        """Execute a single container run while holding a concurrency permit."""
         host_timeout_seconds = effective_timeout + self.config.startup_grace_seconds
         container_name = f"nlprof-sandbox-{uuid.uuid4().hex[:12]}"
         timeout_marker = f"__NLPROF_TO_{uuid.uuid4().hex[:16]}__"
@@ -424,6 +537,7 @@ class DockerPythonSandbox:
                     stderr="",
                     exit_code=None,
                     duration_ms=duration_ms,
+                    queue_wait_ms=queue_wait_ms,
                     error_type="SandboxUnavailableError",
                     error_message=f"Docker executable '{self.config.docker_bin}' not found.",
                 )
@@ -435,6 +549,7 @@ class DockerPythonSandbox:
                     stderr="",
                     exit_code=None,
                     duration_ms=duration_ms,
+                    queue_wait_ms=queue_wait_ms,
                     error_type=type(exc).__name__,
                     error_message=str(exc),
                 )
@@ -457,114 +572,122 @@ class DockerPythonSandbox:
             reader_threads: list[threading.Thread] = []
             stdin_thread: threading.Thread | None = None
 
-            if remaining_readers[0] == 0:
-                streams_done_event.set()
-            else:
-                for stream, capture, name in streams:
-                    thread = threading.Thread(
-                        target=_consume_stream,
-                        args=(
-                            stream,
-                            capture,
-                            self.config.max_output_bytes,
-                            stop_event,
-                            output_exceeded_event,
-                            streams_done_event,
-                            wakeup_event,
-                            lock,
-                            remaining_readers,
-                        ),
-                        name=f"sandbox-{name}-{container_name}",
+            try:
+                if remaining_readers[0] == 0:
+                    streams_done_event.set()
+                else:
+                    for stream, capture, name in streams:
+                        thread = threading.Thread(
+                            target=_consume_stream,
+                            args=(
+                                stream,
+                                capture,
+                                self.config.max_output_bytes,
+                                stop_event,
+                                output_exceeded_event,
+                                streams_done_event,
+                                wakeup_event,
+                                lock,
+                                remaining_readers,
+                            ),
+                            name=f"sandbox-{name}-{container_name}",
+                            daemon=True,
+                        )
+                        reader_threads.append(thread)
+                        thread.start()
+
+                if stdin_bytes is not None and proc.stdin is not None:
+                    stdin_thread = threading.Thread(
+                        target=_write_stdin,
+                        args=(proc.stdin, stdin_bytes),
+                        name=f"sandbox-stdin-{container_name}",
                         daemon=True,
                     )
-                    reader_threads.append(thread)
-                    thread.start()
+                    stdin_thread.start()
 
-            if stdin_bytes is not None and proc.stdin is not None:
-                stdin_thread = threading.Thread(
-                    target=_write_stdin,
-                    args=(proc.stdin, stdin_bytes),
-                    name=f"sandbox-stdin-{container_name}",
-                    daemon=True,
-                )
-                stdin_thread.start()
+                deadline = start + host_timeout_seconds
+                while not streams_done_event.is_set() and not output_exceeded_event.is_set():
+                    remaining = deadline - time.monotonic()
+                    if remaining <= 0:
+                        break
+                    wakeup_event.wait(timeout=remaining)
 
-            deadline = start + host_timeout_seconds
-            while not streams_done_event.is_set() and not output_exceeded_event.is_set():
-                remaining = deadline - time.monotonic()
-                if remaining <= 0:
-                    break
-                wakeup_event.wait(timeout=remaining)
+                if output_exceeded_event.is_set():
+                    stop_event.set()
+                    self._terminate_and_cleanup(proc, container_name, reader_threads, stdin_thread)
+                    duration_ms = int((time.monotonic() - start) * 1000)
+                    stdout, _ = _format_captured_output(stdout_capture, self.config.max_output_bytes)
+                    stderr, _ = _format_captured_output(stderr_capture, self.config.max_output_bytes)
+                    return ExecutionResult(
+                        status=ExecutionStatus.RESOURCE_LIMIT,
+                        stdout=stdout,
+                        stderr=stderr,
+                        exit_code=None,
+                        duration_ms=duration_ms,
+                        queue_wait_ms=queue_wait_ms,
+                        timed_out=False,
+                        truncated=True,
+                        error_type="OutputLimitError",
+                        error_message=f"Output exceeded {self.config.max_output_bytes} bytes limit.",
+                    )
 
-            if output_exceeded_event.is_set():
+                if not streams_done_event.is_set():
+                    stop_event.set()
+                    self._terminate_and_cleanup(proc, container_name, reader_threads, stdin_thread)
+                    duration_ms = int((time.monotonic() - start) * 1000)
+                    stdout, trunc_out = _format_captured_output(stdout_capture, self.config.max_output_bytes)
+                    stderr, trunc_err = _format_captured_output(stderr_capture, self.config.max_output_bytes)
+                    stderr, _ = _strip_timeout_marker(stderr, timeout_marker)
+                    return ExecutionResult(
+                        status=ExecutionStatus.TIMEOUT,
+                        stdout=stdout,
+                        stderr=stderr,
+                        exit_code=None,
+                        duration_ms=duration_ms,
+                        queue_wait_ms=queue_wait_ms,
+                        timed_out=True,
+                        truncated=trunc_out or trunc_err,
+                        error_type="TimeoutError",
+                        error_message=(
+                            f"Execution exceeded {effective_timeout}s limit (host ceiling {host_timeout_seconds}s)."
+                        ),
+                    )
+
+                for thread in reader_threads:
+                    thread.join(timeout=1.0)
+                if stdin_thread is not None:
+                    stdin_thread.join(timeout=0.5)
+
+                remaining = max(0.0, deadline - time.monotonic())
+                try:
+                    returncode = proc.wait(timeout=remaining)
+                except subprocess.TimeoutExpired:
+                    stop_event.set()
+                    self._terminate_and_cleanup(proc, container_name, reader_threads, stdin_thread)
+                    duration_ms = int((time.monotonic() - start) * 1000)
+                    stdout, trunc_out = _format_captured_output(stdout_capture, self.config.max_output_bytes)
+                    stderr, trunc_err = _format_captured_output(stderr_capture, self.config.max_output_bytes)
+                    stderr, _ = _strip_timeout_marker(stderr, timeout_marker)
+                    return ExecutionResult(
+                        status=ExecutionStatus.TIMEOUT,
+                        stdout=stdout,
+                        stderr=stderr,
+                        exit_code=None,
+                        duration_ms=duration_ms,
+                        queue_wait_ms=queue_wait_ms,
+                        timed_out=True,
+                        truncated=trunc_out or trunc_err,
+                        error_type="TimeoutError",
+                        error_message=(
+                            f"Execution exceeded {effective_timeout}s limit (host ceiling {host_timeout_seconds}s)."
+                        ),
+                    )
+                finally:
+                    _close_pipes(proc)
+            except BaseException:
                 stop_event.set()
                 self._terminate_and_cleanup(proc, container_name, reader_threads, stdin_thread)
-                duration_ms = int((time.monotonic() - start) * 1000)
-                stdout, _ = _format_captured_output(stdout_capture, self.config.max_output_bytes)
-                stderr, _ = _format_captured_output(stderr_capture, self.config.max_output_bytes)
-                return ExecutionResult(
-                    status=ExecutionStatus.RESOURCE_LIMIT,
-                    stdout=stdout,
-                    stderr=stderr,
-                    exit_code=None,
-                    duration_ms=duration_ms,
-                    timed_out=False,
-                    truncated=True,
-                    error_type="OutputLimitError",
-                    error_message=f"Output exceeded {self.config.max_output_bytes} bytes limit.",
-                )
-
-            if not streams_done_event.is_set():
-                stop_event.set()
-                self._terminate_and_cleanup(proc, container_name, reader_threads, stdin_thread)
-                duration_ms = int((time.monotonic() - start) * 1000)
-                stdout, trunc_out = _format_captured_output(stdout_capture, self.config.max_output_bytes)
-                stderr, trunc_err = _format_captured_output(stderr_capture, self.config.max_output_bytes)
-                stderr, _ = _strip_timeout_marker(stderr, timeout_marker)
-                return ExecutionResult(
-                    status=ExecutionStatus.TIMEOUT,
-                    stdout=stdout,
-                    stderr=stderr,
-                    exit_code=None,
-                    duration_ms=duration_ms,
-                    timed_out=True,
-                    truncated=trunc_out or trunc_err,
-                    error_type="TimeoutError",
-                    error_message=(
-                        f"Execution exceeded {effective_timeout}s limit (host ceiling {host_timeout_seconds}s)."
-                    ),
-                )
-
-            for thread in reader_threads:
-                thread.join(timeout=1.0)
-            if stdin_thread is not None:
-                stdin_thread.join(timeout=0.5)
-
-            remaining = max(0.0, deadline - time.monotonic())
-            try:
-                returncode = proc.wait(timeout=remaining)
-            except subprocess.TimeoutExpired:
-                stop_event.set()
-                self._terminate_and_cleanup(proc, container_name, reader_threads, stdin_thread)
-                duration_ms = int((time.monotonic() - start) * 1000)
-                stdout, trunc_out = _format_captured_output(stdout_capture, self.config.max_output_bytes)
-                stderr, trunc_err = _format_captured_output(stderr_capture, self.config.max_output_bytes)
-                stderr, _ = _strip_timeout_marker(stderr, timeout_marker)
-                return ExecutionResult(
-                    status=ExecutionStatus.TIMEOUT,
-                    stdout=stdout,
-                    stderr=stderr,
-                    exit_code=None,
-                    duration_ms=duration_ms,
-                    timed_out=True,
-                    truncated=trunc_out or trunc_err,
-                    error_type="TimeoutError",
-                    error_message=(
-                        f"Execution exceeded {effective_timeout}s limit (host ceiling {host_timeout_seconds}s)."
-                    ),
-                )
-            finally:
-                _close_pipes(proc)
+                raise
 
         duration_ms = int((time.monotonic() - start) * 1000)
         stdout, trunc_out = _format_captured_output(stdout_capture, self.config.max_output_bytes)
@@ -580,6 +703,7 @@ class DockerPythonSandbox:
                 stderr=cleaned_stderr,
                 exit_code=None,
                 duration_ms=duration_ms,
+                queue_wait_ms=queue_wait_ms,
                 timed_out=True,
                 truncated=truncated,
                 error_type="TimeoutError",
@@ -593,6 +717,7 @@ class DockerPythonSandbox:
                 stderr=cleaned_stderr,
                 exit_code=0,
                 duration_ms=duration_ms,
+                queue_wait_ms=queue_wait_ms,
                 truncated=truncated,
             )
 
@@ -608,6 +733,7 @@ class DockerPythonSandbox:
                 stderr=stderr,
                 exit_code=returncode,
                 duration_ms=duration_ms,
+                queue_wait_ms=queue_wait_ms,
                 truncated=truncated,
                 error_type="DockerLaunchError",
                 error_message=stderr.strip() or f"Docker exited with code {returncode}.",
@@ -621,6 +747,7 @@ class DockerPythonSandbox:
                 stderr=stderr,
                 exit_code=returncode,
                 duration_ms=duration_ms,
+                queue_wait_ms=queue_wait_ms,
                 truncated=truncated,
                 error_type="ResourceLimitError",
                 error_message="Process killed by container resource limit (exit code 137).",
@@ -641,6 +768,7 @@ class DockerPythonSandbox:
             stderr=stderr,
             exit_code=returncode,
             duration_ms=duration_ms,
+            queue_wait_ms=queue_wait_ms,
             truncated=truncated,
             error_type=error_type,
             error_message=error_message,

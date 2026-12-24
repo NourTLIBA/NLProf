@@ -486,6 +486,118 @@ class TestOllamaLLMClientUnit(unittest.TestCase):
         self.assertEqual(body["score"], 10.0)
         self.assertEqual(body["max_score"], 10.0)
 
+    def test_concurrency_limit_queue_timeout_and_permit_release(self) -> None:
+        import threading
+        import time
+
+        from ollama_client import (
+            ENV_OLLAMA_MAX_CONCURRENCY,
+            ENV_OLLAMA_QUEUE_TIMEOUT_SECONDS,
+            resolve_ollama_max_concurrency,
+            resolve_ollama_queue_timeout,
+        )
+
+        # Validation of env and constructor args
+        with patch.dict(
+            os.environ,
+            {
+                ENV_OLLAMA_MAX_CONCURRENCY: "2",
+                ENV_OLLAMA_QUEUE_TIMEOUT_SECONDS: "5.5",
+            },
+            clear=True,
+        ):
+            self.assertEqual(resolve_ollama_max_concurrency(), 2)
+            self.assertEqual(resolve_ollama_queue_timeout(), 5.5)
+
+        with self.assertRaises(ValueError):
+            OllamaLLMClient(base_url="http://127.0.0.1:11434", max_concurrent_requests=0)
+        with self.assertRaises(ValueError):
+            OllamaLLMClient(base_url="http://127.0.0.1:11434", queue_timeout_seconds=-1.0)
+
+        # Concurrency limit = 1 blocks second caller until queue_timeout_seconds expires
+        started = threading.Event()
+        release = threading.Event()
+        in_flight = 0
+        peak_in_flight = 0
+        lock = threading.Lock()
+
+        def _slow_urlopen(request: Any, timeout: float) -> _FakeHTTPResponse:
+            nonlocal in_flight, peak_in_flight
+            with lock:
+                in_flight += 1
+                peak_in_flight = max(peak_in_flight, in_flight)
+            try:
+                started.set()
+                release.wait(timeout=2.0)
+                return _FakeHTTPResponse(_ollama_chat_envelope('{"ok": true}'))
+            finally:
+                with lock:
+                    in_flight -= 1
+
+        client = OllamaLLMClient(
+            base_url="http://127.0.0.1:11434",
+            max_concurrent_requests=1,
+            queue_timeout_seconds=0.05,
+        )
+        cfg = LLMConfig(model="qwen2.5:3b", timeout_seconds=5.0)
+        results: list[dict[str, Any]] = []
+
+        with patch("ollama_client.urllib.request.urlopen", side_effect=_slow_urlopen):
+            t = threading.Thread(target=lambda: results.append(client.generate_json("s", "u", cfg)))
+            t.start()
+            self.assertTrue(started.wait(timeout=1.0))
+            self.assertEqual(client.active_requests, 1)
+
+            with self.assertRaises(LLMTimeoutError) as ctx:
+                client.generate_json("s", "u2", cfg)
+            self.assertIn("concurrency limit", str(ctx.exception).lower())
+
+            release.set()
+            t.join(timeout=2.0)
+
+        self.assertEqual(peak_in_flight, 1)
+        self.assertEqual(client.active_requests, 0)
+        self.assertEqual(results, [{"ok": True}])
+
+        # Permit is released after provider error so subsequent request succeeds
+        with (
+            patch(
+                "ollama_client.urllib.request.urlopen",
+                side_effect=urllib.error.URLError(ConnectionRefusedError("refused")),
+            ),
+            self.assertRaises(LLMProviderError),
+        ):
+            client.generate_json("s", "u3", cfg)
+        self.assertEqual(client.active_requests, 0)
+
+        # Shared timeout deducts queue wait when queue_timeout_seconds is None
+        captured_timeouts: list[float] = []
+        client_shared = OllamaLLMClient(
+            base_url="http://127.0.0.1:11434",
+            max_concurrent_requests=1,
+            queue_timeout_seconds=None,
+        )
+        started2 = threading.Event()
+
+        def _timed_urlopen(request: Any, timeout: float) -> _FakeHTTPResponse:
+            captured_timeouts.append(timeout)
+            if len(captured_timeouts) == 1:
+                started2.set()
+                time.sleep(0.12)
+            return _FakeHTTPResponse(_ollama_chat_envelope('{"ok": true}'))
+
+        with patch("ollama_client.urllib.request.urlopen", side_effect=_timed_urlopen):
+            t1 = threading.Thread(target=lambda: client_shared.generate_json("s", "u1", cfg))
+            t1.start()
+            self.assertTrue(started2.wait(timeout=1.0))
+            client_shared.generate_json("s", "u2", cfg)
+            t1.join(timeout=2.0)
+
+        self.assertEqual(len(captured_timeouts), 2)
+        self.assertEqual(captured_timeouts[0], 5.0)
+        self.assertLess(captured_timeouts[1], 4.95)
+        self.assertEqual(client_shared.active_requests, 0)
+
 
 def _live_smoke_rubric() -> dict[str, Any]:
     """Build a compact 1-criterion rubric suitable for CPU-bound live model tests."""

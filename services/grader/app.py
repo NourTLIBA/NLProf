@@ -37,6 +37,7 @@ from models import (  # noqa: E402
     GradeRequestModel,
     NotFoundError,
     ProviderUnavailableError,
+    validate_finite_numbers,
 )
 from ollama_client import (  # noqa: E402
     ENV_LLM_PROVIDER,
@@ -44,7 +45,7 @@ from ollama_client import (  # noqa: E402
     build_ollama_llm_config_from_env,
 )
 from plagiarism_detector import PlagiarismDetector  # noqa: E402
-from sandbox_runner import DockerPythonSandbox  # noqa: E402
+from sandbox_runner import DockerPythonSandbox, build_sandbox_config_from_env  # noqa: E402
 from submission_repository import (  # noqa: E402
     InMemorySubmissionRepository,
     ItemRegistry,
@@ -283,17 +284,16 @@ def build_dependencies(
 
     for rubric_path in resolved_rubric_paths:
         _validate_non_test_split_path(rubric_path)
-        jsonl_rubrics = RubricRegistry.from_jsonl(rubric_path, items=item_reg).all_rubrics()
-        if not jsonl_rubrics:
+        jsonl_registry = RubricRegistry.from_jsonl(rubric_path, items=item_reg, validate=True)
+        if not jsonl_registry.all_rubrics():
             raise ValueError(f"Configured rubric JSONL file '{rubric_path}' contains no rubric records.")
-        for rubric in jsonl_rubrics.values():
-            rubric_reg.register(rubric, allow_overwrite=False)
+        rubric_reg.merge_from(jsonl_registry, allow_overwrite=False)
 
     if rubrics:
         for rubric in rubrics.values():
             rubric_reg.register(rubric)
     repo = submission_repository or InMemorySubmissionRepository()
-    runner = sandbox or DockerPythonSandbox()
+    runner = sandbox or DockerPythonSandbox(build_sandbox_config_from_env())
     resolved_llm_client, resolved_llm_config = _resolve_llm_wiring(
         llm_client=llm_client,
         llm_config=llm_config,
@@ -427,6 +427,7 @@ def handle_verify_payload(
 
         if not isinstance(payload, dict):
             raise BadRequestError("Request body must be a JSON object.")
+        validate_finite_numbers(payload, "$")
 
         if "content" not in payload or not isinstance(payload.get("content"), str):
             raise BadRequestError("'content' is required and must be a string.")
@@ -452,16 +453,23 @@ def handle_verify_payload(
                     reference_answer=reference_answer,
                     rubric=rubric,
                 )
-                return HTTPStatus.OK, guard_res.to_verify_dict()
+                response_body = guard_res.to_verify_dict()
+                json.dumps(response_body, ensure_ascii=False, allow_nan=False)
+                return HTTPStatus.OK, response_body
 
         try:
             result = deps.code_verifier.verify(payload["content"], kind)
         except VerifierError as exc:
             raise ProviderUnavailableError(str(exc)) from exc
 
-        return HTTPStatus.OK, result.to_dict()
+        response_body = result.to_dict()
+        json.dumps(response_body, ensure_ascii=False, allow_nan=False)
+        return HTTPStatus.OK, response_body
     except GraderAPIError as exc:
         return exc.status_code, exc.to_dict()
+    except Exception:
+        logger.exception("Unexpected error while handling POST /v1/verify")
+        return HTTPStatus.INTERNAL_SERVER_ERROR, _internal_error_payload()
 
 
 def handle_answer_guard_payload(
@@ -481,6 +489,7 @@ def handle_answer_guard_payload(
 
         if not isinstance(payload, dict):
             raise BadRequestError("Request body must be a JSON object.")
+        validate_finite_numbers(payload, "$")
 
         answer = payload.get("answer")
         if answer is not None and not isinstance(answer, str):
@@ -497,9 +506,14 @@ def handle_answer_guard_payload(
             reference_answer=reference_answer,
             rubric=rubric,
         )
-        return HTTPStatus.OK, guard_res.to_student_dict()
+        response_body = guard_res.to_student_dict()
+        json.dumps(response_body, ensure_ascii=False, allow_nan=False)
+        return HTTPStatus.OK, response_body
     except GraderAPIError as exc:
         return exc.status_code, exc.to_dict()
+    except Exception:
+        logger.exception("Unexpected error while handling POST /v1/answer-guard")
+        return HTTPStatus.INTERNAL_SERVER_ERROR, _internal_error_payload()
 
 
 def handle_stats_request(
@@ -529,6 +543,7 @@ def create_http_handler(deps: GraderDependencies) -> type[BaseHTTPRequestHandler
         """
 
         protocol_version = "HTTP/1.1"
+        timeout = 30.0
 
         def _resolve_route_or_send_error(self, method: str) -> str | None:
             """Return normalized path if ``method`` is allowed, else send 404/405 JSON."""

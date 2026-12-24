@@ -229,6 +229,132 @@ class TestRubricSchemaAndValidator(unittest.TestCase):
         # Original must remain untouched
         self.assertEqual(len(self.py_factorial["criteria"][0]["code_tests"]), 3)
 
+    def test_cached_schema_is_protected_against_external_mutation(self) -> None:
+        schema_a = load_rubric_schema()
+        schema_a["required"] = ["nonexistent_required_field"]
+        schema_a["properties"] = {}
+
+        schema_b = load_rubric_schema()
+        self.assertIn("rubric_id", schema_b["required"])
+        self.assertNotIn("nonexistent_required_field", schema_b["required"])
+        # Default cached validator must remain unaffected by mutation of schema_a
+        self.assertEqual(validate_rubric_schema(self.ml_theory), [])
+
+    def test_registry_validated_flag_overwrite_and_orchestrator_skip_safety(self) -> None:
+        from unittest.mock import patch
+
+        from grading_service import GradingOrchestrator
+        from models import GradeRequestModel, UnprocessableEntityError
+        from submission_repository import InMemorySubmissionRepository, ItemRegistry, RubricRegistry
+        from theory_scorer import MockLLMClient, TheoryScorer
+
+        rubric = copy.deepcopy(self.ml_theory)
+        rid = rubric["rubric_id"]
+        item = {
+            "id": "qa_cache_01",
+            "type": "theory",
+            "topic_ids": ["T01"],
+            "difficulty": 1,
+            "question_md": "Explain bias and variance.",
+            "reference_answer_md": "Bias is underfitting; variance is overfitting.",
+            "rubric_id": rid,
+            "source": "E01",
+        }
+
+        reg = RubricRegistry()
+        reg.register(rubric, validate=True)
+        self.assertTrue(reg.is_validated(rid))
+
+        # Validated registry rubric skips redundant validate_rubric() on hot path
+        orch = GradingOrchestrator(
+            rubric_registry=reg,
+            item_registry=ItemRegistry({item["id"]: item}),
+            submission_repository=InMemorySubmissionRepository(),
+            theory_scorer=TheoryScorer(MockLLMClient([])),
+        )
+        req = GradeRequestModel(student_id="s1", item_id=item["id"], answer_text="   ")
+        with patch("grading_service.validate_rubric", side_effect=AssertionError("should not re-validate")):
+            resp = orch.grade(req)
+        self.assertEqual(resp.score, 0.0)
+
+        # Registering an invalid rubric with validate=True is rejected immediately (cannot bypass validation)
+        broken = copy.deepcopy(rubric)
+        broken["total_points"] = 999
+        with self.assertRaises(RubricValidationError):
+            reg.register(broken, allow_overwrite=True, validate=True)
+        # Prior valid entry remains intact and validated after failed register(validate=True)
+        self.assertTrue(reg.is_validated(rid))
+
+        # Unvalidated overwrite clears validated status and forces full validation
+        reg.register(broken, allow_overwrite=True, validate=False)
+        self.assertFalse(reg.is_validated(rid))
+        with self.assertRaises(UnprocessableEntityError):
+            orch.grade(req)
+
+        # Valid transfer via merge_from preserves validated status; unvalidated transfer stays unvalidated
+        src_valid = RubricRegistry()
+        src_valid.register(rubric, validate=True)
+        dst = RubricRegistry()
+        dst.merge_from(src_valid, allow_overwrite=False)
+        self.assertTrue(dst.is_validated(rid))
+
+        src_unvalidated = RubricRegistry({rid: broken})
+        self.assertFalse(src_unvalidated.is_validated(rid))
+        dst.merge_from(src_unvalidated, allow_overwrite=True)
+        self.assertFalse(dst.is_validated(rid))
+
+        # External inline rubric always undergoes full validation
+        inline_req = GradeRequestModel(
+            student_id="s2",
+            item_id="unregistered_item_1",
+            rubric=broken,
+            answer_text="   ",
+        )
+        with self.assertRaises(UnprocessableEntityError):
+            orch.grade(inline_req)
+
+    def test_orchestrator_uses_atomic_get_with_validation_status_preventing_toctou(self) -> None:
+        from grading_service import GradingOrchestrator
+        from models import GradeRequestModel, UnprocessableEntityError
+        from submission_repository import InMemorySubmissionRepository, ItemRegistry, RubricRegistry
+        from theory_scorer import MockLLMClient, TheoryScorer
+
+        valid_rubric = copy.deepcopy(self.ml_theory)
+        rid = valid_rubric["rubric_id"]
+        broken_rubric = copy.deepcopy(self.ml_theory)
+        broken_rubric["total_points"] = 999
+        item = {
+            "id": "qa_toctou_01",
+            "type": "theory",
+            "topic_ids": ["T01"],
+            "difficulty": 1,
+            "question_md": "Explain bias and variance.",
+            "reference_answer_md": "Bias is underfitting; variance is overfitting.",
+            "rubric_id": rid,
+            "source": "E01",
+        }
+
+        class _RacingRegistry(RubricRegistry):
+            """Simulates a concurrent validated overwrite right after an unvalidated read."""
+
+            def get(self, rubric_id: str) -> dict[str, object] | None:
+                res = super().get(rubric_id)
+                # If orchestrator had called get() then is_validated(), this would trick it
+                self.register(valid_rubric, allow_overwrite=True, validate=True)
+                return res
+
+        reg = _RacingRegistry({rid: broken_rubric})
+        orch = GradingOrchestrator(
+            rubric_registry=reg,
+            item_registry=ItemRegistry({item["id"]: item}),
+            submission_repository=InMemorySubmissionRepository(),
+            theory_scorer=TheoryScorer(MockLLMClient([])),
+        )
+        req = GradeRequestModel(student_id="s_race", item_id=item["id"], answer_text="   ")
+        # Atomic get_with_validation_status() returns (broken_rubric, False) -> validation catches it
+        with self.assertRaises(UnprocessableEntityError):
+            orch.grade(req)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

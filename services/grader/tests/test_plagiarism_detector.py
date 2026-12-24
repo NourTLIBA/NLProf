@@ -558,6 +558,122 @@ def analyze_tokens(tokens, threshold=2):
             {"stu_1", "stu_2"},
         )
 
+    def test_targeted_peer_check_equivalent_to_full_batch_for_code_and_text(self) -> None:
+        starter = "def factorial(n):\n    if n < 0:\n        raise ValueError('negative')\n"
+        code_subs = [
+            SubmissionRecord("stu_a", "hw1", _FACTORIAL_ITER, kind=SubmissionKind.CODE, question_id="q1"),
+            SubmissionRecord("stu_b", "hw1", _FACTORIAL_RECURSIVE, kind=SubmissionKind.CODE, question_id="q1"),
+            SubmissionRecord(
+                "stu_c",
+                "hw1",
+                _FACTORIAL_ITER.replace("result", "acc").replace("i", "k"),
+                kind=SubmissionKind.CODE,
+                question_id="q1",
+            ),
+            SubmissionRecord("stu_d", "hw1", "x = 1", kind=SubmissionKind.CODE, question_id="q1"),
+            # Unrelated question must be ignored
+            SubmissionRecord("stu_other", "hw1", _FACTORIAL_ITER, kind=SubmissionKind.CODE, question_id="q2"),
+        ]
+
+        full_report = self.detector.check_submissions(code_subs, starter_code=starter)
+        for target in code_subs[:4]:
+            peers = [s for s in code_subs if s is not target]
+            targeted_report = self.detector.check_submission_against_peers(target, peers, starter_code=starter)
+            self.assertEqual(
+                to_grade_response_plagiarism(target.student_id, targeted_report, include_match_for_instructor=True),
+                to_grade_response_plagiarism(target.student_id, full_report, include_match_for_instructor=True),
+            )
+            self.assertEqual(
+                build_student_safe_status(target.student_id, targeted_report),
+                build_student_safe_status(target.student_id, full_report),
+            )
+            expected_pairs = tuple(
+                p for p in full_report.all_pairs if target.student_id in (p.student_id_a, p.student_id_b)
+            )
+            self.assertEqual(targeted_report.all_pairs, expected_pairs)
+
+        # Text equivalence
+        text_subs = [
+            SubmissionRecord(
+                "stu_1",
+                "q_txt",
+                "Bias is systematic underfitting error and variance is sensitivity to training samples.",
+                kind=SubmissionKind.TEXT,
+                question_id="t1",
+            ),
+            SubmissionRecord(
+                "stu_2",
+                "q_txt",
+                "Bias is systematic underfitting error while variance is sensitivity to training samples.",
+                kind=SubmissionKind.TEXT,
+                question_id="t1",
+            ),
+            SubmissionRecord(
+                "stu_3",
+                "q_txt",
+                "Stochastic gradient descent updates neural network weights using mini-batch gradients.",
+                kind=SubmissionKind.TEXT,
+                question_id="t1",
+            ),
+        ]
+        full_text = self.detector.check_submissions(text_subs)
+        for target in text_subs:
+            peers = [s for s in text_subs if s is not target]
+            targeted_text = self.detector.check_submission_against_peers(target, peers)
+            self.assertEqual(
+                to_grade_response_plagiarism(target.student_id, targeted_text, include_match_for_instructor=True),
+                to_grade_response_plagiarism(target.student_id, full_text, include_match_for_instructor=True),
+            )
+
+    def test_feature_cache_is_bounded_and_thread_safe(self) -> None:
+        from concurrent.futures import ThreadPoolExecutor
+
+        detector = PlagiarismDetector(PlagiarismConfig(feature_cache_size=8))
+        subs = [
+            SubmissionRecord(
+                f"stu_{i}",
+                "hw_cache",
+                (
+                    f"def fn_{i}(x):\n"
+                    f"    total = {i}\n"
+                    "    for k in range(x):\n"
+                    f"        total += k * {i + 1}\n"
+                    "    return total\n"
+                ),
+                kind=SubmissionKind.CODE,
+                question_id="q1",
+            )
+            for i in range(20)
+        ]
+
+        def _run_one(idx: int) -> float:
+            rep = detector.check_submission_against_peers(subs[idx], subs)
+            return float(to_grade_response_plagiarism(subs[idx].student_id, rep)["similarity"])
+
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            sims = list(pool.map(_run_one, range(20)))
+
+        self.assertEqual(len(sims), 20)
+        self.assertLessEqual(len(detector._feature_cache), 8)
+
+    def test_indexed_submission_repository_save_delete_rollback_consistency(self) -> None:
+        from submission_repository import InMemorySubmissionRepository, make_stored_submission
+
+        repo = InMemorySubmissionRepository()
+        s1 = make_stored_submission("stu_1", "scope_a", SubmissionKind.CODE, "x = 1")
+        s2 = make_stored_submission("stu_2", "scope_a", SubmissionKind.CODE, "x = 2")
+        s3 = make_stored_submission("stu_1", "scope_b", SubmissionKind.TEXT, "hello")
+        repo.save_many([s1, s2, s3])
+
+        self.assertEqual(len(repo.list_by_scope("scope_a", SubmissionKind.CODE)), 2)
+        self.assertEqual(len(repo.list_by_scope("scope_b", SubmissionKind.TEXT)), 1)
+        self.assertEqual(len(repo.list_by_scope("scope_a", SubmissionKind.TEXT)), 0)
+
+        repo.delete("scope_a", SubmissionKind.CODE, "stu_1")
+        remaining = repo.list_by_scope("scope_a", SubmissionKind.CODE)
+        self.assertEqual([r.student_id for r in remaining], ["stu_2"])
+        self.assertEqual(repo.count(), 2)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

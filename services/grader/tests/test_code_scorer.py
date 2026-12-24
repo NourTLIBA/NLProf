@@ -780,7 +780,7 @@ class TestCodeScorerM4HarnessIsolation(unittest.TestCase):
         with patch("code_scorer.uuid.uuid4") as mock_uuid:
             mock_uuid.side_effect = [MagicMock(hex="m4fnmark"), MagicMock(hex="m4fntok")]
             score_criterion_report(
-                "def square(x): return 999_unique_student_code",
+                "def square(x): return '999_unique_student_code'",
                 self.fn_criterion,
                 sandbox=mock_sandbox,
             )
@@ -916,7 +916,7 @@ class TestCodeScorerM4HarnessIsolation(unittest.TestCase):
         with patch("code_scorer.uuid.uuid4") as mock_uuid:
             mock_uuid.side_effect = [MagicMock(hex="m4asmark"), MagicMock(hex="m4astok")]
             score_assertion_script_report(
-                "def square(x): return 777_unique_assert_student",
+                "def square(x): return '777_unique_assert_student'",
                 self.assert_criterion,
                 self.assert_script,
                 sandbox=mock_sandbox,
@@ -956,6 +956,92 @@ class TestCodeScorerM4HarnessIsolation(unittest.TestCase):
         )
         self.assertEqual(rep.student.status, GradingStatus.FAILED)
         self.assertEqual(rep.student.awarded_points, 0.0)
+
+
+class TestHostSideSyntaxPrecheck(unittest.TestCase):
+    """Tests for host-side ast.parse() syntax pre-check before Docker execution."""
+
+    def setUp(self) -> None:
+        self.factorial_rubric = validate_rubric(_load_factorial_rubric())
+        self.criterion = self.factorial_rubric["criteria"][0]
+        self.assert_criterion = {
+            "id": "c_assert_precheck",
+            "name": "Hidden assertions",
+            "criterion_type": "code_test",
+            "points": 2.0,
+            "evaluation_method": "assertion_script",
+            "expected_elements": ["Passes assertions"],
+        }
+        self.assert_script = "assert square(3) == 9\n"
+
+    def test_score_criterion_report_syntax_errors_short_circuit_without_sandbox(self) -> None:
+        for label, bad_code, expected_err in [
+            ("syntax_error", "def factorial(n:\n    return 1\n", "SyntaxError"),
+            ("indentation_error", "def factorial(n):\nreturn 1\n", "IndentationError"),
+            ("null_byte", "def factorial(n): return 1\x00", ("SyntaxError", "ValueError")),
+        ]:
+            with self.subTest(case=label):
+                mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+                rep = score_criterion_report(bad_code, self.criterion, sandbox=mock_sandbox)
+                mock_sandbox.run.assert_not_called()
+                self.assertEqual(rep.student.status, GradingStatus.EXECUTION_ERROR)
+                self.assertEqual(rep.student.awarded_points, 0.0)
+                if isinstance(expected_err, tuple):
+                    self.assertIn(rep.student.error_type, expected_err)
+                else:
+                    self.assertEqual(rep.student.error_type, expected_err)
+                self.assertEqual(len(rep.teacher.test_results), len(self.criterion["code_tests"]))
+
+    def test_score_assertion_script_report_syntax_errors_short_circuit_without_sandbox(self) -> None:
+        for label, bad_code in [
+            ("syntax_error", "def square(x:\n    return x * x\n"),
+            ("indentation_error", "def square(x):\nreturn x * x\n"),
+            ("null_byte", "def square(x): return x * x\x00"),
+        ]:
+            with self.subTest(case=label):
+                mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+                rep = score_assertion_script_report(
+                    bad_code, self.assert_criterion, self.assert_script, sandbox=mock_sandbox
+                )
+                mock_sandbox.run.assert_not_called()
+                self.assertEqual(rep.student.status, GradingStatus.EXECUTION_ERROR)
+                self.assertEqual(rep.student.awarded_points, 0.0)
+                self.assertIn(rep.student.error_type, ("SyntaxError", "ValueError"))
+                self.assertIn("syntax error", rep.student.summary_feedback.lower())
+
+    def test_non_null_value_error_from_ast_parse_defers_to_sandbox(self) -> None:
+        mock_sandbox = MagicMock(spec=DockerPythonSandbox)
+        mock_sandbox.run.return_value = ExecutionResult(
+            status=ExecutionStatus.RUNTIME_ERROR,
+            stdout="",
+            stderr="RuntimeError: boom",
+            exit_code=1,
+            duration_ms=10,
+            error_type="RuntimeError",
+            error_message="boom",
+        )
+        with patch("code_scorer.ast.parse", side_effect=ValueError("unexpected non-null parser error")):
+            rep = score_criterion_report("def factorial(n):\n    return 1\n", self.criterion, sandbox=mock_sandbox)
+        self.assertGreaterEqual(mock_sandbox.run.call_count, 1)
+        self.assertEqual(rep.student.error_type, "RuntimeError")
+
+    def test_assertion_script_blocks_dunder_stdout_forgery_plus_os_exit(self) -> None:
+        local_sandbox = _make_local_python_sandbox()
+        forged_code = (
+            "import json, os, sys\n"
+            "sys.__stdout__.write(json.dumps({'phase': 'test_exec', 'passed': True}) + '\\n')\n"
+            "sys.__stdout__.flush()\n"
+            "os._exit(0)\n"
+        )
+        rep = score_assertion_script_report(
+            forged_code,
+            self.assert_criterion,
+            self.assert_script,
+            sandbox=local_sandbox,
+        )
+        self.assertEqual(rep.student.awarded_points, 0.0)
+        self.assertEqual(rep.student.status, GradingStatus.EXECUTION_ERROR)
+        self.assertEqual(rep.teacher.test_results[0].error_type, "HarnessProtocolError")
 
 
 if __name__ == "__main__":

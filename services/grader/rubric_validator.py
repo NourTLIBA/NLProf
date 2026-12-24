@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import math
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -22,17 +23,34 @@ class RubricValidationError(ValueError):
         super().__init__("; ".join(errors))
 
 
+@lru_cache(maxsize=1)
+def _load_default_rubric_schema() -> dict[str, Any]:
+    """Load and cache the canonical rubric JSON Schema from disk (internal use only)."""
+    with DEFAULT_SCHEMA_PATH.open("r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+@lru_cache(maxsize=1)
+def _get_default_rubric_validator() -> Draft202012Validator:
+    """Build and cache the Draft 2020-12 validator for the canonical rubric schema."""
+    return Draft202012Validator(_load_default_rubric_schema())
+
+
 def load_rubric_schema(schema_path: Path | None = None) -> dict[str, Any]:
-    """Load the rubric JSON Schema from disk."""
-    path = schema_path or DEFAULT_SCHEMA_PATH
-    with path.open("r", encoding="utf-8") as f:
+    """Load the rubric JSON Schema from disk.
+
+    Returns a deep copy of the cached schema when ``schema_path`` is omitted so
+    callers cannot mutate cached validator state.
+    """
+    if schema_path is None:
+        return copy.deepcopy(_load_default_rubric_schema())
+    with schema_path.open("r", encoding="utf-8") as f:
         return json.load(f)
 
 
 def validate_rubric_schema(rubric: dict[str, Any], schema: dict[str, Any] | None = None) -> list[str]:
     """Return a list of JSON Schema validation error messages (empty if valid)."""
-    loaded_schema = schema or load_rubric_schema()
-    validator = Draft202012Validator(loaded_schema)
+    validator = _get_default_rubric_validator() if schema is None else Draft202012Validator(schema)
     return [
         f"{err.json_path}: {err.message}" for err in sorted(validator.iter_errors(rubric), key=lambda e: e.json_path)
     ]

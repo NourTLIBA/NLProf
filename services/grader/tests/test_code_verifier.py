@@ -200,6 +200,82 @@ class TestRuffAndBanditIntegration(unittest.TestCase):
             with self.assertRaises(VerifierToolUnavailableError):
                 self.verifier.verify("x = 1\n", "code")
 
+    def test_tool_resolution_activated_and_unactivated_symlinked_venv(self) -> None:
+        import os
+        import tempfile
+
+        from code_verifier import _resolve_tool_executable
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_path = Path(tmp)
+            real_bin = tmp_path / "sys_bin"
+            venv_bin = tmp_path / "venv" / "bin"
+            real_bin.mkdir(parents=True)
+            venv_bin.mkdir(parents=True)
+
+            real_py = real_bin / "python3.12"
+            real_py.write_text("#!/bin/sh\n", encoding="utf-8")
+            venv_py = venv_bin / "python"
+            try:
+                venv_py.symlink_to(real_py)
+            except OSError:
+                # On Windows without symlink privileges, fall back to a regular file
+                venv_py.write_text("#!/bin/sh\n", encoding="utf-8")
+
+            venv_ruff = venv_bin / "ruff"
+            venv_ruff.write_text("#!/bin/sh\n", encoding="utf-8")
+            venv_ruff.chmod(0o755)
+
+            sys_ruff = real_bin / "ruff"
+            sys_ruff.write_text("#!/bin/sh\n", encoding="utf-8")
+            sys_ruff.chmod(0o755)
+
+            sys_bandit = real_bin / "bandit"
+            sys_bandit.write_text("#!/bin/sh\n", encoding="utf-8")
+            sys_bandit.chmod(0o755)
+
+            # 1. Unactivated venv with completely clean PATH finds tool next to symlinked sys.executable
+            with (
+                patch.dict(os.environ, {"PATH": ""}, clear=False),
+                patch("code_verifier.sys.executable", str(venv_py)),
+                patch("code_verifier.shutil.which", return_value=None),
+            ):
+                resolved = _resolve_tool_executable("ruff")
+                self.assertEqual(Path(resolved), venv_ruff)
+
+            # 2. Unactivated venv prefers its own executable over an unrelated system executable on PATH
+            with (
+                patch("code_verifier.sys.executable", str(venv_py)),
+                patch("code_verifier.shutil.which", return_value=str(sys_ruff)),
+            ):
+                resolved = _resolve_tool_executable("ruff")
+                self.assertEqual(Path(resolved), venv_ruff)
+
+            # 3. Activated/PATH tool is used when tool is not in the active interpreter directory
+            with (
+                patch("code_verifier.sys.executable", str(venv_py)),
+                patch("code_verifier.shutil.which", return_value=str(sys_bandit)),
+            ):
+                self.assertEqual(_resolve_tool_executable("bandit"), str(sys_bandit))
+
+            # 4. Resolved-interpreter fallback finds tool next to symlink target when absent from venv & PATH
+            if venv_py.is_symlink():
+                with (
+                    patch.dict(os.environ, {"PATH": ""}, clear=False),
+                    patch("code_verifier.sys.executable", str(venv_py)),
+                    patch("code_verifier.shutil.which", return_value=None),
+                ):
+                    self.assertEqual(Path(_resolve_tool_executable("bandit")), sys_bandit)
+
+            # 5. Missing tool in clean PATH still raises VerifierToolUnavailableError
+            with (
+                patch.dict(os.environ, {"PATH": ""}, clear=False),
+                patch("code_verifier.sys.executable", str(venv_py)),
+                patch("code_verifier.shutil.which", return_value=None),
+                self.assertRaises(VerifierToolUnavailableError),
+            ):
+                _resolve_tool_executable("nonexistent_tool_xyz")
+
     @patch("code_verifier._resolve_tool_executable", side_effect=lambda b: b)
     @patch(
         "code_verifier.subprocess.run",

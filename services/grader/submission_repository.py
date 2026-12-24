@@ -84,17 +84,27 @@ class InMemorySubmissionRepository:
     def __init__(self) -> None:
         self._lock = threading.RLock()
         self._entries: dict[tuple[str, SubmissionKind, str], StoredSubmission] = {}
+        self._by_scope: dict[tuple[str, SubmissionKind], dict[str, StoredSubmission]] = {}
 
     def save(self, submission: StoredSubmission) -> StoredSubmission:
         with self._lock:
             key = (submission.scope_id, submission.kind, submission.student_id)
             self._entries[key] = submission
+            scope_key = (submission.scope_id, submission.kind)
+            self._by_scope.setdefault(scope_key, {})[submission.student_id] = submission
             return submission
 
     def delete(self, scope_id: str, kind: SubmissionKind, student_id: str) -> StoredSubmission | None:
         with self._lock:
             key = (scope_id, kind, student_id)
-            return self._entries.pop(key, None)
+            removed = self._entries.pop(key, None)
+            scope_key = (scope_id, kind)
+            bucket = self._by_scope.get(scope_key)
+            if bucket is not None:
+                bucket.pop(student_id, None)
+                if not bucket:
+                    self._by_scope.pop(scope_key, None)
+            return removed
 
     def save_many(self, submissions: Sequence[StoredSubmission]) -> list[StoredSubmission]:
         """Atomically persist multiple submissions, rolling back on failure."""
@@ -109,16 +119,25 @@ class InMemorySubmissionRepository:
                     saved.append(self.save(submission))
             except Exception:
                 for key, prior in previous.items():
+                    scope_id, kind, student_id = key
+                    scope_key = (scope_id, kind)
                     if prior is None:
                         self._entries.pop(key, None)
+                        bucket = self._by_scope.get(scope_key)
+                        if bucket is not None:
+                            bucket.pop(student_id, None)
+                            if not bucket:
+                                self._by_scope.pop(scope_key, None)
                     else:
                         self._entries[key] = prior
+                        self._by_scope.setdefault(scope_key, {})[student_id] = prior
                 raise
             return saved
 
     def list_by_scope(self, scope_id: str, kind: SubmissionKind) -> list[StoredSubmission]:
         with self._lock:
-            return [sub for (s_id, s_kind, _), sub in self._entries.items() if s_id == scope_id and s_kind == kind]
+            bucket = self._by_scope.get((scope_id, kind))
+            return list(bucket.values()) if bucket else []
 
     def count(self) -> int:
         with self._lock:
@@ -396,6 +415,7 @@ class RubricRegistry:
     def __init__(self, rubrics: dict[str, dict[str, Any]] | None = None) -> None:
         self._lock = threading.RLock()
         self._rubrics: dict[str, dict[str, Any]] = {}
+        self._validated_ids: set[str] = set()
         if rubrics:
             for rid, rubric in rubrics.items():
                 self._rubrics[rid] = copy.deepcopy(rubric)
@@ -445,21 +465,72 @@ class RubricRegistry:
             if validate:
                 validate_rubric(adapted)
             loaded[rid] = adapted
-        return cls(loaded)
+        registry = cls(loaded)
+        if validate:
+            registry._validated_ids.update(loaded.keys())
+        return registry
 
     def register(
         self,
         rubric: dict[str, Any],
         *,
         allow_overwrite: bool = True,
+        validate: bool = False,
     ) -> None:
         rid = rubric.get("rubric_id")
         if not isinstance(rid, str) or not rid:
             raise ValueError("Rubric must contain a non-empty 'rubric_id'.")
+        rubric_copy = copy.deepcopy(rubric)
+        if validate:
+            validate_rubric(rubric_copy)
         with self._lock:
             if not allow_overwrite and rid in self._rubrics:
                 raise ValueError(f"Duplicate rubric_id '{rid}'.")
-            self._rubrics[rid] = copy.deepcopy(rubric)
+            self._rubrics[rid] = rubric_copy
+            if validate:
+                self._validated_ids.add(rid)
+            else:
+                self._validated_ids.discard(rid)
+
+    def merge_from(
+        self,
+        other: RubricRegistry,
+        *,
+        allow_overwrite: bool = False,
+    ) -> None:
+        """Atomically copy rubrics and verified validation status from ``other``."""
+        if not isinstance(other, RubricRegistry):
+            raise TypeError(f"Expected RubricRegistry instance, got {type(other).__name__}.")
+        if other is self:
+            return
+        with other._lock:
+            snapshot = {rid: copy.deepcopy(r) for rid, r in other._rubrics.items()}
+            validated_snapshot = set(other._validated_ids)
+
+        with self._lock:
+            if not allow_overwrite:
+                for rid in snapshot:
+                    if rid in self._rubrics:
+                        raise ValueError(f"Duplicate rubric_id '{rid}'.")
+            for rid, rubric_copy in snapshot.items():
+                self._rubrics[rid] = rubric_copy
+                if rid in validated_snapshot:
+                    self._validated_ids.add(rid)
+                else:
+                    self._validated_ids.discard(rid)
+
+    def is_validated(self, rubric_id: str) -> bool:
+        """Return True if ``rubric_id`` is registered and known to have passed validation."""
+        with self._lock:
+            return rubric_id in self._rubrics and rubric_id in self._validated_ids
+
+    def get_with_validation_status(self, rubric_id: str) -> tuple[dict[str, Any] | None, bool]:
+        """Atomically retrieve a rubric copy together with its validation status."""
+        with self._lock:
+            found = self._rubrics.get(rubric_id)
+            if found is None:
+                return None, False
+            return copy.deepcopy(found), rubric_id in self._validated_ids
 
     def all_rubrics(self) -> dict[str, dict[str, Any]]:
         with self._lock:

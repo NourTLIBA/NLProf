@@ -1,6 +1,6 @@
 # services/grader
 
-Grading (code sandbox + rubric judge), plagiarism, safety verification, stats. Implements `/v1/grade`, `/v1/verify`, and `/v1/answer-guard` (`/v1/stats` is deferred). Owner: Cylia (WBS 4, 6).
+Grading (code sandbox + rubric judge), plagiarism, safety verification, stats. Implements `/v1/grade`, `/v1/verify`, `/v1/answer-guard`, `/v1/stats`, and `/health`. Owner: Cylia (WBS 4, 6).
 
 See `docs/PLAN.md` for tasks and `contracts/openapi.yaml` for the interface.
 
@@ -37,6 +37,15 @@ Each container runs with:
 - `--cap-drop ALL` and `--security-opt no-new-privileges:true`
 - `--user 10001:10001` (unprivileged non-root UID/GID)
 - Single read-only submission mount (`-v <temp_dir>:/submission:ro`); no Docker socket or host filesystem mounts.
+
+### Concurrency Control
+
+`DockerPythonSandbox` bounds simultaneous container executions with a `threading.BoundedSemaphore` (`max_concurrent_containers`, default `4`) and a finite acquisition timeout (`queue_timeout_seconds`, default `15.0`).
+
+- **Environment variables**: `NLPROF_SANDBOX_MAX_CONCURRENCY` (integer >= 1, default `4`) and `NLPROF_SANDBOX_QUEUE_TIMEOUT_SECONDS` (finite float >= 0, default `15.0`).
+- **Separate timing**: `ExecutionResult.queue_wait_ms` records permit wait time independently of `ExecutionResult.duration_ms` (actual container execution time).
+- **Capacity exhaustion**: When no permit becomes available before `queue_timeout_seconds`, `run()` returns `ExecutionStatus.SANDBOX_ERROR` (`error_type="SandboxCapacityError"`), which `POST /v1/grade` maps to HTTP `503` (`provider_unavailable`) without leaking permits or persisting partial submissions.
+- **Per-test isolation**: Structured `unit_tests` intentionally run one ephemeral container per test rather than batching multiple tests into one container, preserving per-test state isolation, independent timeout/memory/PID budgets, and hidden-test confidentiality.
 
 ### Required Docker Setup
 
@@ -249,9 +258,9 @@ student_safe_payload = to_grade_response_plagiarism("stu_1", report, include_mat
 python -m unittest discover -s services/grader/tests -v
 ```
 
-## Task 4.6 — Grader API (`POST /v1/grade`)
+## Task 4.6 — Grader API (`POST /v1/grade` & `GET /v1/stats`)
 
-The HTTP API for `POST /v1/grade` (plus `GET /health`) is implemented using Python's standard library `http.server.ThreadingHTTPServer` so it runs with zero external web-framework dependencies while conforming strictly to `contracts/openapi.yaml`. (`/v1/stats` is intentionally deferred and not implemented here.)
+The HTTP API for `POST /v1/grade`, `POST /v1/verify`, `POST /v1/answer-guard`, `GET /v1/stats`, and `GET /health` is implemented using Python's standard library `http.server.ThreadingHTTPServer` (with a 30s per-connection socket timeout and 1 MiB body cap) so it runs with zero external web-framework dependencies while conforming strictly to `contracts/openapi.yaml`.
 
 ### Modular Architecture
 
@@ -362,9 +371,13 @@ By default (`NLPROF_LLM_PROVIDER` unset or `none`), `build_dependencies()` leave
 | `NLPROF_OLLAMA_URL` | `http://127.0.0.1:11434` | Ollama base URL (falls back to `OLLAMA_BASE_URL`, `OLLAMA_HOST`) |
 | `NLPROF_LLM_MODEL` | `qwen2.5:3b` | Ollama model tag (falls back to `OLLAMA_MODEL`) |
 | `NLPROF_LLM_TEMPERATURE` | `0.0` | Sampling temperature passed to Ollama `options.temperature` |
-| `NLPROF_LLM_MAX_TOKENS` | `2048` | Max generated tokens passed to Ollama `options.num_predict` |
-| `NLPROF_LLM_TIMEOUT_SECONDS` | `30.0` | HTTP request timeout in seconds (raise e.g. to `180` for CPU-only multi-criterion rubrics) |
-| `NLPROF_LLM_MAX_JSON_RETRIES` | `2` | Retries on invalid/schema-mismatched JSON responses |
+| `NLPROF_LLM_MAX_TOKENS` | `1024` | Max generated tokens passed to Ollama `options.num_predict` |
+| `NLPROF_LLM_TIMEOUT_SECONDS` | `90.0` | HTTP request timeout in seconds (raise further for very large multi-criterion rubrics on CPU) |
+| `NLPROF_LLM_MAX_JSON_RETRIES` | `1` | Retries on invalid/schema-mismatched JSON responses |
+| `NLPROF_OLLAMA_MAX_CONCURRENCY` | `1` | Max simultaneous in-flight requests sent to Ollama (default `1` avoids CPU thread thrashing) |
+| `NLPROF_OLLAMA_QUEUE_TIMEOUT_SECONDS` | *(uses timeout)* | Optional explicit queue wait timeout in seconds when waiting for an Ollama slot |
+
+`TheoryScorer` attaches a per-rubric JSON Schema (`LLMConfig.response_schema`), which `OllamaLLMClient` passes to Ollama's `format` parameter for grammar-constrained structured JSON output alongside host-side validation.
 
 ### Starting the Grader with Ollama (from WSL)
 
@@ -435,3 +448,32 @@ Full grader suite (offline unit tests run everywhere; `TestCodeScorerDockerInteg
 ```bash
 python -m unittest discover -s services/grader/tests -v
 ```
+
+
+## Runtime Configuration, Performance & Troubleshooting
+
+### Service Environment Variables
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `NLPROF_GRADER_HOST` | `0.0.0.0` | HTTP bind host |
+| `NLPROF_GRADER_PORT` | `8003` | HTTP listen port |
+| `NLPROF_ITEMS_JSONL_PATH` | `data/split_v1/train.jsonl,data/split_v1/dev.jsonl` | Runtime QA item JSONL file(s); frozen `split_v1/test.jsonl` is rejected |
+| `NLPROF_RUBRICS_JSONL_PATH` | `data/split_v1/train_rubrics.jsonl,data/split_v1/dev_rubrics.jsonl` | Runtime rubric JSONL file(s); frozen `split_v1/test_rubrics.jsonl` is rejected |
+| `NLPROF_SANDBOX_MAX_CONCURRENCY` | `4` | Max concurrent Docker sandbox containers |
+| `NLPROF_SANDBOX_QUEUE_TIMEOUT_SECONDS` | `15.0` | Max seconds to wait for a sandbox concurrency permit |
+
+### Performance Characteristics
+
+- **Rubric validation**: The canonical JSON Schema validator is cached via `lru_cache`, and `RubricRegistry` tracks validated entries atomically (`get_with_validation_status`) so pre-validated dataset rubrics skip redundant schema validation on `/v1/grade`.
+- **Syntax pre-check**: `code_scorer` runs host-side `ast.parse()` (never executing code) before launching Docker, short-circuiting syntax errors in <1 ms instead of paying container startup overhead.
+- **Docker sandbox concurrency**: Bounded concurrency (`default=4`) achieves ~3.4x throughput speedup on 8-submission bursts compared to sequential execution while preserving all container security restrictions.
+- **Plagiarism & repository scaling**: `/v1/grade` uses O(N) targeted peer comparison (`PlagiarismDetector.check_submission_against_peers`) backed by a thread-safe bounded LRU feature cache (`feature_cache_size=512`), and `InMemorySubmissionRepository` indexes submissions by `(scope_id, kind)` for O(scope_size) lookups. Full-class instructor reports (`check_submissions`) also reuse pre-extracted features.
+- **CPU Ollama latency**: With compact prompts, conciseness constraints, and schema-constrained JSON output (`format`), `qwen2.5:3b` on CPU typically completes single- and multi-criterion grading in ~15–55s; `NLPROF_OLLAMA_MAX_CONCURRENCY=1` prevents concurrent requests from thrashing CPU inference.
+- **Static verification (`/v1/verify`)**: Ruff executes in ~15–30 ms; Bandit's Python CLI startup accounts for most of `/v1/verify` latency (~300–600 ms).
+
+### Troubleshooting
+
+- **HTTP `503` on code grading**: Verify Docker daemon is running (`docker info`) and `nlprof-python-sandbox:latest` is built. If the message mentions sandbox capacity, tune `NLPROF_SANDBOX_MAX_CONCURRENCY` / `NLPROF_SANDBOX_QUEUE_TIMEOUT_SECONDS`.
+- **HTTP `503` on theory grading**: Verify `NLPROF_LLM_PROVIDER=ollama`, Ollama is reachable at `NLPROF_OLLAMA_URL`, and `qwen2.5:3b` is pulled (`ollama list`). Increase `NLPROF_LLM_TIMEOUT_SECONDS` on slow CPU hosts.
+- **HTTP `503` on `/v1/verify`**: Ensure `ruff` and `bandit` are installed in the active Python virtual environment (`pip install -r services/grader/requirements.txt`).

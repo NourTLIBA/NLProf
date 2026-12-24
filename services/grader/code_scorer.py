@@ -299,7 +299,12 @@ _FUNCTION_WORKER_CODE = (
 _ASSERTION_WORKER_CODE = (
     "import contextlib, io, json, sys, traceback, types\n"
     "_orig_stdout = sys.stdout\n"
+    "_orig_dunder_out = sys.__stdout__\n"
+    "_orig_dunder_err = sys.__stderr__\n"
     "_req = json.loads(sys.stdin.read())\n"
+    "_student_src = _req['code']\n"
+    "_tests_src = _req['tests']\n"
+    "del _req\n"
     "try:\n"
     "    sys.stdin.close()\n"
     "except Exception:\n"
@@ -309,7 +314,7 @@ _ASSERTION_WORKER_CODE = (
     "_payload = None\n"
     "_mod = types.ModuleType('student_submission')\n"
     "try:\n"
-    "    _compiled_student = compile(_req['code'], '<student_submission>', 'exec')\n"
+    "    _compiled_student = compile(_student_src, '<student_submission>', 'exec')\n"
     "except BaseException as _exc:\n"
     "    _payload = {\n"
     "        'phase': 'student_compile',\n"
@@ -318,7 +323,10 @@ _ASSERTION_WORKER_CODE = (
     "        'error_message': str(_exc)[:500],\n"
     "    }\n"
     "else:\n"
+    "    del _student_src\n"
     "    try:\n"
+    "        sys.__stdout__ = _buf_out\n"
+    "        sys.__stderr__ = _buf_err\n"
     "        with contextlib.redirect_stdout(_buf_out), contextlib.redirect_stderr(_buf_err):\n"
     "            exec(_compiled_student, _mod.__dict__)\n"
     "    except BaseException as _exc:\n"
@@ -328,6 +336,9 @@ _ASSERTION_WORKER_CODE = (
     "            'error_type': type(_exc).__name__,\n"
     "            'error_message': traceback.format_exc()[-2000:],\n"
     "        }\n"
+    "    finally:\n"
+    "        sys.__stdout__ = _orig_dunder_out\n"
+    "        sys.__stderr__ = _orig_dunder_err\n"
     "if _payload is None:\n"
     "    _test_ns = {\n"
     "        '__name__': '__main__',\n"
@@ -337,7 +348,7 @@ _ASSERTION_WORKER_CODE = (
     "        if not (_k.startswith('__') and _k.endswith('__')):\n"
     "            _test_ns[_k] = _v\n"
     "    try:\n"
-    "        _compiled_tests = compile(_req['tests'], '<instructor_tests>', 'exec')\n"
+    "        _compiled_tests = compile(_tests_src, '<instructor_tests>', 'exec')\n"
     "    except BaseException as _exc:\n"
     "        _payload = {\n"
     "            'phase': 'test_compile',\n"
@@ -347,6 +358,8 @@ _ASSERTION_WORKER_CODE = (
     "        }\n"
     "    else:\n"
     "        try:\n"
+    "            sys.__stdout__ = _buf_out\n"
+    "            sys.__stderr__ = _buf_err\n"
     "            with contextlib.redirect_stdout(_buf_out), contextlib.redirect_stderr(_buf_err):\n"
     "                exec(_compiled_tests, _test_ns)\n"
     "        except AssertionError:\n"
@@ -368,6 +381,9 @@ _ASSERTION_WORKER_CODE = (
     "                'phase': 'test_exec',\n"
     "                'passed': True,\n"
     "            }\n"
+    "        finally:\n"
+    "            sys.__stdout__ = _orig_dunder_out\n"
+    "            sys.__stderr__ = _orig_dunder_err\n"
     "_orig_stdout.write(json.dumps(_payload) + '\\n')\n"
     "_orig_stdout.flush()\n"
 )
@@ -933,6 +949,25 @@ def _derive_grading_status(results: list[TeacherTestResult]) -> tuple[GradingSta
     return GradingStatus.FAILED, None
 
 
+def _precheck_student_syntax(code: str) -> tuple[str, str, ExecutionStatus] | None:
+    """Perform a static host-side syntax pre-check using ``ast.parse()`` only.
+
+    Never executes student code. Returns ``(error_type, error_message, execution_status)``
+    when the source fails syntax parsing (or contains null bytes), or ``None`` if
+    parsing succeeds (or raises a non-null-byte ``ValueError``, which is deferred
+    to Docker execution rather than being misclassified as a syntax error).
+    """
+    try:
+        ast.parse(code, filename="<student_submission>")
+    except SyntaxError as exc:
+        return type(exc).__name__, str(exc)[:500], ExecutionStatus.SYNTAX_ERROR
+    except ValueError as exc:
+        if "\x00" in code:
+            return "ValueError", str(exc)[:500], ExecutionStatus.RUNTIME_ERROR
+        return None
+    return None
+
+
 def _build_summary_feedback(
     status: GradingStatus,
     passed_tests: int,
@@ -1001,6 +1036,30 @@ def score_criterion_report(
                     feedback="Submission is empty.",
                     error_type="EmptySubmissionError",
                     error_message="Submitted code is empty or whitespace-only.",
+                )
+            )
+    elif (syntax_err := _precheck_student_syntax(code)) is not None:
+        err_type, err_msg, exec_status = syntax_err
+        feedback = (
+            "Submission contains a syntax error."
+            if exec_status == ExecutionStatus.SYNTAX_ERROR
+            else f"Submission raised {err_type} during execution."
+        )
+        for test in code_tests:
+            teacher_results.append(
+                TeacherTestResult(
+                    test_id=str(test["test_id"]),
+                    name=str(test.get("name") or test["test_id"]),
+                    visibility=str(test["visibility"]),
+                    interface=str(test.get("interface", "function")),
+                    passed=False,
+                    outcome=TestOutcome.EXECUTION_ERROR,
+                    awarded_points=0.0,
+                    max_points=max(0.0, float(test["points"])),
+                    feedback=feedback,
+                    execution_status=exec_status,
+                    error_type=err_type,
+                    error_message=err_msg,
                 )
             )
     else:
@@ -1243,6 +1302,35 @@ def score_assertion_script_report(
             status=GradingStatus.EXECUTION_ERROR,
             summary_feedback="Submission is empty. Provide valid Python code.",
             error_type="EmptySubmissionError",
+        )
+
+    syntax_err = _precheck_student_syntax(code)
+    if syntax_err is not None:
+        err_type, err_msg, exec_status = syntax_err
+        reported_err = "SyntaxError" if err_type in ("SyntaxError", "IndentationError", "TabError") else err_type
+        student_feedback = "Submission contains a syntax error and could not be executed."
+        teacher_res = TeacherTestResult(
+            test_id=test_id,
+            name=criterion_name,
+            visibility="hidden",
+            interface="assertion_script",
+            passed=False,
+            outcome=TestOutcome.EXECUTION_ERROR,
+            awarded_points=0.0,
+            max_points=max_points,
+            feedback=student_feedback,
+            execution_status=exec_status,
+            error_type=reported_err,
+            error_message=err_msg,
+        )
+        return _build_single_hidden_report(
+            criterion_id=criterion_id,
+            criterion_name=criterion_name,
+            max_points=max_points,
+            teacher_result=teacher_res,
+            status=GradingStatus.EXECUTION_ERROR,
+            summary_feedback=student_feedback,
+            error_type=reported_err,
         )
 
     runner = sandbox or DockerPythonSandbox()
