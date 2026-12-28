@@ -1,16 +1,19 @@
 # NLProf: state of advancement and next steps
 
-_Last updated: Wednesday 9 December 2026 (branch `nour`). Update this file whenever a milestone task lands._
+_Last updated: Monday 28 December 2026. Update this file whenever a milestone task lands._
+
+**Ordered steps for Nour and Randa: [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md).**
 
 ## Where we are
 
 | Milestone | Date | Status |
 |---|---|---|
-| M0 Kick-off, contracts frozen | Sat 12 Dec | **In progress.** Skeleton, CI, contract v1, docker-compose and mock server done on `nour`. Missing: owner reviews of the contract, the 20-item seed set (Abderraouf, 5.1), rubric format sign-off (Cylia, 4.1). |
-| M1 Data ready | Thu 17 Dec | Not started, except the MoE dataset builder (ready, waiting for data). |
-| M2–M6 | 22 Dec → demo | Not started. |
-
-Note: the GitHub repository was still empty on 9 Dec. Everything below lives on the `nour` branch until it is pushed and merged into `main`.
+| M0 Contracts frozen | Sat 12 Dec | Merged, but the contract is not frozen: PR 3 changes `/v1/stats`, and three owner reviews are missing. |
+| M1 Data ready | Thu 17 Dec | Dataset v1 (387 items) and its split are in PR 2, not merged. The course chunks are not in the repo. Expert training sets are not built. |
+| M2 Both approaches end to end | Tue 22 Dec | **Late.** RAG is on `massa`, the grader is in PR 3; the MoE service and the front-end do not exist yet. |
+| M3 Evaluated and hardened | Sun 27 Dec | **Late.** The harness is in PR 2; no evaluation has been run. |
+| M4 Paper complete | Tue 29 Dec | No section written yet. |
+| M5, M6 | 31 Dec, demo | Not started. |
 
 ## What exists now
 
@@ -30,30 +33,11 @@ Checked on 9 Dec: `ruff` clean, 23 tests pass, `docker compose up --wait` brings
 - **Base model (2.1)**: `Qwen/Qwen3-4B-Instruct-2507` in 4-bit NF4 with fp16 compute, shared with the RAG approach. Reasons, alternatives (Qwen3.5-4B, Gemma 4 E4B, Qwen2.5-3B as fallback, Phi-4-mini) and estimated memory are in `services/moe/MODEL_CHOICE.md`. Real T4 numbers are still to measure with `services/moe/bench/bench_model.py`.
 - **Expert and router sets (2.2)**: `services/moe/data_prep/build_expert_sets.py` turns Q&A items, course chunks and graded submissions into four chat-format training sets (explainer, summariser, exercise, feedback) and a labelled router set, and never uses test-split items. Tested. `services/moe/DATASET_CARD.md` explains how each set reaches 200 examples.
 
-### Other members
+### Other members (on their branches, not on `main`)
 
-Nothing merged yet. Each member's task list is in `README.md`.
+- **Massa**: RAG service (`services/rag`) and three notebooks on `massa`. No pull request yet.
+- **Cylia**: grader, sandbox, plagiarism check, `/v1/verify` and answer guard in PR 3.
+- **Abderraouf**: dataset v1, rubrics, split, 30 simulated submissions, 20 red-team prompts and the evaluation harness in PR 2. CI is red on lint.
+- **Randa**: no commits yet.
 
-## Next steps
-
-### Before M0 (Sat 12 Dec)
-
-1. **Push** the `nour` branch and open a PR into `main`; merge once CI is green so every branch starts from the same base (`git pull origin main` on each branch).
-2. **Contract review**: Massa, Cylia, Abderraouf and Randa each read the endpoints they use and tick their line in `contracts/CHANGELOG.md`. Then the contract is frozen.
-3. **Seed set (Abderraouf, 5.1)**: 20 items in `data/qa/seed.jsonl`. This unblocks the MoE builder, the grader tests and the harness.
-4. **Rubric format (Cylia, 4.1)**: confirm `contracts/schemas/rubric.json` or propose changes before the freeze.
-5. **Front-end skeleton (Randa, 7.1)**: point it at the mock (`http://localhost:8001` etc.).
-6. **Nour, 2.1**: run `bench_model.py` on a Colab/Kaggle T4, fill in the "Measured" column of `MODEL_CHOICE.md`, tick 2.1. If peak training memory is above 14 GB, switch to the fallback model and tell Massa (same base for RAG).
-
-### Towards M1 (Thu 17 Dec)
-
-- Nour, 2.2: rerun the builder when the seed set and dataset v1 land; generate teacher summaries for `summariser_todo.jsonl` and synthetic graded answers for `feedback.jsonl`; reach 200 per expert.
-- Nour, 2.3 (Fri 18 Dec): router v1, sentence embeddings + logistic regression on `router.jsonl`, 100 held-out requests, ≥ 90% accuracy, confusion matrix saved.
-- Massa: corpus chunked (3.3) and `/v1/retrieve` live (3.4). The MoE summariser set depends on the chunks.
-- Abderraouf: dataset v1 ≥ 300 items and the frozen test split (5.3, 5.4).
-
-### Risks to watch
-
-- **Repository not pushed yet**: nobody else can start from the shared skeleton until `nour` is on GitHub and merged.
-- **GPU time**: QLoRA for four experts needs about four T4 sessions; book Colab/Kaggle time early (2.4 is Sat 19 Dec).
-- **Seed data late**: 2.2, 4.3 and 5.6 all depend on 5.1; if it slips past Sat 12 Dec, use the mock item in `services/mock/fixtures.py` to keep building.
+Merge order without conflicts: PR 2, PR 3, then `massa`.

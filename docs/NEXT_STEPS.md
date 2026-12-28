@@ -1,0 +1,105 @@
+# Next steps: Nour and Randa
+
+_Written Monday 28 December 2026, from the state of GitHub that evening. Internal freeze: Thursday 31 December, 23:59. Hard deadline: Saturday 2 January 2027, 23:59._
+
+**A step is one atomic increment:** one person, one sitting, one visible output, one commit. Tick the box in the commit that finishes the step. Steps are in order of urgency. Task numbers in brackets refer to `README.md`.
+
+## Where the repo stands
+
+| Member | README tasks ticked on `main` | Work on their branch, not on `main` yet |
+|---|---|---|
+| Nour | 2 of 13 | nothing new since 9 December |
+| Massa | 8 of 9 | RAG service and 3 notebooks on `massa`; CI green, **no pull request** |
+| Cylia | 7 of 9 | grader, plus an answer guard (6.2, not ticked), in PR 3; CI green |
+| Abderraouf | 0 of 9 | files for 5.1 to 5.6 and 6.3 in PR 2; **CI red** (lint, after the harness commit) |
+| Randa | 0 of 9 | no commits on `randa` yet |
+
+`main` has only received README edits since PR 1 was merged on 9 December. On `main`, all three services are still mocks. There is no front-end, no paper section and no result file on any branch.
+
+### Problems found while checking
+
+1. **Test-set leak in the MoE data builder.** `dataset_v1.jsonl` has no `split` field (the split is in `data/split_v1/`), so the builder treats every item as training data. Run on Abderraouf's data, it put 68 of the 68 frozen test questions into the training sets, labelled dev questions as train, and counted 19 seed questions twice. No expert has been trained yet, so nothing is contaminated. Fixed by N1.
+2. **Merge order matters.** PR 2, then PR 3, then `massa` merges without conflicts. If PR 3 goes in before PR 2, PR 2 conflicts in 8 files.
+3. **The dashboard lost its data.** PR 3 replaces the `/v1/stats` response: `per_topic`, `common_mistakes` and `plagiarism_flags` are gone, and only submission counts remain. Task 7.5 needs those fields. See N4 and R10.
+4. **The course chunks are not in the repo.** The summariser training set needs them (N10).
+
+## Nour
+
+### Tuesday 29 December: unblock everyone
+
+- [ ] **N1** (2.2) Make the dataset builder respect `data/split_v1/` and skip duplicates. _Done when: a test proves that no test, dev or kept-apart item is in the training rows._
+- [ ] **N2** (2.2) Make the builder read `eval/simulated_submissions.jsonl`. _Done when: `feedback.jsonl` is not empty and a test covers the format._
+- [ ] **N3** (1.4) Merge PR 2 into `main`, first. _Needs: Abderraouf's lint fix. Done when: `main` is green with the dataset on it._
+- [ ] **N4** (1.2) Settle `/v1/stats` with Cylia: put the three dashboard fields back, or agree that the dashboard uses another source. _Done when: the decision is in `contracts/CHANGELOG.md`._
+- [ ] **N5** (1.4) Merge PR 3 into `main`. _Needs: N3, N4._
+- [ ] **N6** (1.4) Get a pull request opened from `massa` and merge it. _Needs: N5._
+- [ ] **N7** (2.1) Run `bench_model.py` on a Colab or Kaggle T4 and fill in the "Measured" column of `MODEL_CHOICE.md`. _Done when: the result JSON is in `results/`._
+- [ ] **N8** (2.3) Build the router set with 100 held-out requests whose phrasings are not in the training part. _Done when: both files are written by a script with a fixed seed._
+- [ ] **N9** (2.3) Train router v1 and save accuracy and the confusion matrix. _Done when: `results/router.md` exists, whatever the score is._
+- [ ] **N10** (2.2) Get the chunk file from Massa and write 200 teacher summaries, 10% checked by hand. _Done when: `summariser.jsonl` has at least 200 rows._
+- [ ] **N11** (2.2) Expand the feedback set with synthetic graded answers on train items only. _Done when: `feedback.jsonl` has at least 200 rows and the dataset card says which are synthetic._
+
+### Wednesday 30 December: approach B runs
+
+- [ ] **N12** (2.4) Write one QLoRA training script that takes the expert name as an argument. _Done when: a 10-step run finishes on a T4._
+- [ ] **N13** (2.4) Train the explainer. _Done when: the adapter is on the Hugging Face Hub and the loss curve is in `results/`._
+- [ ] **N14** (2.5) Train the exercise generator. _Same condition._
+- [ ] **N15** (2.4) Train the summariser. _Same condition. Needs: N10._
+- [ ] **N16** (2.5) Train the feedback expert. _Same condition. Needs: N11._
+- [ ] **N17** (2.6) Serve `/v1/chat` from `services/moe`: router, then expert, then answer. _Done when: contract tests pass with a stand-in generator._
+- [ ] **N18** (2.6) Serve `/v1/exercises`. _Done when: contract tests pass._
+- [ ] **N19** (2.6) Load the real model and adapters in the service. _Done when: one real answer per expert is saved in `results/`._
+- [ ] **N20** (1.4) Replace the mocks in `docker-compose.yml` with the real services and run the smoke test. _Done when: the output is in `docs/integration.md`._
+
+**Cut line, Wednesday 20:00.** If an expert is not trained by then, serve it as the shared base model with that expert's system prompt, and say so in the paper. A working router with some untrained experts can be demonstrated; an unfinished service cannot.
+
+### Thursday 31 December: write and freeze
+
+- [ ] **N21** (2.7) Run the ablation: learned router, oracle routing, single adapter. _Done when: `results/moe_ablation.md` exists. First step to drop if time runs out._
+- [ ] **N22** Paper: system architecture section. _Can be written before any result exists._
+- [ ] **N23** Paper: Approach B method section.
+- [ ] **N24** Paper: model card.
+- [ ] **N25** (1.5) Build the archive and open it on another machine.
+- [ ] **N26** (1.5) Submit on Google Classroom. _At the latest Friday 1 January._
+
+## Randa
+
+Nothing here waits for the real services: every page can be built against the mock server (`cd services/mock && SERVICE=all uvicorn app:app --port 8000`).
+
+### Tuesday 29 December: a front-end that runs
+
+- [ ] **R1** Update the branch: `git checkout randa && git pull origin main`. _Done when: `services/mock` is on `randa`._
+- [ ] **R2** (7.1) Streamlit skeleton with empty Chat, Exercises and Dashboard pages, reading the service addresses from the environment. _Done when: `streamlit run` opens it and `/health` of the mock is shown._
+- [ ] **R3** (7.2) Chat page: send a message, show the answer with Markdown, LaTeX and highlighted code.
+- [ ] **R4** (7.2) Show the sources (document and page) under each answer.
+- [ ] **R5** (7.3) RAG / MoE switch that changes the address called, and shows which expert answered.
+- [ ] **R6** (7.4) Exercise page: choose topic, type and difficulty, then show the generated exercise.
+- [ ] **R7** (7.4) Submit an answer to `/v1/grade` and show score, criteria and feedback.
+- [ ] **R8** (7.1) `services/frontend/Dockerfile`. _Done when: `docker compose --profile frontend up` serves port 8501._
+- [ ] **R9** (7.7) Put the course paper template in `paper/` and check that it compiles. _Everyone's sections depend on this._
+
+### Wednesday 30 December: dashboard and text
+
+- [ ] **R10** (7.5) Dashboard: show what `/v1/stats` returns. _Needs: the decision in N4 for per-topic scores, common mistakes and plagiarism flags._
+- [ ] **R11** (7.5) CSV export of the dashboard table.
+- [ ] **R12** (1.2) Tick the front-end line in `contracts/CHANGELOG.md` after using the endpoints.
+- [ ] **R13** (7.7) Paper: introduction.
+- [ ] **R14** (7.7) Paper: related work.
+- [ ] **R15** (7.8) Pilot: 5 classmates, short quiz and helpfulness form. _Done when: `results/pilot.md` holds the real answers. If it cannot be held in time, the paper says that it was not run._
+- [ ] **R16** (7.6) `docs/demo_script.md`: 10 minutes, who says what.
+
+### Thursday 31 December: assemble and freeze
+
+- [ ] **R17** (7.6) Screenshots of each page with the real services. _Needs: N20._
+- [ ] **R18** (7.7) Paper: abstract and conclusion. _Needs: the evaluation results (5.7)._
+- [ ] **R19** (7.7) Assemble all sections and check that every number matches `results/`.
+- [ ] **R20** (7.9) Commit the minutes of the Sunday meetings that took place.
+
+## What these steps need from the others
+
+| Who | What | Blocks |
+|---|---|---|
+| Abderraouf | Make `ruff` pass on PR 2 | N3, and every merge after it |
+| Massa | Open a pull request from `massa`; share the chunk file | N6, N10 |
+| Cylia | Agree on the `/v1/stats` fields | N4, N5, R10 |
+| Abderraouf | Run the harness on both approaches (5.7) once N20 is done | R18, R19 |
