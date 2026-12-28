@@ -34,8 +34,10 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 - [ ] **N5** (1.4) Merge PR 3 into `main`. _Needs: N3, N4._
 - [ ] **N6** (1.4) Get a pull request opened from `massa` and merge it. _Needs: N5._
 - [ ] **N7** (2.1) Run `bench_model.py` on a Colab or Kaggle T4 and fill in the "Measured" column of `MODEL_CHOICE.md`. _Done when: the result JSON is in `results/`._
-- [ ] **N8** (2.3) Build the router set with 100 held-out requests whose phrasings are not in the training part. _Done when: both files are written by a script with a fixed seed._
-- [ ] **N9** (2.3) Train router v1 and save accuracy and the confusion matrix. _Done when: `results/router.md` exists, whatever the score is._
+- [x] **N8** (2.3) Build the router set: a scripted training set with a fixed seed, and 100 hand-written held-out requests that are not in it.
+- [x] **N9** (2.3) Train router v1 and save accuracy and the confusion matrix. _Result: 85% on the held-out requests, below the 90% target. Most errors are feedback requests sent to the explainer. See `results/router.md`._
+- [ ] **N9b** (2.3) Collect 100 new requests from the five team members (20 each, 4 per task), as a fresh test set. _The first 100 have been looked at, so they can guide improvements but can no longer give the final score._
+- [ ] **N9c** (2.3) Improve the feedback class and measure router v2 once on the new set. _Needs: N9b. Task 2.3 is done at 90% or more._
 - [ ] **N10** (2.2) Get the chunk file from Massa and write 200 teacher summaries, 10% checked by hand. _Done when: `summariser.jsonl` has at least 200 rows._
 - [ ] **N11** (2.2) Expand the feedback set with synthetic graded answers on train items only. _Done when: `feedback.jsonl` has at least 200 rows and the dataset card says which are synthetic._
 

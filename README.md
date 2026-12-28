@@ -51,7 +51,7 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 - [x] 1.3 `docker-compose.yml` starting every service (mocks allowed) · Sat 12 Dec (mock server in `services/mock`)
 - [ ] 2.1 Base model choice (e.g. Qwen2.5-3B-Instruct, 4-bit) with VRAM and speed notes in `services/moe/MODEL_CHOICE.md` · Sat 12 Dec. _Decided: Qwen3-4B-Instruct-2507, 4-bit; run `bench_model.py` on a T4 to fill in the measured numbers_
 - [ ] 2.2 Four expert training sets (≥ 200 examples each) + dataset card · Thu 17 Dec (M1). _Builder and dataset card done; sets fill up as 5.1, 5.3, 3.3 and 5.5 land_
-- [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec
+- [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec. _v1 trained: 85%, see [`results/router.md`](results/router.md)_
 - [ ] 2.4 QLoRA experts 1–2 (explainer, summariser) · Sat 19 Dec
 - [ ] 2.5 QLoRA experts 3–4 (exercise generator, grading feedback) · Mon 21 Dec
 - [ ] 2.6 `services/moe` serves `/v1/chat` and `/v1/exercises`, contract tests pass · Tue 22 Dec (M2)
@@ -139,7 +139,7 @@ docker compose down
 
 Until your service is real, build against the mock: `cd services/mock && SERVICE=all uvicorn app:app --port 8000`. To check your own responses against the contract in your tests: `from tests.contract import response_validator`.
 
-Where things stand and what comes next: [`CONTEXT.md`](CONTEXT.md).
+Where things stand: [`CONTEXT.md`](CONTEXT.md). Ordered next steps for Nour and Randa: [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md).
 
 **Rules**
 
