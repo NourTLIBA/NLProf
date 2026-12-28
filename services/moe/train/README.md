@@ -3,7 +3,7 @@
 Choose a T4 GPU runtime, then run these cells in order. The first two steps (N7 and the check in N12) come before any full training run.
 
 ```bash
-!git clone -b claude/project-thread-rarcy6 https://github.com/NourTLIBA/NLProf.git
+!git clone -b nour https://github.com/NourTLIBA/NLProf.git
 %cd NLProf
 !pip install -q -r services/moe/train/requirements.txt
 ```
