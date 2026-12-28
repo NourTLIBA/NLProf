@@ -33,7 +33,7 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 - [ ] **N4** (1.2) Settle `/v1/stats` with Cylia: put the three dashboard fields back, or agree that the dashboard uses another source. _Done when: the decision is in `contracts/CHANGELOG.md`._
 - [ ] **N5** (1.4) Merge PR 3 into `main`. _Needs: N3, N4._
 - [ ] **N6** (1.4) Get a pull request opened from `massa` and merge it. _Needs: N5._
-- [ ] **N7** (2.1) Run `bench_model.py` on a Colab or Kaggle T4 and fill in the "Measured" column of `MODEL_CHOICE.md`. _Done when: the result JSON is in `results/`._
+- [ ] **N7** (2.1) Run `bench_model.py` on a Colab or Kaggle T4 and fill in the "Measured" column of `MODEL_CHOICE.md`. _Done when: the result JSON is in `results/`. Cells to run: [`services/moe/train/README.md`](../services/moe/train/README.md)._
 - [x] **N8** (2.3) Build the router set: a scripted training set with a fixed seed, and 100 hand-written held-out requests that are not in it.
 - [x] **N9** (2.3) Train router v1 and save accuracy and the confusion matrix. _Result: 85% on the held-out requests, below the 90% target. Most errors are feedback requests sent to the explainer. See `results/router.md`._
 - [ ] **N9b** (2.3) Collect 100 new requests from the five team members (20 each, 4 per task), as a fresh test set. _The first 100 have been looked at, so they can guide improvements but can no longer give the final score._
@@ -43,7 +43,7 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 
 ### Wednesday 30 December: approach B runs
 
-- [ ] **N12** (2.4) Write one QLoRA training script that takes the expert name as an argument. _Done when: a 10-step run finishes on a T4._
+- [ ] **N12** (2.4) Write one QLoRA training script that takes the expert name as an argument. _Script written on 28 December and tested by training a tiny model on a CPU. Done when: a 10-step run finishes on a T4 ([cells to run](../services/moe/train/README.md))._
 - [ ] **N13** (2.4) Train the explainer. _Done when: the adapter is on the Hugging Face Hub and the loss curve is in `results/`._
 - [ ] **N14** (2.5) Train the exercise generator. _Same condition._
 - [ ] **N15** (2.4) Train the summariser. _Same condition. Needs: N10._
@@ -59,7 +59,7 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 ### Thursday 31 December: write and freeze
 
 - [ ] **N21** (2.7) Run the ablation: learned router, oracle routing, single adapter. _Done when: `results/moe_ablation.md` exists. First step to drop if time runs out._
-- [ ] **N22** Paper: system architecture section. _Can be written before any result exists._
+- [x] **N22** Paper: system architecture section. _Drafted in `paper/sections/04_system_architecture.md`; two statements to check after N4 and N20 are listed at its end._
 - [ ] **N23** Paper: Approach B method section.
 - [ ] **N24** Paper: model card.
 - [ ] **N25** (1.5) Build the archive and open it on another machine.

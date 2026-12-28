@@ -45,7 +45,7 @@ Estimates come from public QLoRA memory tables for 3–4B models (for example Un
 
 ```bash
 # In a Colab/Kaggle notebook with a T4 GPU
-!pip install -q "transformers>=4.51" "peft>=0.13" "bitsandbytes>=0.44" accelerate
+!pip install -q -r services/moe/train/requirements.txt
 !python services/moe/bench/bench_model.py --model Qwen/Qwen3-4B-Instruct-2507 --out results/model_bench_qwen3_4b.json
 ```
 
