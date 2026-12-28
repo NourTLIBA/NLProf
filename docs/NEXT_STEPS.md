@@ -19,7 +19,7 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 ### Problems found while checking
 
 1. **Test-set leak in the MoE data builder.** `dataset_v1.jsonl` has no `split` field (the split is in `data/split_v1/`), so the builder treats every item as training data. Run on Abderraouf's data, it put 68 of the 68 frozen test questions into the training sets, labelled dev questions as train, and counted 19 seed questions twice. No expert has been trained yet, so nothing is contaminated. Fixed by N1 (28 December): on the same data the training sets now hold 260 train items, with 0 test, 0 dev and 0 duplicate questions.
-2. **Merge order matters.** PR 2, then PR 3, then `massa` merges without conflicts. If PR 3 goes in before PR 2, PR 2 conflicts in 8 files.
+2. **Merge order matters.** PR 2, then PR 3, then `massa` merges without conflicts. If PR 3 goes in before PR 2, PR 2 conflicts in 8 files. The branch `claude/project-thread-rarcy6` (Nour's steps) goes **last**: merged after the other three it has no conflict, merged first it makes PR 2 conflict in 9 files. It is on hold, without a pull request, until then.
 3. **The dashboard lost its data.** PR 3 replaces the `/v1/stats` response: `per_topic`, `common_mistakes` and `plagiarism_flags` are gone, and only submission counts remain. Task 7.5 needs those fields. See N4 and R10.
 4. **The course chunks are not in the repo.** The summariser training set needs them (N10).
 
@@ -33,6 +33,7 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 - [ ] **N4** (1.2) Settle `/v1/stats` with Cylia: put the three dashboard fields back, or agree that the dashboard uses another source. _Done when: the decision is in `contracts/CHANGELOG.md`._
 - [ ] **N5** (1.4) Merge PR 3 into `main`. _Needs: N3, N4._
 - [ ] **N6** (1.4) Get a pull request opened from `massa` and merge it. _Needs: N5._
+- [ ] **N6b** (1.4) Open the pull request for `claude/project-thread-rarcy6` and merge it. _Needs: N3, N5, N6._
 - [ ] **N7** (2.1) Run `bench_model.py` on a Colab or Kaggle T4 and fill in the "Measured" column of `MODEL_CHOICE.md`. _Done when: the result JSON is in `results/`. Cells to run: [`services/moe/train/README.md`](../services/moe/train/README.md)._
 - [x] **N8** (2.3) Build the router set: a scripted training set with a fixed seed, and 100 hand-written held-out requests that are not in it.
 - [x] **N9** (2.3) Train router v1 and save accuracy and the confusion matrix. _Result: 85% on the held-out requests, below the 90% target. Most errors are feedback requests sent to the explainer. See `results/router.md`._
