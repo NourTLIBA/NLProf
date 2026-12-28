@@ -1,6 +1,13 @@
 # Dataset card: MoE expert training sets (task 2.2)
 
-Status: **pipeline ready, data pending.** The builder (`data_prep/build_expert_sets.py`) runs and is tested; the sets fill up as the seed set (5.1), dataset v1 (5.3), the chunked corpus (3.3) and the simulated submissions (5.5) land. Target: at least 200 examples per expert by Thu 17 Dec (M1).
+Status (28 December 2026): **two of four sets reach the target of 200.** Row counts when the builder runs on the data of PR 2 (dataset v1, split v1, 30 simulated submissions):
+
+| Expert | Train rows | Dev rows | Still needed |
+|---|---|---|---|
+| explainer | 260 | 55 | – |
+| exercise | 260 | 55 | – |
+| feedback | 18 | 12 | synthetic graded answers |
+| summariser | 0 | 0 | course chunks, then teacher summaries |
 
 ## Files
 
@@ -12,6 +19,7 @@ Generated in `services/moe/data/experts/` (git-ignored if large; push to the Hug
 | `exercise.jsonl` | exercise generator | Q&A items: topic + difficulty request → question, answer, rubric (JSON) | ≥ 200 |
 | `feedback.jsonl` | grading feedback | graded submissions (5.5) + synthetic partial/wrong answers | ≥ 200 |
 | `summariser.jsonl` | summariser | course chunks + teacher-written summaries | ≥ 200 |
+| `<expert>_dev.jsonl` | same expert | dev-split rows, for validation loss only | – |
 | `summariser_todo.jsonl` | (work queue) | chunks still waiting for a teacher summary | – |
 | `router.jsonl` | router (2.3) | every user prompt above, labelled, plus "general" chit-chat | ≥ 1,000 |
 
@@ -28,7 +36,7 @@ Chat format, one JSON object per line: `messages` (system, user, assistant), plu
 
 ## Leakage rule
 
-Items in the frozen **test** split (5.4) are never written to any training set. The builder drops them; `test_build_expert_sets.py` checks this.
+The split comes from `data/split_v1/split.json`. Training files hold **train** items only and dev items go to separate `_dev` files. Test items, the four items kept apart and any item missing from the split file are dropped, and repeated questions are used once. `test_build_expert_sets.py` checks this.
 
 ## Known limitations
 

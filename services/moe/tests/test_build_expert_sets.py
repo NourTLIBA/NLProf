@@ -1,7 +1,7 @@
 import json
 
 from services.mock.fixtures import SEED_ITEM
-from services.moe.data_prep.build_expert_sets import build, write
+from services.moe.data_prep.build_expert_sets import build, load_items, write
 
 
 def _jsonl(path, rows):
@@ -45,3 +45,53 @@ def test_build_from_seed(tmp_path):
 def test_empty_repo_is_fine(tmp_path):
     out = build(tmp_path)
     assert out["explainer"] == [] and {r["label"] for r in out["router"]} == {"general"}
+
+
+def _item(item_id, question, **extra):
+    return {**SEED_ITEM, "id": item_id, "question_md": question, "rubric_id": "RUB1", **extra}
+
+
+def test_split_file_keeps_test_dev_and_excluded_items_out_of_training(tmp_path):
+    items = [_item(i, f"Question {i}?") for i in ("A", "B", "C", "D", "E")]
+    _jsonl(tmp_path / "data/qa/dataset_v1.jsonl", items)
+    # the seed file repeats A, once with the same id and once under another id
+    _jsonl(tmp_path / "data/qa/seed_v0.jsonl", [items[0], _item("A2", "Question A?")])
+    split = {"A": "train", "A2": "train", "B": "dev", "C": "test", "D": "excluded"}  # E is missing on purpose
+    (tmp_path / "data/split_v1").mkdir()
+    (tmp_path / "data/split_v1/split.json").write_text(json.dumps({"split": split}))
+
+    assert [(it["id"], it["split"]) for it in load_items(tmp_path)] == [("A", "train"), ("B", "dev")]
+
+    dest = tmp_path / "experts"
+    stats = write(build(tmp_path), dest)
+    for expert in ("explainer", "exercise"):
+        assert stats[expert] == 1 and stats[f"{expert}_dev"] == 1
+        train = (dest / f"{expert}.jsonl").read_text(encoding="utf-8")
+        assert "Question A?" in train
+        assert not any(f"Question {i}?" in train for i in "BCDE")
+    router = (dest / "router.jsonl").read_text(encoding="utf-8")
+    assert not any(f"Question {i}?" in router for i in "CDE")
+
+
+def test_nested_submissions_and_rubrics(tmp_path):
+    _jsonl(tmp_path / "data/qa/dataset_v1.jsonl", [_item("A", "Question A?")])
+    criteria = [{"name": "Main idea", "points": 1, "expected": "variance", "type": "concept"}]
+    _jsonl(tmp_path / "data/rubrics/rubrics_v1.jsonl", [{"id": "RUB1", "criteria": criteria}])
+    _jsonl(
+        tmp_path / "eval/simulated_submissions.jsonl",
+        [
+            {
+                "submission_id": "SUB1",
+                "request": {"item_id": "A", "student_id": "S1", "answer_text": "My text", "answer_code": "x = 1"},
+                "expected": {
+                    "criteria": [{"name": "Main idea", "points": 1, "awarded": 0.5, "comment": "partly"}],
+                    "feedback_md": "Say why.",
+                },
+            }
+        ],
+    )
+    out = build(tmp_path)
+    _, user, assistant = (m["content"] for m in out["feedback"][0]["messages"])
+    assert "My text" in user and "x = 1" in user
+    assert "0.5/1" in assistant and "Say why." in assistant
+    assert json.loads(out["exercise"][0]["messages"][-1]["content"])["rubric"] == criteria

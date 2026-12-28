@@ -18,7 +18,7 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 
 ### Problems found while checking
 
-1. **Test-set leak in the MoE data builder.** `dataset_v1.jsonl` has no `split` field (the split is in `data/split_v1/`), so the builder treats every item as training data. Run on Abderraouf's data, it put 68 of the 68 frozen test questions into the training sets, labelled dev questions as train, and counted 19 seed questions twice. No expert has been trained yet, so nothing is contaminated. Fixed by N1.
+1. **Test-set leak in the MoE data builder.** `dataset_v1.jsonl` has no `split` field (the split is in `data/split_v1/`), so the builder treats every item as training data. Run on Abderraouf's data, it put 68 of the 68 frozen test questions into the training sets, labelled dev questions as train, and counted 19 seed questions twice. No expert has been trained yet, so nothing is contaminated. Fixed by N1 (28 December): on the same data the training sets now hold 260 train items, with 0 test, 0 dev and 0 duplicate questions.
 2. **Merge order matters.** PR 2, then PR 3, then `massa` merges without conflicts. If PR 3 goes in before PR 2, PR 2 conflicts in 8 files.
 3. **The dashboard lost its data.** PR 3 replaces the `/v1/stats` response: `per_topic`, `common_mistakes` and `plagiarism_flags` are gone, and only submission counts remain. Task 7.5 needs those fields. See N4 and R10.
 4. **The course chunks are not in the repo.** The summariser training set needs them (N10).
@@ -27,8 +27,8 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 
 ### Tuesday 29 December: unblock everyone
 
-- [ ] **N1** (2.2) Make the dataset builder respect `data/split_v1/` and skip duplicates. _Done when: a test proves that no test, dev or kept-apart item is in the training rows._
-- [ ] **N2** (2.2) Make the builder read `eval/simulated_submissions.jsonl`. _Done when: `feedback.jsonl` is not empty and a test covers the format._
+- [x] **N1** (2.2) Make the dataset builder respect `data/split_v1/` and skip duplicates. _Done when: a test proves that no test, dev or kept-apart item is in the training rows._
+- [x] **N2** (2.2) Make the builder read `eval/simulated_submissions.jsonl`. _Done when: `feedback.jsonl` is not empty and a test covers the format._
 - [ ] **N3** (1.4) Merge PR 2 into `main`, first. _Needs: Abderraouf's lint fix. Done when: `main` is green with the dataset on it._
 - [ ] **N4** (1.2) Settle `/v1/stats` with Cylia: put the three dashboard fields back, or agree that the dashboard uses another source. _Done when: the decision is in `contracts/CHANGELOG.md`._
 - [ ] **N5** (1.4) Merge PR 3 into `main`. _Needs: N3, N4._

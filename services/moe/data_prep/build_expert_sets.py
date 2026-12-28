@@ -3,20 +3,26 @@
 Inputs (all optional, whatever exists is used):
     data/qa/*.jsonl            Q&A items (contracts/schemas/qa_item.json), from Abderraouf (5.1-5.3)
     data/corpus/*.jsonl        course chunks (contracts/schemas/chunk.json), from Massa (3.2-3.3)
-    data/submissions/*.jsonl   graded student submissions, from Abderraouf (5.5):
+    data/split_v1/split.json   {"split": {item id: "train"|"dev"|"test"|...}}, the frozen split (5.4)
+    data/rubrics/*.jsonl       marking grids (contracts/schemas/rubric.json), linked by rubric_id
+    data/submissions/*.jsonl and eval/simulated_submissions.jsonl
+                               graded student submissions (5.5), either flat
                                {"item_id", "answer_text"|"answer_code", "criteria": [...], "feedback_md"}
+                               or nested as {"request": {item_id, answers}, "expected": {criteria, feedback_md}}
 
 Outputs in services/moe/data/experts/:
     explainer.jsonl, exercise.jsonl, feedback.jsonl, summariser.jsonl   chat-format SFT examples
     summariser_todo.jsonl      chunks that still need a teacher-written summary (synthetic step)
-    router.jsonl               {"text", "label"} for the task router (2.3)
+    <expert>_dev.jsonl         the dev-split rows of the same expert, never mixed with the training rows
+    router.jsonl               {"text", "label", "split"} for the task router (2.3)
     stats.json                 counts per file, used in the dataset card
 
 Every SFT line: {"messages": [{"role": "system"|"user"|"assistant", "content": ...}],
                  "expert": ..., "source": ..., "topic_ids": [...], "split": "train"|"dev"|"test"}
 
-The split of a Q&A item is copied from the item when present (5.4); items in the
-frozen test split are never written to the training sets.
+The split of a Q&A item comes from split.json, or from the item itself when there is
+no split file. Only train and dev items are used: test items, items kept apart and
+items missing from the split file are dropped, and repeated items are used once.
 
     python services/moe/data_prep/build_expert_sets.py [--root .] [--seed 0]
 """
@@ -74,6 +80,47 @@ LEVEL = {1: "easy", 2: "medium", 3: "hard"}
 KIND = {"theory": "theory", "derivation": "derivation", "code_debug": "code", "code_output": "code", "mcq": "MCQ"}
 
 
+TOPICS = {
+    "T01": "an introduction to NLP",
+    "T02": "regular expressions, tokenization and edit distance",
+    "T03": "n-gram language models",
+    "T04": "text classification",
+    "T05": "vector semantics and embeddings",
+    "T06": "neural networks",
+    "T07": "RNNs and LSTMs",
+    "T08": "transformers",
+    "T09": "large language models",
+    "T10": "masked language models",
+    "T11": "question answering, information retrieval and RAG",
+    "T12": "parsing",
+    "T13": "fine-tuning",
+    "T14": "evaluation",
+}
+EXPERTS = ("explainer", "exercise", "feedback", "summariser")
+
+
+def load_items(root: Path) -> list[dict]:
+    """Train and dev Q&A items, each with its split, without duplicates."""
+    split_file = root / "data/split_v1/split.json"
+    split = json.loads(split_file.read_text(encoding="utf-8"))["split"] if split_file.exists() else None
+    items, ids, questions = [], set(), set()
+    for it in read_jsonl(sorted((root / "data/qa").glob("*.jsonl"))):
+        part = it.get("split", "train") if split is None else split.get(it["id"])
+        question = (it["question_md"].strip(), it.get("code"))
+        if part not in ("train", "dev") or it["id"] in ids or question in questions:
+            continue
+        ids.add(it["id"])
+        questions.add(question)
+        items.append({**it, "split": part})
+    return items
+
+
+def load_submissions(root: Path) -> list[dict]:
+    """Graded submissions in one flat format."""
+    files = [*sorted((root / "data/submissions").glob("*.jsonl")), root / "eval/simulated_submissions.jsonl"]
+    return [{**s, **s.get("request", {}), **s.get("expected", {})} for s in read_jsonl(f for f in files if f.exists())]
+
+
 def read_jsonl(paths):
     for p in paths:
         for line in Path(p).read_text(encoding="utf-8").splitlines():
@@ -96,45 +143,49 @@ def chat(expert, user, assistant, **meta):
 def build(root: Path, seed: int = 0) -> dict:
     rng = random.Random(seed)
     data = root / "data"
-    items = [it for it in read_jsonl(sorted((data / "qa").glob("*.jsonl"))) if it.get("split", "train") != "test"]
+    items = load_items(root)
     by_id = {it["id"]: it for it in items}
     chunks = list(read_jsonl(sorted((data / "corpus").glob("*.jsonl"))))
-    subs = list(read_jsonl(sorted((data / "submissions").glob("*.jsonl"))))
+    subs = load_submissions(root)
+    rubrics = {r["id"]: r["criteria"] for r in read_jsonl(sorted((data / "rubrics").glob("*.jsonl")))}
 
     out = {k: [] for k in ("explainer", "exercise", "feedback", "summariser", "summariser_todo", "router")}
 
     for it in items:
-        meta = {"source": it["source"], "topic_ids": it["topic_ids"], "split": it.get("split", "train")}
+        meta = {"source": it["source"], "topic_ids": it["topic_ids"], "split": it["split"]}
         q = it["question_md"] + (f"\n\n```python\n{it['code']}\n```" if it.get("code") else "")
         user = rng.choice(ASK_EXPLAIN).format(q=q)
         out["explainer"].append(chat("explainer", user, it["reference_answer_md"], **meta))
-        out["router"].append({"text": user, "label": "explain"})
+        out["router"].append({"text": user, "label": "explain", "split": it["split"]})
 
-        topic = ", ".join(it["topic_ids"])
+        topic = " and ".join(TOPICS.get(t, t) for t in it["topic_ids"])
         ask = rng.choice(ASK_EXERCISE).format(
             lvl=LEVEL[it["difficulty"]], kind=KIND[it["type"]], topic=topic, d=it["difficulty"]
         )
         target = {
             "question_md": it["question_md"],
             "reference_answer_md": it["reference_answer_md"],
-            "rubric": it.get("rubric_id"),
+            "rubric": rubrics.get(it.get("rubric_id"), it.get("rubric_id")),
         }
         out["exercise"].append(chat("exercise", ask, json.dumps(target, ensure_ascii=False), **meta))
-        out["router"].append({"text": ask, "label": "exercise"})
+        out["router"].append({"text": ask, "label": "exercise", "split": it["split"]})
 
     for s in subs:
         it = by_id.get(s.get("item_id"))
         if not it:
             continue
-        answer = s.get("answer_text") or f"```python\n{s.get('answer_code', '')}\n```"
+        code = f"```python\n{s['answer_code']}\n```" if s.get("answer_code") else ""
+        answer = "\n\n".join(part for part in (s.get("answer_text"), code) if part)
         user = rng.choice(ASK_FEEDBACK).format(q=it["question_md"], a=answer)
         grid = "\n".join(
             f"- **{c['name']}**: {c['awarded']}/{c['points']}. {c.get('comment', '')}" for c in s["criteria"]
         )
         total = sum(c["awarded"] for c in s["criteria"]), sum(c["points"] for c in s["criteria"])
         target = f"{grid}\n\n**Total: {total[0]}/{total[1]}**\n\n{s.get('feedback_md', '')}".strip()
-        out["feedback"].append(chat("feedback", user, target, source=it["source"], topic_ids=it["topic_ids"]))
-        out["router"].append({"text": user, "label": "feedback"})
+        out["feedback"].append(
+            chat("feedback", user, target, source=it["source"], topic_ids=it["topic_ids"], split=it["split"])
+        )
+        out["router"].append({"text": user, "label": "feedback", "split": it["split"]})
 
     for c in chunks:
         user = rng.choice(ASK_SUMMARY).format(t=c["text"])
@@ -147,21 +198,25 @@ def build(root: Path, seed: int = 0) -> dict:
         }
         if c.get("summary_md"):  # filled in by the teacher step
             out["summariser"].append(
-                chat("summariser", user, c["summary_md"], source=c["source"], topic_ids=c["topic_ids"])
+                chat("summariser", user, c["summary_md"], source=c["source"], topic_ids=c["topic_ids"], split="train")
             )
         else:
             out["summariser_todo"].append(rec)
-        out["router"].append({"text": user[:400], "label": "summarize"})
+        out["router"].append({"text": user[:400], "label": "summarize", "split": "train"})
 
-    out["router"] += [{"text": g, "label": "general"} for g in GENERAL]
+    out["router"] += [{"text": g, "label": "general", "split": "train"} for g in GENERAL]
     rng.shuffle(out["router"])
     return out
 
 
 def write(out: dict, dest: Path) -> dict:
     dest.mkdir(parents=True, exist_ok=True)
+    files = dict(out)
+    for name in EXPERTS:
+        files[name] = [r for r in out[name] if r["split"] == "train"]
+        files[f"{name}_dev"] = [r for r in out[name] if r["split"] == "dev"]
     stats = {}
-    for name, rows in out.items():
+    for name, rows in files.items():
         with open(dest / f"{name}.jsonl", "w", encoding="utf-8") as f:
             for r in rows:
                 f.write(json.dumps(r, ensure_ascii=False) + "\n")
