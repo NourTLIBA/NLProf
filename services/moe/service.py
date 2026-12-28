@@ -1,0 +1,137 @@
+"""Approach B pipeline: route the request, pick the expert, generate the answer (task 2.6).
+
+The language model is behind one small interface so that the service can be tested
+without a GPU: an object with
+
+    generate(expert: str, messages: list[dict], max_new_tokens: int) -> str
+    trained(expert: str) -> bool    # False when the expert is only the base model with its prompt
+"""
+
+import json
+import re
+import uuid
+
+from services.moe.data_prep.build_expert_sets import KIND, LEVEL, SYSTEM, TOPICS
+
+EXPERT_OF_TASK = {
+    "summarize": "summariser",
+    "explain": "explainer",
+    "exercise": "exercise",
+    "feedback": "feedback",
+    "general": "general",
+}
+GENERAL_PROMPT = (
+    "You are NLProf, a tutor for a university NLP course. Answer briefly. For questions about dates, rooms or "
+    "grades, say that you do not have this information. Politely decline requests unrelated to the course."
+)
+PROMPTS = {**SYSTEM, "general": GENERAL_PROMPT}
+LEVEL_HINT = {
+    "beginner": "The student is a beginner: use simple words and one concrete example.",
+    "intermediate": "The student knows the basics.",
+    "advanced": "The student is advanced: be formal and include derivations when relevant.",
+}
+MAX_HISTORY = 6
+ITEM_TYPE = {"mcq": "mcq", "theory": "theory", "code": "code_debug"}
+
+
+class BadGeneration(Exception):
+    """The model did not produce a usable exercise."""
+
+
+def expert_name(model, expert: str) -> str:
+    return expert if expert == "general" or model.trained(expert) else f"{expert} (base model)"
+
+
+def answer(model, router, message: str, history: list[dict], task: str | None, level: str) -> dict:
+    task = task or router.route(message)[0]
+    expert = EXPERT_OF_TASK[task]
+    system = f"{PROMPTS[expert]}\n{LEVEL_HINT[level]}"
+    messages = [
+        {"role": "system", "content": system},
+        *history[-MAX_HISTORY:],
+        {"role": "user", "content": message},
+    ]
+    text = model.generate(expert, messages, max_new_tokens=768).strip()
+    if expert == "exercise":
+        text = exercise_markdown(text)
+    # Approach B answers from the fine-tuned model, without retrieval, so it has no sources to cite.
+    return {"answer_md": text, "sources": [], "task": task, "expert": expert_name(model, expert)}
+
+
+def parse_exercise(text: str) -> dict:
+    """The JSON object written by the exercise expert, with its two required texts."""
+    match = re.search(r"\{.*\}", text, flags=re.DOTALL)
+    try:
+        data = json.loads(match.group(0), strict=False) if match else None
+    except json.JSONDecodeError:
+        data = None
+    keys = ("question_md", "reference_answer_md")
+    if not isinstance(data, dict) or not all(isinstance(data.get(k), str) and data[k].strip() for k in keys):
+        raise BadGeneration("the exercise expert did not return a complete exercise")
+    return data
+
+
+def exercise_markdown(text: str) -> str:
+    """In the chat, show only the question; the raw text is kept when it is not JSON."""
+    try:
+        return parse_exercise(text)["question_md"]
+    except BadGeneration:
+        return text
+
+
+def criteria(data: dict) -> list[dict]:
+    """The usable criteria of a generated marking grid."""
+    grid = data.get("rubric")
+    grid = grid.get("criteria") if isinstance(grid, dict) else grid
+    return [
+        {
+            "name": str(c["name"]),
+            "points": c["points"],
+            "expected": str(c.get("expected", "")),
+            "type": c["type"] if c.get("type") in ("concept", "maths", "code_test") else "concept",
+        }
+        for c in (grid if isinstance(grid, list) else [])
+        if isinstance(c, dict) and c.get("name") and type(c.get("points")) in (int, float) and c["points"] > 0
+    ]
+
+
+def topic_id(topic: str) -> str | None:
+    """The course topic for an id (T08) or a name (transformers)."""
+    text = topic.strip()
+    if re.fullmatch(r"[Tt]\d{2}", text):
+        return text.upper()
+    return next((t for t, name in TOPICS.items() if text and text.lower() in name.lower()), None)
+
+
+def exercises(model, topic: str, difficulty: int, kind: str, n: int, tries: int = 2) -> list[dict]:
+    """`n` items in qa_item format, each with its marking grid under `rubric`."""
+    tid = topic_id(topic)
+    qa_type = ITEM_TYPE[kind]
+    ask = f"Give me a {LEVEL[difficulty]} {KIND[qa_type]} exercise on {TOPICS.get(tid, topic)}."
+    items, asked = [], []
+    for _ in range(n):
+        for attempt in range(tries):
+            avoid = "".join(f"\n- {q[:200]}" for q in asked)
+            user = f"{ask}\nMake it different from these:{avoid}" if asked else ask
+            messages = [{"role": "system", "content": PROMPTS["exercise"]}, {"role": "user", "content": user}]
+            try:
+                data = parse_exercise(model.generate("exercise", messages, max_new_tokens=1024))
+                break
+            except BadGeneration:
+                if attempt == tries - 1:
+                    raise
+        uid = uuid.uuid4().hex[:8]
+        item = {
+            "id": f"GEN-{uid}",
+            "type": qa_type,
+            "topic_ids": [tid] if tid else [],
+            "difficulty": difficulty,
+            "question_md": data["question_md"],
+            "reference_answer_md": data["reference_answer_md"],
+            "rubric_id": f"GEN-RUB-{uid}",
+            "source": "generated",
+            "rubric": {"id": f"GEN-RUB-{uid}", "criteria": criteria(data)},
+        }
+        items.append(item)
+        asked.append(data["question_md"])
+    return items

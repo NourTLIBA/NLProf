@@ -14,7 +14,7 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 | Abderraouf | 0 of 9 | files for 5.1 to 5.6 and 6.3 in PR 2; **CI red** (lint, after the harness commit) |
 | Randa | 0 of 9 | no commits on `randa` yet |
 
-`main` has only received README edits since PR 1 was merged on 9 December. On `main`, all three services are still mocks. There is no front-end, no paper section and no result file on any branch.
+`main` has only received README edits since PR 1 was merged on 9 December. On `main`, all three services are still mocks. On that evening there was no front-end, no paper section and no result file on any branch.
 
 ### Problems found while checking
 
@@ -48,8 +48,9 @@ _Written Monday 28 December 2026, from the state of GitHub that evening. Interna
 - [ ] **N14** (2.5) Train the exercise generator. _Same condition._
 - [ ] **N15** (2.4) Train the summariser. _Same condition. Needs: N10._
 - [ ] **N16** (2.5) Train the feedback expert. _Same condition. Needs: N11._
-- [ ] **N17** (2.6) Serve `/v1/chat` from `services/moe`: router, then expert, then answer. _Done when: contract tests pass with a stand-in generator._
-- [ ] **N18** (2.6) Serve `/v1/exercises`. _Done when: contract tests pass._
+- [x] **N17** (2.6) Serve `/v1/chat` from `services/moe`: router, then expert, then answer. _Done when: contract tests pass with a stand-in generator._
+- [x] **N18** (2.6) Serve `/v1/exercises`. _Done when: contract tests pass._
+- [ ] **N18b** (2.6) Return the generated marking grid in the inline rubric format of PR 3, so that `/v1/grade` accepts generated exercises. _Needs: N5. R7 uses it._
 - [ ] **N19** (2.6) Load the real model and adapters in the service. _Done when: one real answer per expert is saved in `results/`._
 - [ ] **N20** (1.4) Replace the mocks in `docker-compose.yml` with the real services and run the smoke test. _Done when: the output is in `docs/integration.md`._
 
