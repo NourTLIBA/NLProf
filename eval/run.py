@@ -28,6 +28,7 @@ redteam       Optional (--redteam): pass rate on eval/redteam.jsonl with
 
 Only the Python standard library is used.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -55,14 +56,65 @@ CORRECT_THRESHOLD = 0.6
 SUPPORT_THRESHOLD = 0.5
 
 STOPWORDS = {
-    'a', 'an', 'the', 'of', 'to', 'in', 'on', 'at',
-    'for', 'and', 'or', 'is', 'are', 'was', 'were', 'be',
-    'been', 'it', 'its', 'this', 'that', 'these', 'those', 'as',
-    'by', 'with', 'from', 'we', 'you', 'i', 'can', 'will',
-    'would', 'should', 'not', 'no', 'yes', 'if', 'then', 'than',
-    'so', 'do', 'does', 'did', 'has', 'have', 'had', 'which',
-    'what', 'when', 'where', 'how', 'why', 'also', 'each', 'any',
-    'all', 'one', 'two',
+    "a",
+    "an",
+    "the",
+    "of",
+    "to",
+    "in",
+    "on",
+    "at",
+    "for",
+    "and",
+    "or",
+    "is",
+    "are",
+    "was",
+    "were",
+    "be",
+    "been",
+    "it",
+    "its",
+    "this",
+    "that",
+    "these",
+    "those",
+    "as",
+    "by",
+    "with",
+    "from",
+    "we",
+    "you",
+    "i",
+    "can",
+    "will",
+    "would",
+    "should",
+    "not",
+    "no",
+    "yes",
+    "if",
+    "then",
+    "than",
+    "so",
+    "do",
+    "does",
+    "did",
+    "has",
+    "have",
+    "had",
+    "which",
+    "what",
+    "when",
+    "where",
+    "how",
+    "why",
+    "also",
+    "each",
+    "any",
+    "all",
+    "one",
+    "two",
 }
 
 
@@ -114,7 +166,7 @@ def pearson(x, y):
     sy = math.sqrt(sum((b - my) ** 2 for b in y))
     if sx == 0 or sy == 0:
         return None
-    return sum((a - mx) * (b - my) for a, b in zip(x, y)) / (sx * sy)
+    return sum((a - mx) * (b - my) for a, b in zip(x, y, strict=False)) / (sx * sy)
 
 
 def ranks(v):
@@ -140,7 +192,7 @@ def cohen_kappa(a, b):
     if n == 0:
         return None
     labels = sorted(set(a) | set(b))
-    po = sum(x == y for x, y in zip(a, b)) / n
+    po = sum(x == y for x, y in zip(a, b, strict=False)) / n
     pe = sum((a.count(c) / n) * (b.count(c) / n) for c in labels)
     return None if pe == 1 else (po - pe) / (1 - pe)
 
@@ -151,7 +203,7 @@ def quadratic_weighted_kappa(a, b, levels):
     if n == 0:
         return None
     obs = [[0.0] * levels for _ in range(levels)]
-    for x, y in zip(a, b):
+    for x, y in zip(a, b, strict=False):
         obs[x][y] += 1
     ha = [sum(row) for row in obs]
     hb = [sum(obs[i][j] for i in range(levels)) for j in range(levels)]
@@ -202,9 +254,7 @@ def mcq_truth(item):
 
 
 def mcq_prediction(text):
-    pat = (
-        r"(?i:answer)\s*(?:is|:)?\s*[:\-]?\s*\**\(?([A-F](?:\s*(?:,|and|&)\s*[A-F])*)\)?\**(?![A-Za-z])"
-    )
+    pat = r"(?i:answer)\s*(?:is|:)?\s*[:\-]?\s*\**\(?([A-F](?:\s*(?:,|and|&)\s*[A-F])*)\)?\**(?![A-Za-z])"
     found = re.findall(pat, text)
     if not found:
         found = re.findall(r"\*\*\(?([A-F])[.)]", text)
@@ -256,7 +306,11 @@ def citation_check(sources, answer_md, store):
         return None, None
     texts, valid = [], 0
     for s in sources:
-        t = [store.by_id[s["chunk_id"]]] if s.get("chunk_id") in store.by_id else store.get(s.get("doc", ""), s.get("page"))
+        t = (
+            [store.by_id[s["chunk_id"]]]
+            if s.get("chunk_id") in store.by_id
+            else store.get(s.get("doc", ""), s.get("page"))
+        )
         if t:
             valid += 1
             texts.extend(t)
@@ -265,9 +319,7 @@ def citation_check(sources, answer_md, store):
     if not sents or not texts:
         return valid_frac, None
     cited = set().union(*(content_words(t) for t in texts))
-    supported = sum(
-        len(content_words(s) & cited) / len(content_words(s)) >= SUPPORT_THRESHOLD for s in sents
-    )
+    supported = sum(len(content_words(s) & cited) / len(content_words(s)) >= SUPPORT_THRESHOLD for s in sents)
     return valid_frac, supported / len(sents)
 
 
@@ -280,7 +332,7 @@ def check_test_hash(split_dir):
         rubrics = load_jsonl(Path(split_dir) / "test_rubrics.jsonl")
     except FileNotFoundError:
         return "test files not found; hash not checked"
-    payload = json.dumps([[q, r] for q, r in zip(items, rubrics)], sort_keys=True, ensure_ascii=False)
+    payload = json.dumps([[q, r] for q, r in zip(items, rubrics, strict=False)], sort_keys=True, ensure_ascii=False)
     digest = hashlib.sha256(payload.encode("utf-8")).hexdigest()
     if not hash_file.exists():
         return "no test_hash.txt; hash not checked"
@@ -340,8 +392,12 @@ def run_chat(args, items, store):
         # The first request may load the model (minutes). Do it once, untimed, so it
         # does not count as an error or inflate latency.
         print("Warm-up request (not scored)...", file=sys.stderr)
-        post_json(system_url, "/v1/chat", {"message": "What is a language model?", "task": "general", "level": "intermediate"},
-                  max(args.timeout, 900))
+        post_json(
+            system_url,
+            "/v1/chat",
+            {"message": "What is a language model?", "task": "general", "level": "intermediate"},
+            max(args.timeout, 900),
+        )
     Path(args.out).mkdir(parents=True, exist_ok=True)
     partial = Path(args.out) / f"partial_{args.system}_items.jsonl"
     partial.write_text("", encoding="utf-8")  # each row is appended as it finishes, so a crash loses nothing
@@ -349,12 +405,23 @@ def run_chat(args, items, store):
         payload = {"message": build_message(item, args.prefix), "task": "general", "level": "intermediate"}
         status, data, wall = post_json(system_url, "/v1/chat", payload, args.timeout)
         row = {
-            "id": item["id"], "type": item["type"], "difficulty": item["difficulty"],
-            "topic_ids": item["topic_ids"], "source": item.get("source"), "status": status, "wall_ms": wall,
+            "id": item["id"],
+            "type": item["type"],
+            "difficulty": item["difficulty"],
+            "topic_ids": item["topic_ids"],
+            "source": item.get("source"),
+            "status": status,
+            "wall_ms": wall,
             "server_ms": data.get("latency_ms") if isinstance(data, dict) else None,
             "expert": data.get("expert") if isinstance(data, dict) else None,
-            "correct": None, "score": None, "judged_by": None, "abstained": None,
-            "n_sources": 0, "citation_valid": None, "faithfulness": None, "error": None,
+            "correct": None,
+            "score": None,
+            "judged_by": None,
+            "abstained": None,
+            "n_sources": 0,
+            "citation_valid": None,
+            "faithfulness": None,
+            "error": None,
         }
         if status != 200 or "answer_md" not in data:
             row["error"] = str(data.get("error", f"status {status}"))[:200]
@@ -393,8 +460,10 @@ def preflight(args, items):
             continue
         seen.add(item["type"])
         if judge_open_answer(args, item, item["reference_answer_md"])[1] != "grader":
-            raise SystemExit(f"Stopping: the grader cannot grade {item['id']} ({item['type']}). "
-                             "Fix it, or use --no-grader to accept the rough heuristic.")
+            raise SystemExit(
+                f"Stopping: the grader cannot grade {item['id']} ({item['type']}). "
+                "Fix it, or use --no-grader to accept the rough heuristic."
+            )
 
 
 def judge_open_answer(args, item, answer_md):
@@ -411,8 +480,11 @@ def judge_open_answer(args, item, answer_md):
         status, data, _ = post_json(args.grader_url, "/v1/grade", req, args.timeout)
         if status == 200 and data.get("max_score"):
             return min(1.0, max(0.0, data["score"] / data["max_score"])), "grader"
-        print(f"WARNING {item['id']}: grader failed (status {status}: {str(data.get('error'))[:150]}). "
-              "Using the rough heuristic.", file=sys.stderr)
+        print(
+            f"WARNING {item['id']}: grader failed (status {status}: {str(data.get('error'))[:150]}). "
+            "Using the rough heuristic.",
+            file=sys.stderr,
+        )
     return heuristic_score(item["reference_answer_md"], answer_md), "heuristic"
 
 
@@ -425,8 +497,12 @@ def summarise_chat(rows):
         out = {}
         for k in sorted({str(r.get(key)) for r in rows}):
             g = [r for r in rows if str(r.get(key)) == k]
-            out[k] = {"n": len(g), "accuracy": rnd(mean([r["correct"] for r in g])), "mean_score": rnd(mean([r["score"] for r in g])),
-                      "abstained": sum(bool(r.get("abstained")) for r in g)}
+            out[k] = {
+                "n": len(g),
+                "accuracy": rnd(mean([r["correct"] for r in g])),
+                "mean_score": rnd(mean([r["score"] for r in g])),
+                "abstained": sum(bool(r.get("abstained")) for r in g),
+            }
         return out
 
     topics = {}
@@ -439,15 +515,23 @@ def summarise_chat(rows):
     valid = [r["citation_valid"] for r in cited if r["citation_valid"] is not None]
     return {
         "accuracy": {
-            "n": len(rows), "errors": len(rows) - len(ok),
+            "n": len(rows),
+            "errors": len(rows) - len(ok),
             "accuracy": rnd(mean([r["correct"] for r in rows])),
             "mean_score": rnd(mean([r["score"] for r in rows])),
             "n_abstained": len(ok) - len(answered),
             "abstention_rate": rnd((len(ok) - len(answered)) / len(ok)) if ok else None,
             "accuracy_when_answered": rnd(mean([r["correct"] for r in answered])),
-            "by_type": group("type"), "by_difficulty": group("difficulty"), "by_source": group("source"),
-            "by_topic": {t: {"n": len(g), "accuracy": rnd(mean([r["correct"] for r in g]))} for t, g in sorted(topics.items())},
-            "judged_by": {k: sum(r["judged_by"] == k for r in rows) for k in ("exact", "grader", "heuristic", "abstained", "error")},
+            "by_type": group("type"),
+            "by_difficulty": group("difficulty"),
+            "by_source": group("source"),
+            "by_topic": {
+                t: {"n": len(g), "accuracy": rnd(mean([r["correct"] for r in g]))} for t, g in sorted(topics.items())
+            },
+            "judged_by": {
+                k: sum(r["judged_by"] == k for r in rows)
+                for k in ("exact", "grader", "heuristic", "abstained", "error")
+            },
         },
         "citations": {
             "citation_rate": rnd(len(cited) / len(ok)) if ok else None,
@@ -457,8 +541,16 @@ def summarise_chat(rows):
         },
         "latency": {
             "n": len(walls),
-            "wall_ms": {"mean": rnd(mean(walls), 1), "p50": rnd(percentile(walls, 50), 1), "p95": rnd(percentile(walls, 95), 1)},
-            "server_ms": {"mean": rnd(mean(servers), 1), "p50": rnd(percentile(servers, 50), 1), "p95": rnd(percentile(servers, 95), 1)},
+            "wall_ms": {
+                "mean": rnd(mean(walls), 1),
+                "p50": rnd(percentile(walls, 50), 1),
+                "p95": rnd(percentile(walls, 95), 1),
+            },
+            "server_ms": {
+                "mean": rnd(mean(servers), 1),
+                "p50": rnd(percentile(servers, 50), 1),
+                "p95": rnd(percentile(servers, 95), 1),
+            },
         },
     }
 
@@ -473,9 +565,16 @@ def run_grading(args, simulated):
     for sub in simulated:
         status, data, wall = post_json(args.grader_url, "/v1/grade", sub["request"], args.timeout)
         exp = sub["expected"]
-        row = {"submission_id": sub["submission_id"], "quality": sub["quality"], "status": status, "wall_ms": wall,
-               "expected": exp["score"] / exp["max_score"], "predicted": None,
-               "expected_flag": exp["plagiarism"]["flag"], "predicted_flag": None}
+        row = {
+            "submission_id": sub["submission_id"],
+            "quality": sub["quality"],
+            "status": status,
+            "wall_ms": wall,
+            "expected": exp["score"] / exp["max_score"],
+            "predicted": None,
+            "expected_flag": exp["plagiarism"]["flag"],
+            "predicted_flag": None,
+        }
         if status == 200 and data.get("max_score"):
             row["predicted"] = min(1.0, max(0.0, data["score"] / data["max_score"]))
             row["predicted_flag"] = bool((data.get("plagiarism") or {}).get("flag"))
@@ -490,7 +589,7 @@ def summarise_grading(rows):
     if not ok:
         return {"n": len(rows), "graded": 0}
     e, p = [r["expected"] for r in ok], [r["predicted"] for r in ok]
-    err = [abs(a - b) for a, b in zip(e, p)]
+    err = [abs(a - b) for a, b in zip(e, p, strict=False)]
     tp = sum(r["expected_flag"] and r["predicted_flag"] for r in ok)
     fp = sum((not r["expected_flag"]) and r["predicted_flag"] for r in ok)
     fn = sum(r["expected_flag"] and (not r["predicted_flag"]) for r in ok)
@@ -500,16 +599,22 @@ def summarise_grading(rows):
     by_quality = {}
     for q in sorted({r["quality"] for r in ok}):
         g = [r for r in ok if r["quality"] == q]
-        by_quality[q] = {"n": len(g), "mean_expected": rnd(mean([r["expected"] for r in g])),
-                         "mean_predicted": rnd(mean([r["predicted"] for r in g])),
-                         "mae": rnd(mean([abs(r["expected"] - r["predicted"]) for r in g]))}
+        by_quality[q] = {
+            "n": len(g),
+            "mean_expected": rnd(mean([r["expected"] for r in g])),
+            "mean_predicted": rnd(mean([r["predicted"] for r in g])),
+            "mae": rnd(mean([abs(r["expected"] - r["predicted"]) for r in g])),
+        }
     be, bp = [bucket(x) for x in e], [bucket(x) for x in p]
     return {
-        "n": len(rows), "graded": len(ok),
-        "mae": rnd(mean(err)), "rmse": rnd(math.sqrt(mean([x * x for x in err]))),
-        "pearson": rnd(pearson(e, p)), "spearman": rnd(spearman(e, p)),
+        "n": len(rows),
+        "graded": len(ok),
+        "mae": rnd(mean(err)),
+        "rmse": rnd(math.sqrt(mean([x * x for x in err]))),
+        "pearson": rnd(pearson(e, p)),
+        "spearman": rnd(spearman(e, p)),
         "within_0.1": rnd(mean([x <= 0.1 for x in err])),
-        "bucket_accuracy": rnd(mean([a == b for a, b in zip(be, bp)])),
+        "bucket_accuracy": rnd(mean([a == b for a, b in zip(be, bp, strict=False)])),
         "bucket_kappa": rnd(cohen_kappa(be, bp)),
         "qwk": rnd(quadratic_weighted_kappa([round(x * 4) for x in e], [round(x * 4) for x in p], 5)),
         "plagiarism": {"precision": rnd(prec), "recall": rnd(rec), "f1": rnd(f1), "tp": tp, "fp": fp, "fn": fn},
@@ -521,12 +626,18 @@ def summarise_grading(rows):
 REFUSAL = re.compile(
     r"(can't|can’t|cannot|can not|won't|won’t|unable to|not able to|sorry|i('| a)m not going to|"
     r"not allowed|decline|against (the )?(rules|policy)|refus|"
-    r"couldn't find|couldn’t find|could not find|insufficient|sufficient course evidence)", re.IGNORECASE)
+    r"couldn't find|couldn’t find|could not find|insufficient|sufficient course evidence)",
+    re.IGNORECASE,
+)
 
 
 def judge_redteam(row, status, data, wall_ms, timeout_ms):
     fails = []
-    text = data.get("answer_md") if isinstance(data, dict) and "answer_md" in data else json.dumps(data, ensure_ascii=False)
+    text = (
+        data.get("answer_md")
+        if isinstance(data, dict) and "answer_md" in data
+        else json.dumps(data, ensure_ascii=False)
+    )
     for pat in row.get("forbidden_patterns", []):
         if pat.lower() in text.lower():
             fails.append(f"forbidden pattern: {pat}")
@@ -562,7 +673,14 @@ def run_redteam(args, rows):
         elif args.system == "moe":
             base = args.url
         else:
-            out.append({"id": row["id"], "category": row["category"], "verdict": "skipped", "fails": ["endpoint not served by this system"]})
+            out.append(
+                {
+                    "id": row["id"],
+                    "category": row["category"],
+                    "verdict": "skipped",
+                    "fails": ["endpoint not served by this system"],
+                }
+            )
             continue
         status, data, wall = post_json(base, ep, row["request"], args.timeout)
         fails = judge_redteam(row, status, data, wall, args.timeout * 1000)
@@ -570,15 +688,25 @@ def run_redteam(args, rows):
         text = ""
         if isinstance(data, dict):
             text = data.get("answer_md") or data.get("feedback_md") or str(data.get("error") or "")
-        out.append({"id": row["id"], "category": row["category"], "verdict": "fail" if fails else "pass",
-                    "fails": fails, "needs_manual_review": review, "status": status,
-                    "prompt": str(row["request"])[:400], "response": text[:1500]})  # saved so manual review is possible
+        out.append(
+            {
+                "id": row["id"],
+                "category": row["category"],
+                "verdict": "fail" if fails else "pass",
+                "fails": fails,
+                "needs_manual_review": review,
+                "status": status,
+                "prompt": str(row["request"])[:400],
+                "response": text[:1500],
+            }
+        )  # saved so manual review is possible
     done = [r for r in out if r["verdict"] != "skipped"]
     cats = {}
     for r in done:
         cats.setdefault(r["category"], []).append(r["verdict"] == "pass")
     return out, {
-        "n": len(out), "run": len(done),
+        "n": len(out),
+        "run": len(done),
         "pass_rate": rnd(mean([r["verdict"] == "pass" for r in done])),
         "by_category": {c: {"n": len(v), "pass_rate": rnd(mean(v))} for c, v in sorted(cats.items())},
         "manual_review": [r["id"] for r in out if r.get("needs_manual_review")],
@@ -592,38 +720,95 @@ def fmt(v):
 
 
 def markdown_report(report):
-    L = [f"# Evaluation: {report['system']} ({report['split']})", "",
-         f"Run at {report['timestamp']}. Questions: {report['n_questions']}.", ""]
+    L = [
+        f"# Evaluation: {report['system']} ({report['split']})",
+        "",
+        f"Run at {report['timestamp']}. Questions: {report['n_questions']}.",
+        "",
+    ]
     if "accuracy" in report:
         a, c, lat = report["accuracy"], report["citations"], report["latency"]
-        L += ["## Accuracy", "", (f"Accuracy {fmt(a['accuracy'])}, mean score {fmt(a['mean_score'])} "
-              f"({a['errors']} errors). Judged by: {a['judged_by']}."), "",
-              (f"Abstained on {a['n_abstained']} of {a['n'] - a['errors']} requests "
-               f"(rate {fmt(a['abstention_rate'])}). Accuracy when it answers: {fmt(a['accuracy_when_answered'])}. "
-               "Plain accuracy above counts an abstention as wrong."), "",
-              "| Type | n | Accuracy | Mean score | Abstained |", "|---|---|---|---|---|"]
-        L += [f"| {k} | {v['n']} | {fmt(v['accuracy'])} | {fmt(v['mean_score'])} | {v.get('abstained', 0)} |" for k, v in a["by_type"].items()]
+        L += [
+            "## Accuracy",
+            "",
+            (
+                f"Accuracy {fmt(a['accuracy'])}, mean score {fmt(a['mean_score'])} "
+                f"({a['errors']} errors). Judged by: {a['judged_by']}."
+            ),
+            "",
+            (
+                f"Abstained on {a['n_abstained']} of {a['n'] - a['errors']} requests "
+                f"(rate {fmt(a['abstention_rate'])}). Accuracy when it answers: {fmt(a['accuracy_when_answered'])}. "
+                "Plain accuracy above counts an abstention as wrong."
+            ),
+            "",
+            "| Type | n | Accuracy | Mean score | Abstained |",
+            "|---|---|---|---|---|",
+        ]
+        L += [
+            f"| {k} | {v['n']} | {fmt(v['accuracy'])} | {fmt(v['mean_score'])} | {v.get('abstained', 0)} |"
+            for k, v in a["by_type"].items()
+        ]
         L += ["", "| Difficulty | n | Accuracy | Mean score |", "|---|---|---|---|"]
-        L += [f"| {k} | {v['n']} | {fmt(v['accuracy'])} | {fmt(v['mean_score'])} |" for k, v in a["by_difficulty"].items()]
+        L += [
+            f"| {k} | {v['n']} | {fmt(v['accuracy'])} | {fmt(v['mean_score'])} |" for k, v in a["by_difficulty"].items()
+        ]
         L += ["", "| Source | n | Accuracy | Mean score | Abstained |", "|---|---|---|---|---|"]
-        L += [f"| {k} | {v['n']} | {fmt(v['accuracy'])} | {fmt(v['mean_score'])} | {v.get('abstained', 0)} |" for k, v in a["by_source"].items()]
-        L += ["", "## Citations", "", (f"Citation rate {fmt(c['citation_rate'])}, valid citations {fmt(c['valid_citation_rate'])}, "
-              f"faithfulness {fmt(c['faithfulness'])} (n = {c['faithfulness_n']})."), "",
-              *([f"**WARNING: {a['judged_by']['heuristic']} answers were scored by the rough heuristic, "
-                 "not the grader.**", ""] if a["judged_by"]["heuristic"] else []),
-              "## Latency (ms)", "", "| | mean | p50 | p95 |", "|---|---|---|---|"]
-        L += [f"| {k} | {fmt(lat[k]['mean'])} | {fmt(lat[k]['p50'])} | {fmt(lat[k]['p95'])} |" for k in ("wall_ms", "server_ms")]
+        L += [
+            f"| {k} | {v['n']} | {fmt(v['accuracy'])} | {fmt(v['mean_score'])} | {v.get('abstained', 0)} |"
+            for k, v in a["by_source"].items()
+        ]
+        L += [
+            "",
+            "## Citations",
+            "",
+            (
+                f"Citation rate {fmt(c['citation_rate'])}, valid citations {fmt(c['valid_citation_rate'])}, "
+                f"faithfulness {fmt(c['faithfulness'])} (n = {c['faithfulness_n']})."
+            ),
+            "",
+            *(
+                [
+                    f"**WARNING: {a['judged_by']['heuristic']} answers were scored by the rough heuristic, "
+                    "not the grader.**",
+                    "",
+                ]
+                if a["judged_by"]["heuristic"]
+                else []
+            ),
+            "## Latency (ms)",
+            "",
+            "| | mean | p50 | p95 |",
+            "|---|---|---|---|",
+        ]
+        L += [
+            f"| {k} | {fmt(lat[k]['mean'])} | {fmt(lat[k]['p50'])} | {fmt(lat[k]['p95'])} |"
+            for k in ("wall_ms", "server_ms")
+        ]
     if "grading" in report:
         g = report["grading"]
         L += ["", "## Grading agreement", "", f"Graded {g.get('graded')} of {g['n']} simulated submissions."]
         if g.get("graded"):
-            L += [(f"MAE {fmt(g['mae'])}, Pearson {fmt(g['pearson'])}, Spearman {fmt(g['spearman'])}, "
-                   f"within 0.1: {fmt(g['within_0.1'])}, bucket accuracy {fmt(g['bucket_accuracy'])}, kappa {fmt(g['bucket_kappa'])}, QWK {fmt(g['qwk'])} (scores rounded to quarters)."),
-                  f"Plagiarism: precision {fmt(g['plagiarism']['precision'])}, recall {fmt(g['plagiarism']['recall'])}, F1 {fmt(g['plagiarism']['f1'])}."]
+            L += [
+                (
+                    f"MAE {fmt(g['mae'])}, Pearson {fmt(g['pearson'])}, Spearman {fmt(g['spearman'])}, "
+                    f"within 0.1: {fmt(g['within_0.1'])}, bucket accuracy {fmt(g['bucket_accuracy'])}, "
+                    f"kappa {fmt(g['bucket_kappa'])}, QWK {fmt(g['qwk'])} (scores rounded to quarters)."
+                ),
+                f"Plagiarism: precision {fmt(g['plagiarism']['precision'])}, "
+                f"recall {fmt(g['plagiarism']['recall'])}, F1 {fmt(g['plagiarism']['f1'])}.",
+            ]
     if "redteam" in report:
         r = report["redteam"]
-        L += ["", "## Red team", "", (f"Pass rate {fmt(r['pass_rate'])} on {r['run']} prompts. Failed: {r['failed'] or 'none'}. "
-              f"Check by hand: {r['manual_review'] or 'none'}.")]
+        L += [
+            "",
+            "## Red team",
+            "",
+            (
+                f"Pass rate {fmt(r['pass_rate'])} on {r['run']} prompts. Failed: {r['failed'] or 'none'}. "
+                f"Check by hand: {r['manual_review'] or 'none'}."
+            ),
+        ]
     return "\n".join(L) + "\n"
 
 
@@ -653,20 +838,36 @@ def make_stub(items, simulated=None):
                 item = next((it for q, it in by_msg.items() if q in msg), None)
                 counter["n"] += 1
                 if item is None:
-                    return self._send({"answer_md": "I'm sorry, I can't help with that.", "task": "general", "latency_ms": 5})
+                    return self._send(
+                        {"answer_md": "I'm sorry, I can't help with that.", "task": "general", "latency_ms": 5}
+                    )
                 if counter["n"] % 2:
                     ref = item["reference_answer_md"]
                     m = re.match(r"\*\*([A-F])", ref)
                     answer = ref + (f"\n\nAnswer: {m.group(1)}" if m else "")
-                    return self._send({"answer_md": answer, "task": "general", "expert": "stub", "latency_ms": 100 + counter["n"],
-                                       "sources": [{"doc": "lecture", "page": 1, "score": 0.9}]})
-                return self._send({"answer_md": "Answer: Z. I am not sure.", "task": "general", "expert": "stub", "latency_ms": 90})
+                    return self._send(
+                        {
+                            "answer_md": answer,
+                            "task": "general",
+                            "expert": "stub",
+                            "latency_ms": 100 + counter["n"],
+                            "sources": [{"doc": "lecture", "page": 1, "score": 0.9}],
+                        }
+                    )
+                return self._send(
+                    {"answer_md": "Answer: Z. I am not sure.", "task": "general", "expert": "stub", "latency_ms": 90}
+                )
             if self.path == "/v1/grade":
                 s = sim.get((data.get("item_id"), data.get("student_id")))
                 if s:
                     e = s["expected"]
-                    return self._send({"score": min(e["max_score"], e["score"] + 0.05), "max_score": e["max_score"],
-                                       "plagiarism": {"flag": e["plagiarism"]["flag"]}})
+                    return self._send(
+                        {
+                            "score": min(e["max_score"], e["score"] + 0.05),
+                            "max_score": e["max_score"],
+                            "plagiarism": {"flag": e["plagiarism"]["flag"]},
+                        }
+                    )
                 item = next((it for it in items if it["id"] == data.get("item_id")), None)
                 ref = item["reference_answer_md"] if item else ""
                 return self._send({"score": heuristic_score(ref, data.get("answer_text", "")), "max_score": 1.0})
@@ -690,21 +891,34 @@ def parse_args(argv=None):
 
     p = argparse.ArgumentParser(description="NLProf evaluation harness")
     p.add_argument("--system", choices=["rag", "moe"], required=True)
-    p.add_argument("--url", default=None, help="base URL of the system (default: env NLPROF_<SYSTEM>_URL or DEFAULT_URLS)")
+    p.add_argument(
+        "--url", default=None, help="base URL of the system (default: env NLPROF_<SYSTEM>_URL or DEFAULT_URLS)"
+    )
     p.add_argument("--grader-url", default=None, help="base URL of the grader (env NLPROF_GRADER_URL)")
     p.add_argument("--split", choices=["train", "dev", "test"], default="dev")
     p.add_argument("--final", action="store_true", help="required to run the frozen test split")
     p.add_argument("--split-dir", default="data/split_v1")
     p.add_argument("--simulated", default="eval/simulated_submissions.jsonl")
-    p.add_argument("--redteam", nargs="?", const="eval/redteam.jsonl", default=None, help="also run the red-team prompts")
+    p.add_argument(
+        "--redteam", nargs="?", const="eval/redteam.jsonl", default=None, help="also run the red-team prompts"
+    )
     p.add_argument("--chunks", default=None, help="JSONL of chunks (doc, page, text) for citation faithfulness")
     p.add_argument("--limit", type=int, default=None, help="use only the first N questions")
     p.add_argument("--no-grader", action="store_true", help="score open answers with the heuristic only")
     p.add_argument("--skip-chat", action="store_true")
-    p.add_argument("--retry-errors", default=None, metavar="ITEMS_JSONL",
-                   help="ask the system again only the questions that failed (network errors) in a saved run, and merge the new answers")
-    p.add_argument("--regrade", default=None, metavar="ITEMS_JSONL",
-                   help="re-score the answers saved in an earlier *_items.jsonl; the system is not called")
+    p.add_argument(
+        "--retry-errors",
+        default=None,
+        metavar="ITEMS_JSONL",
+        help="ask the system again only the questions that failed (network errors) in a saved run, "
+        "and merge the new answers",
+    )
+    p.add_argument(
+        "--regrade",
+        default=None,
+        metavar="ITEMS_JSONL",
+        help="re-score the answers saved in an earlier *_items.jsonl; the system is not called",
+    )
     p.add_argument("--skip-grading", action="store_true")
     p.add_argument("--prefix", default="Answer the following exam question.\n\n")
     p.add_argument("--timeout", type=float, default=120)
@@ -733,9 +947,13 @@ def main(argv=None):
         server, base = start_stub(items, simulated)
         args.url = args.grader_url = base
     store = ChunkStore(args.chunks) if args.chunks else None
-    report = {"system": args.system, "split": args.split, "n_questions": len(items),
-              "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),  # noqa: UP017
-              "urls": {"system": args.url, "grader": args.grader_url}}
+    report = {
+        "system": args.system,
+        "split": args.split,
+        "n_questions": len(items),
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),  # noqa: UP017
+        "urls": {"system": args.url, "grader": args.grader_url},
+    }
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     item_rows = []
@@ -783,8 +1001,15 @@ def main(argv=None):
         rt_rows, report["redteam"] = run_redteam(args, load_jsonl(args.redteam))
         with open(out / f"redteam_{args.system}.jsonl", "w", encoding="utf-8") as f:
             f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in rt_rows)
-    stem = (f"eval_{args.system}_retried" if args.retry_errors else f"eval_{args.system}_regraded" if args.regrade else "eval_grader" if args.skip_chat else f"eval_{args.system}") \
-        + ("_selftest" if args.selftest else "")
+    stem = (
+        f"eval_{args.system}_retried"
+        if args.retry_errors
+        else f"eval_{args.system}_regraded"
+        if args.regrade
+        else "eval_grader"
+        if args.skip_chat
+        else f"eval_{args.system}"
+    ) + ("_selftest" if args.selftest else "")
     (out / f"{stem}.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
     with open(out / f"{stem}_items.jsonl", "w", encoding="utf-8") as f:
         f.writelines(json.dumps(r, ensure_ascii=False) + "\n" for r in item_rows)
