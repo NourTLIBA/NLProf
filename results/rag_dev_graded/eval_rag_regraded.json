@@ -1,0 +1,154 @@
+{
+  "system": "rag",
+  "split": "dev",
+  "n_questions": 55,
+  "timestamp": "2026-12-24 17:35 UTC",
+  "urls": {
+    "system": "http://localhost:8001",
+    "grader": "http://localhost:8003"
+  },
+  "accuracy": {
+    "n": 55,
+    "errors": 0,
+    "accuracy": 0.655,
+    "mean_score": 0.659,
+    "n_abstained": 17,
+    "abstention_rate": 0.309,
+    "accuracy_when_answered": 0.947,
+    "by_type": {
+      "code_debug": {
+        "n": 5,
+        "accuracy": 0.8,
+        "mean_score": 0.8,
+        "abstained": 1
+      },
+      "code_output": {
+        "n": 4,
+        "accuracy": 1.0,
+        "mean_score": 0.958,
+        "abstained": 0
+      },
+      "derivation": {
+        "n": 20,
+        "accuracy": 0.45,
+        "mean_score": 0.47,
+        "abstained": 9
+      },
+      "mcq": {
+        "n": 16,
+        "accuracy": 0.562,
+        "mean_score": 0.562,
+        "abstained": 7
+      },
+      "theory": {
+        "n": 10,
+        "accuracy": 1.0,
+        "mean_score": 1.0,
+        "abstained": 0
+      }
+    },
+    "by_difficulty": {
+      "1": {
+        "n": 24,
+        "accuracy": 0.625,
+        "mean_score": 0.642,
+        "abstained": 8
+      },
+      "2": {
+        "n": 27,
+        "accuracy": 0.667,
+        "mean_score": 0.66,
+        "abstained": 8
+      },
+      "3": {
+        "n": 4,
+        "accuracy": 0.75,
+        "mean_score": 0.75,
+        "abstained": 1
+      }
+    },
+    "by_topic": {
+      "T01": {
+        "n": 1,
+        "accuracy": 1.0
+      },
+      "T02": {
+        "n": 9,
+        "accuracy": 0.889
+      },
+      "T03": {
+        "n": 11,
+        "accuracy": 0.273
+      },
+      "T04": {
+        "n": 6,
+        "accuracy": 0.167
+      },
+      "T05": {
+        "n": 5,
+        "accuracy": 0.8
+      },
+      "T06": {
+        "n": 1,
+        "accuracy": 1.0
+      },
+      "T07": {
+        "n": 2,
+        "accuracy": 1.0
+      },
+      "T08": {
+        "n": 9,
+        "accuracy": 0.778
+      },
+      "T09": {
+        "n": 9,
+        "accuracy": 0.889
+      },
+      "T10": {
+        "n": 6,
+        "accuracy": 0.833
+      },
+      "T11": {
+        "n": 1,
+        "accuracy": 1.0
+      },
+      "T12": {
+        "n": 1,
+        "accuracy": 1.0
+      },
+      "T13": {
+        "n": 4,
+        "accuracy": 0.75
+      },
+      "T14": {
+        "n": 1,
+        "accuracy": 1.0
+      }
+    },
+    "judged_by": {
+      "exact": 16,
+      "grader": 38,
+      "heuristic": 1,
+      "error": 0
+    }
+  },
+  "citations": {
+    "citation_rate": 0.691,
+    "valid_citation_rate": null,
+    "faithfulness": null,
+    "faithfulness_n": 0
+  },
+  "latency": {
+    "n": 55,
+    "wall_ms": {
+      "mean": 33875.0,
+      "p50": 27790.7,
+      "p95": 59859.0
+    },
+    "server_ms": {
+      "mean": 33187.3,
+      "p50": 27186.0,
+      "p95": 59126.9
+    }
+  }
+}
