@@ -3,6 +3,7 @@
 Inputs (all optional, whatever exists is used):
     data/qa/*.jsonl            Q&A items (contracts/schemas/qa_item.json), from Abderraouf (5.1-5.3)
     data/corpus/*.jsonl        course chunks (contracts/schemas/chunk.json), from Massa (3.2-3.3)
+    data/summaries/*.jsonl     {"chunk_id", "summary_md", "split"}: written summaries, joined to the chunks by id
     data/split_v1/split.json   {"split": {item id: "train"|"dev"|"test"|...}}, the frozen split (5.4)
     data/rubrics/*.jsonl       marking grids (contracts/schemas/rubric.json), linked by rubric_id
     data/submissions/*.jsonl and eval/simulated_submissions.jsonl
@@ -129,6 +130,12 @@ def load_submissions(root: Path) -> list[dict]:
     return [{**s, **s.get("request", {}), **s.get("expected", {})} for s in read_jsonl(f for f in files if f.exists())]
 
 
+def load_chunks(root: Path) -> list[dict]:
+    """Course chunks, with their written summary and its split when there is one."""
+    written = {s["chunk_id"]: s for s in read_jsonl(sorted((root / "data/summaries").glob("*.jsonl")))}
+    return [{**c, **written.get(c["id"], {})} for c in read_jsonl(sorted((root / "data/corpus").glob("*.jsonl")))]
+
+
 def read_jsonl(paths):
     for p in paths:
         for line in Path(p).read_text(encoding="utf-8").splitlines():
@@ -153,7 +160,7 @@ def build(root: Path, seed: int = 0) -> dict:
     data = root / "data"
     items = load_items(root)
     by_id = {it["id"]: it for it in items}
-    chunks = list(read_jsonl(sorted((data / "corpus").glob("*.jsonl"))))
+    chunks = load_chunks(root)
     subs = load_submissions(root)
     rubrics = {r["id"]: r["criteria"] for r in read_jsonl(sorted((data / "rubrics").glob("*.jsonl")))}
 
@@ -197,6 +204,7 @@ def build(root: Path, seed: int = 0) -> dict:
         out["router"].append({"text": user, "label": "feedback", "split": it["split"]})
 
     for c in chunks:
+        part = c.get("split", "train")
         user = rng.choice(ASK_SUMMARY).format(t=c["text"])
         rec = {
             "chunk_id": c["id"],
@@ -207,11 +215,11 @@ def build(root: Path, seed: int = 0) -> dict:
         }
         if c.get("summary_md"):  # filled in by the teacher step
             out["summariser"].append(
-                chat("summariser", user, c["summary_md"], source=c["source"], topic_ids=c["topic_ids"], split="train")
+                chat("summariser", user, c["summary_md"], source=c["source"], topic_ids=c["topic_ids"], split=part)
             )
         else:
             out["summariser_todo"].append(rec)
-        out["router"].append({"text": user[:400], "label": "summarize", "split": "train"})
+        out["router"].append({"text": user[:400], "label": "summarize", "split": part})
 
     out["router"] += [{"text": g, "label": "general", "split": "train"} for g in GENERAL]
     rng.shuffle(out["router"])

@@ -1,13 +1,13 @@
 # Dataset card: MoE expert training sets (task 2.2)
 
-Status (31 December 2026): **three of four sets reach the target of 200.** Row counts from dataset v1, split v1, the 45 Fall 2025 quiz questions and the 30 simulated submissions:
+Status (31 December 2026): **all four sets reach the target of 200.** Row counts from dataset v1, split v1, the 45 Fall 2025 quiz questions and the 30 simulated submissions:
 
-| Expert | Train rows | Dev rows | Still needed |
+| Expert | Train rows | Dev rows | Content |
 |---|---|---|---|
-| explainer | 305 | 55 | – |
-| exercise | 305 | 55 | – |
-| feedback | 320 (18 simulated submissions, 302 synthetic) | 12 | – |
-| summariser | 0 | 0 | course chunks, then teacher summaries |
+| explainer | 305 | 55 | question, reference answer |
+| exercise | 305 | 55 | request, question with answer and marking grid |
+| feedback | 320 (18 simulated submissions, 302 synthetic) | 12 | answer, marks and comments |
+| summariser | 213 | 20 | 233 lecture chunks with a written summary |
 
 ## Files
 
@@ -30,7 +30,7 @@ Chat format, one JSON object per line: `messages` (system, user, assistant), plu
 ## How the sets reach 200 each
 
 1. **Real data first.** Every train/dev Q&A item gives one explainer and one exercise example. Dataset v1 (≥ 300 items, 5.3) alone covers the explainer and exercise targets.
-2. **Summariser (synthetic).** For each chunk in `summariser_todo.jsonl`, a teacher model writes a summary following the summariser system prompt; a team member spot-checks 10%. The summary is stored in the chunk's `summary_md` and the builder is rerun.
+2. **Summariser (synthetic).** `make_chunks.py` cuts 14 lecture PDFs into 243 chunks of consecutive slides. Claude, a language model, read them and wrote 233 summaries (77 words on average, 2.6 times shorter than the slides), stored in `data/summaries/lectures.jsonl`. Ten chunks have no summary: title pages, reference lists and the translation examples of lecture 1. Formulas that are only pictures in the slides were rewritten from their standard form. Twenty chunks are kept for dev. The slide text is not in this repository, so `summariser.jsonl` can only be rebuilt with the lecture PDFs. The 10% spot check by a team member is **still open**.
 3. **Feedback (synthetic + simulated).** `synthetic_feedback.py` adds one graded answer per train item, marked `"synthetic": true`. No language model writes them. MCQ: the right option or a wrong one. Several criteria: an answer that covers some of them, copied from the marking grid. One criterion: the reference answer, or the reference answer of an unrelated question.
 4. **Router.** Prompt templates are varied (several phrasings per task) so the router does not learn the template.
 

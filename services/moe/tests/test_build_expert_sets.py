@@ -130,13 +130,31 @@ def test_synthetic_feedback_is_consistent_and_uses_train_items_only():
             assert marks == [0.5 if f"idea {n}" in r["answer_text"] else 0 for n in "XY"]
 
 
+def test_written_summaries_are_joined_to_their_chunks(tmp_path):
+    chunks = [{"id": f"c{i}", "text": f"Slide {i}", "source": "L10", "topic_ids": ["T09"]} for i in range(3)]
+    _jsonl(tmp_path / "data/corpus/l10.jsonl", chunks)
+    _jsonl(
+        tmp_path / "data/summaries/l10.jsonl",
+        [
+            {"chunk_id": "c0", "summary_md": "Short 0", "split": "train"},
+            {"chunk_id": "c1", "summary_md": "Short 1", "split": "dev"},
+        ],
+    )
+    stats = write(build(tmp_path), tmp_path / "experts")
+    assert (stats["summariser"], stats["summariser_dev"], stats["summariser_todo"]) == (1, 1, 1)
+    row = json.loads((tmp_path / "experts/summariser.jsonl").read_text(encoding="utf-8"))
+    assert "Slide 0" in row["messages"][1]["content"] and row["messages"][2]["content"] == "Short 0"
+
+
 def test_no_test_question_of_the_real_data_reaches_the_expert_sets():
     root = Path(__file__).resolve().parents[3]
     test_file = root / "data/split_v1/test.jsonl"
     test_items = [json.loads(line) for line in test_file.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert len(test_items) == 68
     out = build(root)
-    rows = json.dumps([out[k] for k in ("explainer", "exercise", "feedback", "router")], ensure_ascii=False)
+    rows = json.dumps(
+        [out[k] for k in ("explainer", "exercise", "feedback", "summariser", "router")], ensure_ascii=False
+    )
     for item in test_items:
         code = item.get("code") or ""
         question = json.dumps(item["question_md"].strip(), ensure_ascii=False)[1:-1]
