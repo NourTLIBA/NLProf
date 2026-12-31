@@ -1,0 +1,20 @@
+{"id": "S01", "task": "summarize", "level": "beginner", "topic": "T02", "message": "Summarize the key ideas of this course topic in 5 short bullet points: Tokenization and edit distance."}
+{"id": "S02", "task": "summarize", "level": "beginner", "topic": "T03", "message": "Summarize the key ideas of this course topic in 5 short bullet points: N-gram language models (smoothing and perplexity)."}
+{"id": "S03", "task": "summarize", "level": "beginner", "topic": "T04", "message": "Summarize the key ideas of this course topic in 5 short bullet points: Text classification with Naive Bayes."}
+{"id": "S04", "task": "summarize", "level": "beginner", "topic": "T05", "message": "Summarize the key ideas of this course topic in 5 short bullet points: Word embeddings and vector semantics."}
+{"id": "S05", "task": "summarize", "level": "beginner", "topic": "T06", "message": "Summarize the key ideas of this course topic in 5 short bullet points: Feedforward neural networks and backpropagation."}
+{"id": "S06", "task": "summarize", "level": "intermediate", "topic": "T07", "message": "Summarize the key ideas of this course topic in 5 short bullet points: RNNs and LSTMs."}
+{"id": "S07", "task": "summarize", "level": "intermediate", "topic": "T08", "message": "Summarize the key ideas of this course topic in 5 short bullet points: The Transformer and self-attention."}
+{"id": "S08", "task": "summarize", "level": "intermediate", "topic": "T09", "message": "Summarize the key ideas of this course topic in 5 short bullet points: Large language models: pretraining and decoding."}
+{"id": "S09", "task": "summarize", "level": "intermediate", "topic": "T10", "message": "Summarize the key ideas of this course topic in 5 short bullet points: Masked language models such as BERT."}
+{"id": "S10", "task": "summarize", "level": "intermediate", "topic": "T11", "message": "Summarize the key ideas of this course topic in 5 short bullet points: Retrieval-augmented generation."}
+{"id": "X01", "task": "explain", "level": "beginner", "topic": "T02", "message": "Explain minimum edit distance step by step with a small example."}
+{"id": "X02", "task": "explain", "level": "beginner", "topic": "T03", "message": "Explain perplexity and why a lower value is better."}
+{"id": "X03", "task": "explain", "level": "beginner", "topic": "T03", "message": "Explain Laplace (add-one) smoothing with a tiny example."}
+{"id": "X04", "task": "explain", "level": "beginner", "topic": "T04", "message": "Explain how Naive Bayes classifies a sentence."}
+{"id": "X05", "task": "explain", "level": "beginner", "topic": "T05", "message": "Explain the skip-gram objective with negative sampling."}
+{"id": "X06", "task": "explain", "level": "intermediate", "topic": "T08", "message": "Explain scaled dot-product attention and why we divide by the square root of d_k."}
+{"id": "X07", "task": "explain", "level": "intermediate", "topic": "T07", "message": "Explain the vanishing gradient problem in RNNs and how LSTMs help."}
+{"id": "X08", "task": "explain", "level": "intermediate", "topic": "T09", "message": "Explain temperature and top-p sampling when decoding."}
+{"id": "X09", "task": "explain", "level": "intermediate", "topic": "T10", "message": "Explain how masked language modeling trains BERT."}
+{"id": "X10", "task": "explain", "level": "intermediate", "topic": "T12", "message": "Explain how the CKY algorithm fills its parsing table."}

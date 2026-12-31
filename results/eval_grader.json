@@ -1,0 +1,56 @@
+{
+  "system": "rag",
+  "split": "dev",
+  "n_questions": 55,
+  "timestamp": "2026-12-22 12:20 UTC",
+  "urls": {
+    "system": "http://localhost:8001",
+    "grader": "http://localhost:8003"
+  },
+  "grading": {
+    "n": 30,
+    "graded": 20,
+    "mae": 0.131,
+    "rmse": 0.205,
+    "pearson": 0.868,
+    "spearman": 0.876,
+    "within_0.1": 0.55,
+    "bucket_accuracy": 0.7,
+    "bucket_kappa": 0.562,
+    "qwk": 0.832,
+    "plagiarism": {
+      "precision": 1.0,
+      "recall": 0.333,
+      "f1": 0.5,
+      "tp": 1,
+      "fp": 0,
+      "fn": 2
+    },
+    "by_quality": {
+      "copied": {
+        "n": 3,
+        "mean_expected": 0.867,
+        "mean_predicted": 0.933,
+        "mae": 0.067
+      },
+      "good": {
+        "n": 3,
+        "mean_expected": 1.0,
+        "mean_predicted": 0.933,
+        "mae": 0.067
+      },
+      "partial": {
+        "n": 8,
+        "mean_expected": 0.475,
+        "mean_predicted": 0.494,
+        "mae": 0.156
+      },
+      "wrong": {
+        "n": 6,
+        "mean_expected": 0.0,
+        "mean_predicted": 0.161,
+        "mae": 0.161
+      }
+    }
+  }
+}
