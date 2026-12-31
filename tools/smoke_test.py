@@ -21,6 +21,35 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+# An MCQ sent with its marking grid: every grader can mark it, without a language model or a registered question.
+MCQ = {
+    "student_id": "smoke-test",
+    "item": {
+        "id": "SMOKE-1",
+        "type": "mcq",
+        "topic_ids": ["T08"],
+        "difficulty": 1,
+        "question_md": "What do attention scores measure?\n\nA. Similarity of query and key\nB. Sentence length",
+        "reference_answer_md": "A",
+        "rubric_id": "SMOKE-R1",
+        "source": "smoke",
+    },
+    "rubric": {
+        "rubric_id": "SMOKE-R1",
+        "total_points": 1,
+        "criteria": [
+            {
+                "id": "c1",
+                "name": "Correct option",
+                "points": 1,
+                "evaluation_method": "exact_match",
+                "expected_elements": ["A"],
+            }
+        ],
+    },
+    "answer_text": "A",
+}
+
 CALLS = {
     "rag": [
         ("GET", "/health", None),
@@ -34,7 +63,7 @@ CALLS = {
     ],
     "grader": [
         ("GET", "/health", None),
-        ("POST", "/v1/grade", {"student_id": "s1", "item_id": "MOCK-001", "answer_text": "variance"}),
+        ("POST", "/v1/grade", MCQ),
         ("POST", "/v1/verify", {"content": "import os\nos.system('ls')", "kind": "code"}),
         ("POST", "/v1/answer-guard", {"question": "What is attention?", "answer": "Scaled dot-product."}),
         ("GET", "/v1/stats", None),
@@ -50,10 +79,10 @@ def _validator():
     return response_validator
 
 
-def call(base, method, path, body):
+def call(base, method, path, body, timeout=60):
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(base + path, data=data, method=method, headers={"Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=60) as r:
+    with urllib.request.urlopen(req, timeout=timeout) as r:
         return r.status, json.loads(r.read())
 
 
@@ -62,6 +91,7 @@ def main():
     ap.add_argument("--rag", default="http://localhost:8001")
     ap.add_argument("--moe", default="http://localhost:8002")
     ap.add_argument("--grader", default="http://localhost:8003")
+    ap.add_argument("--timeout", type=float, default=60, help="seconds per call; a model on a CPU needs more")
     args = ap.parse_args()
     validate = _validator()
     failures = 0
@@ -70,7 +100,7 @@ def main():
         base = getattr(args, svc)
         for method, path, body in calls:
             try:
-                status, out = call(base, method, path, body)
+                status, out = call(base, method, path, body, args.timeout)
                 errs = validate(path, method, out) if validate else []
                 ok = status == 200 and not errs
                 note = "" if ok else f" {errs[:2]}"

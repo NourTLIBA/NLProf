@@ -1,0 +1,29 @@
+# The website with the real MoE and grader. The RAG block still runs the mock, because its image
+# needs a GPU and the course index (see services/rag/README.md).
+#
+#   docker compose -f docker-compose.yml -f docker-compose.real.yml --profile frontend up --build
+#
+# NLPROF_MOE_MODEL   base model, by default the small Qwen/Qwen3-0.6B, which runs on a CPU
+# ADAPTERS_DIR       folder with the trained experts of that same model (one subfolder each)
+# NLPROF_LLM_PROVIDER=ollama and NLPROF_OLLAMA_URL turn on the marking of theory answers
+
+services:
+  moe:
+    build: !override {context: ., dockerfile: services/moe/Dockerfile}
+    environment:
+      NLPROF_MOE_MODEL: ${NLPROF_MOE_MODEL:-Qwen/Qwen3-0.6B}
+      NLPROF_MOE_ADAPTERS: /adapters
+      NLPROF_MOE_MAX_NEW_TOKENS: ${NLPROF_MOE_MAX_NEW_TOKENS:-400}
+    volumes:
+      - models:/models
+      - ${ADAPTERS_DIR:-./adapters/qwen3-0.6b}:/adapters:ro
+
+  grader:
+    build: !override {context: ., dockerfile: services/grader/Dockerfile}
+    environment:
+      NLPROF_LLM_PROVIDER: ${NLPROF_LLM_PROVIDER:-none}
+      NLPROF_OLLAMA_URL: ${NLPROF_OLLAMA_URL:-http://host.docker.internal:11434}
+      NLPROF_LLM_MODEL: ${NLPROF_LLM_MODEL:-}
+
+volumes:
+  models:

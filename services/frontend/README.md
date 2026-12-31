@@ -1,5 +1,41 @@
 # services/frontend
 
-Streamlit app: chat (LaTeX + code), exercises, approach toggle, instructor dashboard. Owner: Randa (WBS 7).
+The website: chat, exercises and instructor dashboard (WBS 7). Streamlit.
 
-See docs/PLAN.md for tasks and contracts/openapi.yaml for the interface.
+```bash
+pip install -r services/frontend/requirements.txt
+streamlit run services/frontend/app.py          # from the repository root, http://localhost:8501
+pytest services/frontend
+
+docker compose --profile frontend up --build    # website with test servers
+docker compose -f docker-compose.yml -f docker-compose.real.yml --profile frontend up --build   # real MoE and grader
+```
+
+| Page | What it does |
+|---|---|
+| Chat | Sends the question to the RAG or to the MoE. Shows Markdown, formulas, code, the sources and the expert that answered. Python code in an answer goes through the safety check of the grader (`/v1/verify`) and a warning is shown when it is dangerous. |
+| Exercises | Takes a course question (train, dev and quiz questions, never the frozen test questions) or asks the MoE for a new one. Sends the answer to the grader and shows score, criteria and feedback. Suggests the next topic and difficulty from the student's last marks. |
+| Dashboard | Average mark by topic, criteria where points are lost, plagiarism flags, all marks, CSV export. |
+
+| File | Role |
+|---|---|
+| `api.py` | HTTP calls; every failure becomes a clear message |
+| `bank.py` | Course questions and the body of a grading request |
+| `gradebook.py` | Saved marks (SQLite), statistics, suggested next exercise |
+| `render.py` | Prepares a model answer for display; HTML from a model is never executed |
+
+## Settings
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `NLPROF_RAG_URL`, `NLPROF_MOE_URL`, `NLPROF_GRADER_URL` | ports 8001, 8002, 8003 of this computer | Service addresses |
+| `NLPROF_GRADEBOOK` | `gradebook.db` | File with the marks |
+| `NLPROF_INSTRUCTOR_CODE` | not set | Code asked before the dashboard opens. Without it the dashboard is open to everyone |
+| `NLPROF_TIMEOUT_SECONDS` | 300 | Longest wait for one answer |
+
+## Limits
+
+- Students type their own name; there is no login. Use it for practice, not for official marks.
+- Without a language model judge (`NLPROF_LLM_PROVIDER=ollama` on the grader) only multiple choice questions with one right answer are marked. For the others the student sees the reference answer and the marking grid, and no mark is saved.
+- Code exercises are marked only when the grader can use Docker for its sandbox.
+- The suggested exercise follows a simple rule (80% or more: harder, under 50%: easier). It has not been tested with students.

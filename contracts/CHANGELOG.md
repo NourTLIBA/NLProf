@@ -1,5 +1,9 @@
 # Contract changelog
 
+## Dashboard data (31 Dec 2026, no change to the contract)
+
+`/v1/stats` keeps only the submission counts of v1.0.0. Scores per topic, common mistakes and plagiarism flags come from the website, which records every `GradeResponse` it receives in its own gradebook (`services/frontend/gradebook.py`). It stores the marks, not the answers. Marks given by another client of the grader do not appear on the dashboard. This settles step N4 of `docs/NEXT_STEPS.md`; Cylia and Randa can still ask for another solution.
+
 ## v1.0.0 (9 Dec 2026, frozen at M0 once every owner has ticked the review below)
 
 Changes from draft v0.1:

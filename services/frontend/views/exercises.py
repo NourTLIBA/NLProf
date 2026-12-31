@@ -59,7 +59,8 @@ def show_result(item: dict, result: dict) -> None:
         for c in result["criteria"]:
             st.markdown(f"- **{c['name']}**: {c['awarded']:g}/{c['points']:g}. {render.markdown(c['comment'])}")
         if result["feedback_md"]:
-            st.markdown(render.markdown(result["feedback_md"]))
+            with st.expander("Full feedback"):
+                st.markdown(render.markdown(result["feedback_md"]))
         if result["plagiarism"]["flag"]:
             st.warning("Your answer is very close to another submission. An instructor will look at it.")
     with st.expander("Reference answer and marking grid", expanded="unmarked" in result):

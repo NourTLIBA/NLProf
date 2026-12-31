@@ -31,8 +31,8 @@ jobs:
           python-version: "3.11"
       - run: pip install jsonschema referencing PyYAML
       - name: Start stack
-        run: docker compose up -d --build --wait
+        run: docker compose --profile frontend up -d --build --wait
       - name: Smoke test
         run: python tools/smoke_test.py
       - if: always()
-        run: docker compose down
+        run: docker compose --profile frontend down
