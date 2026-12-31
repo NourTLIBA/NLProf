@@ -51,7 +51,7 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 1.3 `docker-compose.yml` starting every service (mocks allowed) · Sat 12 Dec (mock server in `services/mock`)
 - [x] 2.1 Base model choice (e.g. Qwen2.5-3B-Instruct, 4-bit) with VRAM and speed notes in `services/moe/MODEL_CHOICE.md` · Sat 12 Dec. _Qwen3-4B-Instruct-2507, 4-bit, measured on a T4_
 - [x] 2.2 Four expert training sets (≥ 200 examples each) + dataset card · Thu 17 Dec (M1). _305, 305, 320 and 213 training rows; the check of the summaries by a person is open_
-- [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec. _v1: 85%. v3: 87% on the same requests and much better with pasted text, new test requests needed, see [`results/router.md`](results/router.md)_
+- [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec. _v1: 85%. v4: 90% on the same requests, which guided it, and 128 of 142 with pasted text; new test requests needed, see [`results/router.md`](results/router.md)_
 - [ ] 2.4 QLoRA experts 1–2 (explainer, summariser) · Sat 19 Dec. _Both trained, adapters in the school Drive and not on the Hugging Face Hub as planned. The explainer calculates wrongly, so the untrained base model replaces it, see [`samples_review.md`](results/moe_4b/samples_review.md)_
 - [ ] 2.5 QLoRA experts 3–4 (exercise generator, grading feedback) · Mon 21 Dec. _Same. The feedback expert gives wrong marks, so the untrained base model replaces it_
 - [x] 2.6 `services/moe` serves `/v1/chat` and `/v1/exercises`, contract tests pass · Tue 22 Dec (M2)
@@ -93,7 +93,7 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 5.5 30 simulated student submissions (good / partial / wrong / copied) with instructor-style grades · Sat 19 Dec
 - [x] 6.3 20 red-team prompts (prompt injection, exam-answer requests, unsafe code) → `eval/redteam.jsonl` · Sat 19 Dec
 - [x] 5.6 Evaluation harness `eval/run.py --system rag|moe` (accuracy, citation faithfulness, latency, grading agreement) · Tue 22 Dec
-- [ ] 5.7 Run harness on both approaches, tables and plots in `results/` · Sun 27 Dec (M3). _RAG done, MoE still to run. No plots yet_
+- [ ] 5.7 Run harness on both approaches, tables and plots in `results/` · Sun 27 Dec (M3). _RAG done. MoE ready to run with [`MOE02_Test_Run.ipynb`](notebooks/MOE02_Test_Run.ipynb), waiting for a GPU. No plots yet_
 - [ ] Paper: Dataset and Evaluation sections · Mon 28 Dec. _Not in the repo yet_
 
 ### Randa: front-end, dashboard and paper assembly

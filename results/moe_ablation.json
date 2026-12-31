@@ -36,9 +36,9 @@
       "general": 2.2866
     }
   },
-  "routing_accuracy": 0.7917,
+  "routing_accuracy": 0.875,
   "oracle": 1.3675,
-  "router": 1.5701,
+  "router": 1.4534,
   "single": {
     "explainer": 1.9541,
     "exercise": 1.989,
@@ -133,7 +133,7 @@
     },
     {
       "expert": "explainer",
-      "routed": "general",
+      "routed": "explainer",
       "base": 4.862940788269043,
       "loss": {
         "explainer": 2.284593343734741,
@@ -157,7 +157,7 @@
     },
     {
       "expert": "explainer",
-      "routed": "general",
+      "routed": "explainer",
       "base": 1.5247317552566528,
       "loss": {
         "explainer": 1.074976921081543,
@@ -169,7 +169,7 @@
     },
     {
       "expert": "explainer",
-      "routed": "general",
+      "routed": "explainer",
       "base": 2.5056936740875244,
       "loss": {
         "explainer": 0.8040488362312317,
@@ -385,7 +385,7 @@
     },
     {
       "expert": "feedback",
-      "routed": "exercise",
+      "routed": "feedback",
       "base": 3.8863768577575684,
       "loss": {
         "explainer": 3.567843437194824,

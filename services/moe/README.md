@@ -6,7 +6,7 @@ Approach B: task router + LoRA experts on a shared base. Implements `/v1/chat` a
 |---|---|---|
 | Base model choice (2.1) | [`MODEL_CHOICE.md`](MODEL_CHOICE.md), [`bench/bench_model.py`](bench/bench_model.py) | Qwen3-4B-Instruct-2507 in 4-bit chosen; measured on a T4: 6.17 GiB peak for training, 9.4 tokens/s |
 | Expert + router training sets (2.2) | [`data_prep/build_expert_sets.py`](data_prep/build_expert_sets.py), [`DATASET_CARD.md`](DATASET_CARD.md) | All four sets have at least 200 training rows |
-| Router (2.3) | [`router/`](router/) | v3: 87% on development requests, target 90%, new test requests needed ([`results/router.md`](../../results/router.md)) |
+| Router (2.3) | [`router/`](router/) | v4: 90% on development requests that guided it; new test requests needed ([`results/router.md`](../../results/router.md)) |
 | Experts (2.4, 2.5) | [`train/`](train/) | One script for the four experts; results in [`results/`](../../results/) |
 | Service (2.6) | [`app.py`](app.py), [`service.py`](service.py), [`model.py`](model.py) | Loads a base model and one adapter per expert from the environment. `docker-compose.yml` runs the mock, `docker-compose.real.yml` the real service |
 

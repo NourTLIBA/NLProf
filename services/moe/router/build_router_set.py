@@ -89,6 +89,13 @@ TEMPLATES = {
         "For the example below, compute the probability.",
         "Is {topic} suitable for long texts? Justify.",
         "Consider this example of {topic}.",
+        # Version 4: the student wants the answer to a given question, not a new question.
+        "Answer this question from an old exam: what is {topic}?",
+        "Answer this exam question:",
+        "Please answer the question below.",
+        "Solve this exercise for me:",
+        "What is the right answer to this quiz question?",
+        "How do I solve this problem on {topic}?",
     ],
     "exercise": [
         "Give me an exercise on {topic}.",
@@ -106,6 +113,12 @@ TEMPLATES = {
         "Give me one more, a bit easier.",
         "Set some problems on {topic} for me to solve.",
         "Write a worksheet about {topic}.",
+        # Version 4: as many mentions of exams and problems as in the "explain" class.
+        "Write an exam question on {topic}.",
+        "I need problems about {topic} to practise with.",
+        "Create a new question on {topic}, with its solution.",
+        "Find me something to solve on {topic}.",
+        "Make a homework about {topic}.",
     ],
     "feedback": [
         "Grade my answer: {answer}",

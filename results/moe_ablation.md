@@ -6,7 +6,7 @@ Values are the average loss per answer token; lower is better. Each task has the
 | How the expert is chosen | Loss |
 |---|---|
 | Always the right expert (oracle) | 1.367 |
-| Expert chosen by the router (79% right on these rows) | 1.570 |
+| Expert chosen by the router (88% right on these rows) | 1.453 |
 | One expert for everything (the best one: explainer) | 1.954 |
 | No training: base model with the right prompt | 2.541 |
 

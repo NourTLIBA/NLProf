@@ -27,7 +27,9 @@ The router encodes the request with a small sentence encoder (all-MiniLM-L6-v2) 
 
 Version 1 routed 85 of 100 hand-written requests correctly (95% interval 77% to 91%), below our target of 90%. Most errors were answers sent for marking that went to the explainer, because a student's answer looks like a question about the same topic. Version 2 has more templates for that class and reaches 88 of 100. Its errors were studied on the same 100 requests, so this second number is optimistic and not a test result.
 
-These requests are short. On the development rows of the experts, most of which contain a pasted slide, question or answer, version 2 was right only 92 times out of 142, and 5 times out of 20 for summaries: the topic of the pasted text decided the route. Version 3 embeds only the instruction of a request longer than 20 words. It is right 116 times out of 142 (20 of 20 for summaries, 35 of 55 for explanations) and 87 times out of 100 on the short requests. Course questions pasted without any instruction remain the weak point. Routing takes a few tens of milliseconds on a laptop processor.
+These requests are short. On the development rows of the experts, most of which contain a pasted slide, question or answer, version 2 was right only 92 times out of 142, and 5 times out of 20 for summaries: the topic of the pasted text decided the route. Version 3 embeds only the instruction of a request longer than 20 words. It is right 116 times out of 142 (20 of 20 for summaries).
+
+Version 3 still confused two requests that share their words: "answer this exam question" and "write an exam question". It sent 53 of the 55 development questions, phrased as in our evaluation, to the exercise writer. Version 4 has more templates for both. It sends 54 of those 55 to the explainer, is right 128 times out of 142 on the rows with pasted text, and 90 times out of 100 on the short requests. On 20 requests written by another team member it is right 16 times, against 18 for version 2. The final score needs new requests that did not guide any version. Routing takes a few tens of milliseconds on a laptop processor.
 
 When the interface knows the task, as on the exercise page, it says so and the router is skipped.
 
@@ -55,11 +57,11 @@ We compared ways of choosing the expert on 48 development rows, 12 for each task
 | How the expert is chosen | Loss |
 |---|---|
 | Always the right expert | 1.367 |
-| Chosen by the router (79% right on these rows) | 1.570 |
+| Chosen by the router (88% right on these rows) | 1.453 |
 | The best single expert for everything | 1.954 |
 | Base model with the prompt of the task | 2.541 |
 
-Each expert has the lowest loss on its own task, and the router keeps about two thirds of the gain of perfect routing over a single expert. With version 2 of the router, right on 60% of these rows, the loss was 1.664. This was measured on the small model with all four adapters, not on the 4B model or the final setup, and, as shown above, a lower loss does not prove better answers. An adapter trained on all tasks together was not tried.
+Each expert has the lowest loss on its own task, and the router keeps about 85% of the gain of perfect routing over a single expert. With version 2 of the router, right on 60% of these rows, the loss was 1.664. This was measured on the small model with all four adapters, not on the 4B model or the final setup, and, as shown above, a lower loss does not prove better answers. An adapter trained on all tasks together was not tried.
 
 ## Answering
 

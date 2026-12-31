@@ -5,6 +5,7 @@ grouped by template so that a phrasing is never in both parts. The 100 requests 
 `heldout.jsonl` gave the score of version 1 (85%). Their errors then guided version 2,
 so since version 2 they are development data and a new test set is still needed (step N9b).
 Version 3 reads only the instruction of a long request, see `instruction` in router.py.
+Version 4 separates "answer this question" from "give me a question".
 
     python -m services.moe.router.train_router [--out results]
 
@@ -25,8 +26,8 @@ OTHER = Path(__file__).resolve().parents[3] / "eval/tasks_prompts.jsonl"  # writ
 GRID = (0.1, 1.0, 10.0, 100.0)
 EXPERT_ROWS = Path(__file__).resolve().parents[1] / "data/experts"  # built locally, may be absent
 TASK_OF_EXPERT = {"explainer": "explain", "summariser": "summarize", "exercise": "exercise", "feedback": "feedback"}
-# Right answers of version 2 on the same rows, measured on 31 December 2026.
-VERSION_2 = {"explainer": 25, "summariser": 5, "exercise": 52, "feedback": 10}
+# Right answers of versions 2 and 3 on the same rows, measured on 31 December 2026.
+EARLIER = {"explainer": (25, 35), "summariser": (5, 20), "exercise": (52, 52), "feedback": (10, 9)}
 
 
 def pasted_text_check(router) -> list[str]:
@@ -38,16 +39,17 @@ def pasted_text_check(router) -> list[str]:
             return []
         texts = [json.loads(s)["messages"][1]["content"] for s in path.read_text(encoding="utf-8").splitlines()]
         right = sum(router.route(t)[0] == task for t in texts)
-        lines.append(f"| {task} | {VERSION_2[expert]}/{len(texts)} | {right}/{len(texts)} |")
+        v2, v3 = EARLIER[expert]
+        lines.append(f"| {task} | {v2}/{len(texts)} | {v3}/{len(texts)} | {right}/{len(texts)} |")
     return [
         "Requests with pasted text (development rows of the experts):",
         "",
-        "| Task | Version 2 | Version 3 |",
-        "|---|---|---|",
+        "| Task | Version 2 | Version 3 | Version 4 |",
+        "|---|---|---|---|",
         *lines,
         "",
         "Version 2 embedded the whole request, so the pasted text decided the route. Version 3 embeds only the "
-        "instruction when a request has more than 20 words. The change was chosen on the experts' training rows. "
+        "instruction when a request has more than 20 words. These changes were chosen on the experts' training rows. "
         "The development rows use the same few opening phrases, so real requests can be harder.",
         "",
     ]
@@ -100,13 +102,13 @@ def main():
     ms = (time.perf_counter() - t0) / 30 * 1000
 
     lines = [
-        "# Router v3 (task 2.3)",
+        "# Router v4 (task 2.3)",
         "",
         f"**Accuracy on the development requests: {correct}/{len(held)} = {correct / len(held):.0%}** "
-        f"(95% interval {low:.0%} to {high:.0%}). Version 1 had 85%, version 2 had 88%.",
+        f"(95% interval {low:.0%} to {high:.0%}). Version 1 had 85%, version 2 had 88%, version 3 had 87%.",
         "",
-        "This is not a final test score. The errors of version 1 on these same 100 requests were used to add "
-        "training templates, so this number is optimistic. The target of 90% must be checked on new requests (N9b).",
+        "This is not a final test score. These same 100 requests guided versions 2 to 4, so this number is "
+        "optimistic. The target of 90% must be checked on new requests (N9b).",
         "",
         f"- Embeddings: `{EMBEDDER}`, then logistic regression with C = {best:g}.",
         f"- Training set: {len(rows)} template-based requests. Cross-validation on unseen templates: {cv[best]:.1%}.",

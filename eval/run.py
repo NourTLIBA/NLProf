@@ -410,7 +410,9 @@ def run_chat(args, items, store):
     partial = Path(args.out) / f"partial_{args.system}_items.jsonl"
     partial.write_text("", encoding="utf-8")  # each row is appended as it finishes, so a crash loses nothing
     for n, item in enumerate(items, 1):
-        payload = {"message": build_message(item, args.prefix), "task": "general", "level": "intermediate"}
+        payload = {"message": build_message(item, args.prefix), "level": "intermediate"}
+        if args.task != "auto":
+            payload["task"] = args.task
         status, data, wall = post_json(system_url, "/v1/chat", payload, args.timeout)
         row = {
             "id": item["id"],
@@ -929,6 +931,12 @@ def parse_args(argv=None):
     )
     p.add_argument("--skip-grading", action="store_true")
     p.add_argument("--prefix", default="Answer the following exam question.\n\n")
+    p.add_argument(
+        "--task",
+        choices=["general", "explain", "auto"],
+        default="general",
+        help="task sent with each question; auto sends none, so that the router of the MoE chooses the expert",
+    )
     p.add_argument("--timeout", type=float, default=120)
     p.add_argument("--out", default="results")
     p.add_argument("--selftest", action="store_true", help="run against a built-in stub server")
