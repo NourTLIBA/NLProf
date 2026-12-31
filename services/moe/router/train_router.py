@@ -1,8 +1,9 @@
-"""Train router v1 and evaluate it on the held-out requests (task 2.3).
+"""Train the router and evaluate it on hand-written requests (task 2.3).
 
 The regularisation strength is chosen by cross-validation on the training set,
-grouped by template so that a phrasing is never in both parts. The held-out set
-is used once, for the final numbers.
+grouped by template so that a phrasing is never in both parts. The 100 requests of
+`heldout.jsonl` gave the score of version 1 (85%). Their errors then guided version 2,
+so for version 2 they are development data and a new test set is still needed (step N9b).
 
     python -m services.moe.router.train_router [--out results]
 
@@ -19,6 +20,7 @@ import numpy as np
 from services.moe.router.build_router_set import LABELS, build, read_heldout
 from services.moe.router.router import EMBEDDER, MODEL_FILE, Router, load_embedder
 
+OTHER = Path(__file__).resolve().parents[3] / "eval/tasks_prompts.jsonl"  # written by another team member
 GRID = (0.1, 1.0, 10.0, 100.0)
 
 
@@ -56,6 +58,8 @@ def main():
     MODEL_FILE.write_text(json.dumps(weights) + "\n", encoding="utf-8")
 
     router = Router.load(embed=embed)
+    other = [json.loads(line) for line in OTHER.read_text(encoding="utf-8").splitlines()]
+    other_right = sum(router.route(r["message"])[0] == r["task"] for r in other)
     pred = [LABELS[i] for i in router.probabilities([r["text"] for r in held]).argmax(axis=1)]
     gold = [r["label"] for r in held]
     matrix = [[sum(g == t and p == q for g, p in zip(gold, pred, strict=True)) for q in LABELS] for t in LABELS]
@@ -67,16 +71,20 @@ def main():
     ms = (time.perf_counter() - t0) / 30 * 1000
 
     lines = [
-        "# Router v1 (task 2.3)",
+        "# Router v2 (task 2.3)",
         "",
-        f"**Held-out accuracy: {correct}/{len(held)} = {correct / len(held):.0%}** "
-        f"(95% interval {low:.0%} to {high:.0%}; target 90%).",
+        f"**Accuracy on the development requests: {correct}/{len(held)} = {correct / len(held):.0%}** "
+        f"(95% interval {low:.0%} to {high:.0%}). Version 1 had 85%.",
+        "",
+        "This is not a final test score. The errors of version 1 on these same 100 requests were used to add "
+        "training templates, so this number is optimistic. The target of 90% must be checked on new requests (N9b).",
         "",
         f"- Embeddings: `{EMBEDDER}`, then logistic regression with C = {best:g}.",
         f"- Training set: {len(rows)} template-based requests. Cross-validation on unseen templates: {cv[best]:.1%}.",
+        f"- Prompts of `eval/tasks_prompts.jsonl`, by another author: {other_right}/{len(other)} right.",
         f"- Routing time on a laptop CPU: {ms:.0f} ms per request.",
         "",
-        "Confusion matrix on the held-out requests (rows: true task, columns: predicted task):",
+        "Confusion matrix on the development requests (rows: true task, columns: predicted task):",
         "",
         "| | " + " | ".join(LABELS) + " |",
         "|---" * (len(LABELS) + 1) + "|",
@@ -86,7 +94,10 @@ def main():
         "",
         *(f"- {t} → {p}: {r['text']}" for r, t, p in zip(held, gold, pred, strict=True) if t != p),
         "",
-        "**Limits.** The held-out requests were written for this test by the same author as the training templates, "
+        "Also tried and dropped: adding 95 open course questions as explain requests. "
+        "It gave 80% on the development requests.",
+        "",
+        "**Limits.** The 100 requests were written by the same author as the training templates, "
         "not collected from students, and all are in English. Accuracy on real student requests may be lower.",
         "",
         "Reproduce: `python -m services.moe.router.train_router`",

@@ -33,6 +33,17 @@ ANSWERS = [
     "the model overfits because it has too many parameters",
     "H = -sum(p * log2(p)) = 1.5 bits",
     "tokens are separated with the regex \\w+",
+    # Version 2: more kinds of student answers.
+    "perplexity = 2 ** entropy",
+    "softmax(z)_i = exp(z_i) / sum(exp(z_j))",
+    "the encoder is bidirectional but the decoder only sees previous tokens",
+    "option C, because the gradient vanishes over long sequences",
+    "P(w2 | w1) = (count(w1, w2) + 1) / (count(w1) + V)",
+    "F1 = 2PR / (P + R) = 0.67",
+    "for w in text.split(): d[w] = d.get(w, 0) + 1",
+    "positional encodings are needed since attention ignores word order",
+    "GPT uses masked attention while BERT sees both sides",
+    "the derivative of tanh(x) is 1 - tanh(x)^2",
 ]
 TEMPLATES = {
     "summarize": [
@@ -64,6 +75,9 @@ TEMPLATES = {
         "How do you calculate this by hand in {topic}?",
         "Why is that true? {passage}",
         "What is the purpose of the loss function in {topic}?",
+        "Take me through {topic} from the beginning.",
+        "Is it possible to use {topic} with little data, and why?",
+        "Show me how to derive the equations of {topic}.",
     ],
     "exercise": [
         "Give me an exercise on {topic}.",
@@ -78,6 +92,9 @@ TEMPLATES = {
         "Give me a debugging task related to {topic}.",
         "Next question please, on {topic}.",
         "Prepare a small test on {topic} and {topic2}.",
+        "Give me one more, a bit easier.",
+        "Set some problems on {topic} for me to solve.",
+        "Write a worksheet about {topic}.",
     ],
     "feedback": [
         "Grade my answer: {answer}",
@@ -92,6 +109,16 @@ TEMPLATES = {
         "I found this result: {answer}. Did I make a mistake?",
         "Score this according to the rubric: {answer}",
         "I think that {answer}, do you agree with my answer?",
+        "Mark my work: {answer}",
+        "Please correct this for me: {answer}",
+        "Evaluate my derivation: {answer}",
+        "Find the mistakes in my solution: {answer}",
+        "My homework says: {answer}. What grade would you give?",
+        "Comment on my code: {answer}",
+        "Did I get this one right? I wrote {answer}",
+        "I would say {answer}. Did I forget something?",
+        "For the question on {topic} I chose this: {answer}. Was that good?",
+        "Can you look at my proof about {topic}? {answer}",
     ],
     "general": [
         "Hi, who are you?",
