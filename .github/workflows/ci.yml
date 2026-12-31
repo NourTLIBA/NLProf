@@ -36,3 +36,24 @@ jobs:
         run: python tools/smoke_test.py
       - if: always()
         run: docker compose --profile frontend down
+
+  images:
+    # The real MoE and grader images start and answer. No language model is loaded here.
+    runs-on: ubuntu-latest
+    needs: lint-test
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          docker build -t nlprof-grader -f services/grader/Dockerfile .
+          docker build -t nlprof-moe -f services/moe/Dockerfile .
+      - name: Start and check
+        run: |
+          docker run -d --name grader -p 8003:8000 nlprof-grader
+          docker run -d --name moe -p 8002:8000 nlprof-moe
+          curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8003/health
+          curl --fail --retry 30 --retry-delay 2 --retry-all-errors http://localhost:8002/health
+          curl --fail -H 'Content-Type: application/json' -d '{"content": "print(1)", "kind": "code"}' http://localhost:8003/v1/verify
+          test "$(docker exec moe python -c 'import torch, peft, transformers; print("ok")')" = ok
+      - if: failure()
+        run: docker logs grader; docker logs moe
