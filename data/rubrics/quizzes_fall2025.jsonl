@@ -1,0 +1,45 @@
+{"id": "RUBQZ001", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "E. Semantic knowledge, as it relates to the conventional meaning and typical co-occurrence of objects", "type": "concept"}]}
+{"id": "RUBQZ002", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "A. Pragmatics relates sentence meaning to the speaker's goals and intentions in a specific context; discourse relates the meaning of one sentence to others in a cohesive whole", "type": "concept"}]}
+{"id": "RUBQZ003", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. Semantic ambiguity of *make* (create vs. cook)", "type": "concept"}]}
+{"id": "RUBQZ004", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. The ability to perform inference: drawing a conclusion that is not explicitly stated in the text", "type": "concept"}]}
+{"id": "RUBQZ005", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "A. Statistical models offer better robustness to unexpected input but lack the explicit, verifiable linguistic correctness of symbolic rules", "type": "concept"}]}
+{"id": "RUBQZ006", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. Lemmatization uses morphological analysis to return a valid dictionary form (lemma), while stemming uses heuristic rules to truncate the word, often yielding a non-word stem", "type": "concept"}]}
+{"id": "RUBQZ007", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. 'g', 'h' to 'gh'", "type": "concept"}]}
+{"id": "RUBQZ008", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. A curated list of common abbreviations (e.g. 'Dr.', 'U.S.'), often combined with statistical context", "type": "concept"}]}
+{"id": "RUBQZ009", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. Types are the unique words (vocabulary size $V$), and tokens are the total number of word instances ($N$)", "type": "concept"}]}
+{"id": "RUBQZ010", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. 50", "type": "concept"}]}
+{"id": "RUBQZ011", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. $50 / 7000 \\approx 0.00714$", "type": "concept"}]}
+{"id": "RUBQZ012", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. Syntax (grammatical role) and semantics (meaning)", "type": "concept"}]}
+{"id": "RUBQZ013", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. Discourse ambiguity (pronoun resolution), resolved by discourse knowledge", "type": "concept"}]}
+{"id": "RUBQZ014", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. $(0.6 \\times 0.9) / (0.4 \\times 0.05) = 27$", "type": "concept"}]}
+{"id": "RUBQZ015", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. It provides a formal specification of the possible and impossible structural relationships in a language, which can be combined with statistical models to resolve ambiguity", "type": "concept"}]}
+{"id": "RUBQZ016", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "A. It slightly decreases, as the growth of $N$ is proportionally greater than the growth of $V$, given $\\beta < 1$", "type": "concept"}]}
+{"id": "RUBQZ017", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. Apostrophes in contractions vs. possessives (e.g. 'don't' vs. 'dog's')", "type": "concept"}]}
+{"id": "RUBQZ018", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. 'e', 'r' to 'er'", "type": "concept"}]}
+{"id": "RUBQZ019", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. Case folding", "type": "concept"}]}
+{"id": "RUBQZ020", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. Handling the out-of-vocabulary (OOV) problem by representing unseen words as combinations of known subword units", "type": "concept"}]}
+{"id": "RUBQZ021", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. 0.05", "type": "concept"}]}
+{"id": "RUBQZ022", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. $11 / 600 \\approx 0.0183$", "type": "concept"}]}
+{"id": "RUBQZ023", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. Both A and C are correct", "type": "concept"}]}
+{"id": "RUBQZ024", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. $\\frac{e^{2.0}}{e^{2.0} + e^{1.0} + e^{0.1}}$", "type": "concept"}]}
+{"id": "RUBQZ025", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. Dense embeddings suffer less from the sparsity problem, allowing the model to generalize better to words that did not co-occur in the training data", "type": "concept"}]}
+{"id": "RUBQZ026", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. The model collapses all senses into a single vector, which is essentially a weighted average of its different meanings", "type": "concept"}]}
+{"id": "RUBQZ027", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. It provides a linear \"information highway\" for gradients", "type": "concept"}]}
+{"id": "RUBQZ028", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. 3", "type": "concept"}]}
+{"id": "RUBQZ029", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. Projections of the same input matrix", "type": "concept"}]}
+{"id": "RUBQZ030", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. To stabilize training by ensuring zero mean and unit variance", "type": "concept"}]}
+{"id": "RUBQZ031", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. $512 \\times 50{,}000$", "type": "concept"}]}
+{"id": "RUBQZ032", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. $(N-1) \\times D$", "type": "concept"}]}
+{"id": "RUBQZ033", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. $\\log \\frac{P(y=1 \\mid x)}{P(y=0 \\mid x)} = 1.2$", "type": "concept"}]}
+{"id": "RUBQZ034", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "A. Word2vec (skip-gram), because it is trained to predict the surrounding context of a target word, forcing the vectors to encode fine-grained contextual usage", "type": "concept"}]}
+{"id": "RUBQZ035", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. 0.62", "type": "concept"}]}
+{"id": "RUBQZ036", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. Both B and C are correct representations", "type": "concept"}]}
+{"id": "RUBQZ037", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. 0.10", "type": "concept"}]}
+{"id": "RUBQZ038", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. The final state $h_T$", "type": "concept"}]}
+{"id": "RUBQZ039", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. Direct access to all encoder hidden states", "type": "concept"}]}
+{"id": "RUBQZ040", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. Output gate", "type": "concept"}]}
+{"id": "RUBQZ041", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. To prevent the model from seeing future tokens during parallel training", "type": "concept"}]}
+{"id": "RUBQZ042", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "C. 0.689", "type": "concept"}]}
+{"id": "RUBQZ043", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "A. Attention mechanism", "type": "concept"}]}
+{"id": "RUBQZ044", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "B. $K$ weight vectors of size $D$ and $K$ bias terms", "type": "concept"}]}
+{"id": "RUBQZ045", "criteria": [{"name": "Selects the correct option", "points": 1.0, "expected": "D. The words are often used in similar contexts and are therefore semantically related", "type": "concept"}]}

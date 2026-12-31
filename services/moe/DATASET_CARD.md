@@ -1,12 +1,12 @@
 # Dataset card: MoE expert training sets (task 2.2)
 
-Status (28 December 2026): **two of four sets reach the target of 200.** Row counts when the builder runs on the data of PR 2 (dataset v1, split v1, 30 simulated submissions):
+Status (31 December 2026): **three of four sets reach the target of 200.** Row counts from dataset v1, split v1, the 45 Fall 2025 quiz questions and the 30 simulated submissions:
 
 | Expert | Train rows | Dev rows | Still needed |
 |---|---|---|---|
-| explainer | 260 | 55 | – |
-| exercise | 260 | 55 | – |
-| feedback | 18 | 12 | synthetic graded answers |
+| explainer | 305 | 55 | – |
+| exercise | 305 | 55 | – |
+| feedback | 320 (18 simulated submissions, 302 synthetic) | 12 | – |
 | summariser | 0 | 0 | course chunks, then teacher summaries |
 
 ## Files
@@ -31,14 +31,15 @@ Chat format, one JSON object per line: `messages` (system, user, assistant), plu
 
 1. **Real data first.** Every train/dev Q&A item gives one explainer and one exercise example. Dataset v1 (≥ 300 items, 5.3) alone covers the explainer and exercise targets.
 2. **Summariser (synthetic).** For each chunk in `summariser_todo.jsonl`, a teacher model writes a summary following the summariser system prompt; a team member spot-checks 10%. The summary is stored in the chunk's `summary_md` and the builder is rerun.
-3. **Feedback (synthetic + real).** The 30 graded submissions (5.5) are expanded by asking a teacher model to write partial and wrong answers for train items, then grading them against the item's rubric; 10% spot-checked.
+3. **Feedback (synthetic + simulated).** `synthetic_feedback.py` adds one graded answer per train item, marked `"synthetic": true`. No language model writes them. MCQ: the right option or a wrong one. Several criteria: an answer that covers some of them, copied from the marking grid. One criterion: the reference answer, or the reference answer of an unrelated question.
 4. **Router.** Prompt templates are varied (several phrasings per task) so the router does not learn the template.
 
 ## Leakage rule
 
-The split comes from `data/split_v1/split.json`. Training files hold **train** items only and dev items go to separate `_dev` files. Test items, the four items kept apart and any item missing from the split file are dropped, and repeated questions are used once. `test_build_expert_sets.py` checks this.
+The split comes from `data/split_v1/split.json`. Training files hold **train** items only and dev items go to separate `_dev` files. Test items, the four items kept apart and any item without a split are dropped, and repeated questions are used once. `test_build_expert_sets.py` checks this.
 
 ## Known limitations
 
 - Template phrasings are English only; add French phrasings once the corpus is in.
-- Teacher-generated summaries and feedback can contain errors; spot checks are logged in this card.
+- Synthetic feedback answers reuse the wording of the marking grid, so they are easier to mark than real student answers. Each criterion gets full marks or zero, never partial marks.
+- Teacher-generated summaries can contain errors; spot checks are logged in this card.

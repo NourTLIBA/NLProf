@@ -121,7 +121,9 @@ def marking_grid(data: dict, rubric_id: str, qa_type: str, topic_ids: list[str])
 
 def option_letter(answer: str) -> str | None:
     """The key of an MCQ answer such as `**B**: because...` or `(b) ...`."""
-    match = re.match(r"\W*(?:(?:the )?(?:correct )?(?:answer|option)(?: is)?\W+)?([A-Ea-e])(?:\W|$)", answer, re.IGNORECASE)
+    match = re.match(
+        r"\W*(?:(?:the )?(?:correct )?(?:answer|option)(?: is)?\W+)?([A-Ea-e])(?:\W|$)", answer, re.IGNORECASE
+    )
     return match.group(1).upper() if match else None
 
 

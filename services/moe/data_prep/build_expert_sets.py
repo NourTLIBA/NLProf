@@ -20,9 +20,12 @@ Outputs in services/moe/data/experts/:
 Every SFT line: {"messages": [{"role": "system"|"user"|"assistant", "content": ...}],
                  "expert": ..., "source": ..., "topic_ids": [...], "split": "train"|"dev"|"test"}
 
-The split of a Q&A item comes from split.json, or from the item itself when there is
-no split file. Only train and dev items are used: test items, items kept apart and
-items missing from the split file are dropped, and repeated items are used once.
+The split of a Q&A item comes from split.json, or from the item itself when split.json
+does not list it. Only train and dev items are used: test items, items kept apart and
+items without any split are dropped, and repeated items are used once.
+
+The feedback set also gets one synthetic graded answer per train item, built from the
+marking grid and marked "synthetic" (see synthetic_feedback.py).
 
     python services/moe/data_prep/build_expert_sets.py [--root .] [--seed 0]
 """
@@ -32,6 +35,11 @@ import json
 import random
 from collections import Counter
 from pathlib import Path
+
+if __package__:
+    from .synthetic_feedback import synthetic_submissions
+else:  # run as a script
+    from synthetic_feedback import synthetic_submissions
 
 SYSTEM = {
     "explainer": "You are NLProf, a tutor for a university NLP course. Explain precisely, with LaTeX for maths "
@@ -66,7 +74,7 @@ ASK_EXERCISE = [
 ASK_FEEDBACK = [
     "Here is my answer to '{q}':\n\n{a}\n\nHow many points would I get?",
     "Grade my submission.\nQuestion: {q}\nMy answer: {a}",
-    "Check my answer and give feedback: {a}",
+    "Check my answer and give feedback.\n\n{q}\n\nMy answer: {a}",
 ]
 GENERAL = [
     "Hi, who are you?",
@@ -105,7 +113,7 @@ def load_items(root: Path) -> list[dict]:
     split = json.loads(split_file.read_text(encoding="utf-8"))["split"] if split_file.exists() else None
     items, ids, questions = [], set(), set()
     for it in read_jsonl(sorted((root / "data/qa").glob("*.jsonl"))):
-        part = it.get("split", "train") if split is None else split.get(it["id"])
+        part = it.get("split", "train") if split is None else split.get(it["id"], it.get("split"))
         question = (it["question_md"].strip(), it.get("code"))
         if part not in ("train", "dev") or it["id"] in ids or question in questions:
             continue
@@ -170,7 +178,7 @@ def build(root: Path, seed: int = 0) -> dict:
         out["exercise"].append(chat("exercise", ask, json.dumps(target, ensure_ascii=False), **meta))
         out["router"].append({"text": ask, "label": "exercise", "split": it["split"]})
 
-    for s in subs:
+    for s in subs + synthetic_submissions(items, rubrics, random.Random(seed)):
         it = by_id.get(s.get("item_id"))
         if not it:
             continue
@@ -182,9 +190,10 @@ def build(root: Path, seed: int = 0) -> dict:
         )
         total = sum(c["awarded"] for c in s["criteria"]), sum(c["points"] for c in s["criteria"])
         target = f"{grid}\n\n**Total: {total[0]}/{total[1]}**\n\n{s.get('feedback_md', '')}".strip()
-        out["feedback"].append(
-            chat("feedback", user, target, source=it["source"], topic_ids=it["topic_ids"], split=it["split"])
-        )
+        meta = {"source": it["source"], "topic_ids": it["topic_ids"], "split": it["split"]}
+        if s.get("synthetic"):
+            meta["synthetic"] = True
+        out["feedback"].append(chat("feedback", user, target, **meta))
         out["router"].append({"text": user, "label": "feedback", "split": it["split"]})
 
     for c in chunks:

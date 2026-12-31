@@ -1,7 +1,10 @@
 import json
+import random
+from pathlib import Path
 
 from services.mock.fixtures import SEED_ITEM
 from services.moe.data_prep.build_expert_sets import build, load_items, write
+from services.moe.data_prep.synthetic_feedback import synthetic_submissions
 
 
 def _jsonl(path, rows):
@@ -95,3 +98,46 @@ def test_nested_submissions_and_rubrics(tmp_path):
     assert "My text" in user and "x = 1" in user
     assert "0.5/1" in assistant and "Say why." in assistant
     assert json.loads(out["exercise"][0]["messages"][-1]["content"])["rubric"] == criteria
+
+
+def test_items_outside_the_split_file_need_their_own_split(tmp_path):
+    items = [_item("A", "QA?"), _item("B", "QB?", split="test"), _item("Q1", "QQ1?", split="train"), _item("Q2", "Q2?")]
+    _jsonl(tmp_path / "data/qa/dataset_v1.jsonl", items)
+    (tmp_path / "data/split_v1").mkdir()
+    (tmp_path / "data/split_v1/split.json").write_text(json.dumps({"split": {"A": "test"}}))
+    assert [it["id"] for it in load_items(tmp_path)] == ["Q1"]
+
+
+def test_synthetic_feedback_is_consistent_and_uses_train_items_only():
+    grid = [{"name": n, "points": 0.5, "expected": f"idea {n}", "type": "concept"} for n in "XY"]
+    mcq = {
+        "question_md": "Pick one.\n\nA. first\nB. second\nC. third",
+        "reference_answer_md": "**B. second**\n\nBecause.",
+        "type": "mcq",
+        "rubric_id": "M",
+        "split": "train",
+    }
+    items = [_item(f"M{i}", "", **mcq) for i in range(20)]
+    items += [_item(f"P{i}", "Explain X and Y.", split="train", rubric_id="P") for i in range(20)]
+    items += [_item("D1", "Explain X and Y.", split="dev", rubric_id="P")]
+    rows = synthetic_submissions(items, {"M": grid[:1], "P": grid}, random.Random(0))
+    assert len(rows) == 40 and all(r["synthetic"] for r in rows)
+    for r in rows:
+        marks = [c["awarded"] for c in r["criteria"]]
+        if r["item_id"].startswith("M"):
+            assert (marks == [0.5]) == r["answer_text"].startswith("B")
+        else:
+            assert marks == [0.5 if f"idea {n}" in r["answer_text"] else 0 for n in "XY"]
+
+
+def test_no_test_question_of_the_real_data_reaches_the_expert_sets():
+    root = Path(__file__).resolve().parents[3]
+    test_file = root / "data/split_v1/test.jsonl"
+    test_items = [json.loads(line) for line in test_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert len(test_items) == 68
+    out = build(root)
+    rows = json.dumps([out[k] for k in ("explainer", "exercise", "feedback", "router")], ensure_ascii=False)
+    for item in test_items:
+        code = item.get("code") or ""
+        question = json.dumps(item["question_md"].strip(), ensure_ascii=False)[1:-1]
+        assert question not in rows or (code and json.dumps(code, ensure_ascii=False)[1:-1] not in rows), item["id"]
