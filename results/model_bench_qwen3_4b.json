@@ -1,0 +1,10 @@
+{
+  "model": "Qwen/Qwen3-4B-Instruct-2507",
+  "gpu": "Tesla T4",
+  "load_gib": 2.48,
+  "gen_tokens_per_s": 9.4,
+  "gen_peak_gib": 2.53,
+  "train_seq": 1024,
+  "train_step_peak_gib": 6.17,
+  "adapter_swap_ms": 37.43
+}
