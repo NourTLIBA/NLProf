@@ -1,0 +1,627 @@
+{
+  "model": "Qwen/Qwen3-0.6B",
+  "rows": {
+    "explainer": 12,
+    "exercise": 12,
+    "feedback": 12,
+    "summariser": 12
+  },
+  "matrix": {
+    "explainer": {
+      "explainer": 1.2717,
+      "exercise": 1.9101,
+      "feedback": 2.0712,
+      "summariser": 2.115,
+      "general": 2.5322
+    },
+    "exercise": {
+      "explainer": 1.8565,
+      "exercise": 1.124,
+      "feedback": 1.8644,
+      "summariser": 2.0716,
+      "general": 2.1795
+    },
+    "feedback": {
+      "explainer": 2.9482,
+      "exercise": 2.9946,
+      "feedback": 1.8583,
+      "summariser": 3.307,
+      "general": 3.6566
+    },
+    "summariser": {
+      "explainer": 1.7401,
+      "exercise": 1.9274,
+      "feedback": 2.1684,
+      "summariser": 1.2159,
+      "general": 2.2866
+    }
+  },
+  "routing_accuracy": 0.7917,
+  "oracle": 1.3675,
+  "router": 1.5701,
+  "single": {
+    "explainer": 1.9541,
+    "exercise": 1.989,
+    "feedback": 1.9906,
+    "summariser": 2.1774
+  },
+  "base": 2.5406,
+  "per_row": [
+    {
+      "expert": "explainer",
+      "routed": "explainer",
+      "base": 2.6640005111694336,
+      "loss": {
+        "explainer": 1.3457545042037964,
+        "exercise": 1.7854228019714355,
+        "feedback": 2.0452966690063477,
+        "summariser": 2.200643539428711,
+        "general": 2.5248565673828125
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "explainer",
+      "base": 3.4476332664489746,
+      "loss": {
+        "explainer": 1.2956005334854126,
+        "exercise": 2.1718764305114746,
+        "feedback": 2.6032450199127197,
+        "summariser": 2.0794687271118164,
+        "general": 2.9527223110198975
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "feedback",
+      "base": 2.8305935859680176,
+      "loss": {
+        "explainer": 1.338132381439209,
+        "exercise": 1.9588470458984375,
+        "feedback": 2.154836416244507,
+        "summariser": 2.4935333728790283,
+        "general": 2.5503034591674805
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "feedback",
+      "base": 2.8699612617492676,
+      "loss": {
+        "explainer": 1.3871901035308838,
+        "exercise": 2.0561134815216064,
+        "feedback": 2.0665130615234375,
+        "summariser": 2.6048922538757324,
+        "general": 2.601219415664673
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "explainer",
+      "base": 2.3123934268951416,
+      "loss": {
+        "explainer": 1.2387446165084839,
+        "exercise": 1.8192057609558105,
+        "feedback": 2.120542526245117,
+        "summariser": 2.039602041244507,
+        "general": 2.466493844985962
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "explainer",
+      "base": 3.8806684017181396,
+      "loss": {
+        "explainer": 1.037506341934204,
+        "exercise": 2.357635736465454,
+        "feedback": 2.265568256378174,
+        "summariser": 2.49819278717041,
+        "general": 3.360732078552246
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "feedback",
+      "base": 1.9795061349868774,
+      "loss": {
+        "explainer": 1.4250452518463135,
+        "exercise": 1.6350473165512085,
+        "feedback": 1.8078304529190063,
+        "summariser": 1.8249542713165283,
+        "general": 2.0406413078308105
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "general",
+      "base": 4.862940788269043,
+      "loss": {
+        "explainer": 2.284593343734741,
+        "exercise": 3.942105770111084,
+        "feedback": 3.862844705581665,
+        "summariser": 3.823514223098755,
+        "general": 4.8585309982299805
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "explainer",
+      "base": 1.824250340461731,
+      "loss": {
+        "explainer": 1.0949839353561401,
+        "exercise": 1.3064830303192139,
+        "feedback": 1.4273324012756348,
+        "summariser": 1.6031546592712402,
+        "general": 1.7944653034210205
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "general",
+      "base": 1.5247317552566528,
+      "loss": {
+        "explainer": 1.074976921081543,
+        "exercise": 1.2235795259475708,
+        "feedback": 1.3065088987350464,
+        "summariser": 1.3133646249771118,
+        "general": 1.4122096300125122
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "general",
+      "base": 2.5056936740875244,
+      "loss": {
+        "explainer": 0.8040488362312317,
+        "exercise": 1.5808285474777222,
+        "feedback": 2.001450300216675,
+        "summariser": 1.6006180047988892,
+        "general": 2.413526773452759
+      }
+    },
+    {
+      "expert": "explainer",
+      "routed": "feedback",
+      "base": 1.3899316787719727,
+      "loss": {
+        "explainer": 0.9336704611778259,
+        "exercise": 1.0843596458435059,
+        "feedback": 1.1921608448028564,
+        "summariser": 1.2982234954833984,
+        "general": 1.4104539155960083
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 2.1520349979400635,
+      "loss": {
+        "explainer": 2.0335440635681152,
+        "exercise": 1.3824862241744995,
+        "feedback": 2.093517780303955,
+        "summariser": 2.237424612045288,
+        "general": 2.403374433517456
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 2.2398126125335693,
+      "loss": {
+        "explainer": 2.196704626083374,
+        "exercise": 0.994726836681366,
+        "feedback": 2.1351473331451416,
+        "summariser": 2.4610631465911865,
+        "general": 2.5535874366760254
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 1.8044867515563965,
+      "loss": {
+        "explainer": 1.6284379959106445,
+        "exercise": 0.8838227391242981,
+        "feedback": 1.598307490348816,
+        "summariser": 1.8389972448349,
+        "general": 2.0010342597961426
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 1.7308584451675415,
+      "loss": {
+        "explainer": 1.5768020153045654,
+        "exercise": 0.8795374631881714,
+        "feedback": 1.5756869316101074,
+        "summariser": 1.836259126663208,
+        "general": 1.9102612733840942
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 2.2551612854003906,
+      "loss": {
+        "explainer": 2.160719633102417,
+        "exercise": 1.5405839681625366,
+        "feedback": 2.146960496902466,
+        "summariser": 2.3485188484191895,
+        "general": 2.454338312149048
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 2.3232815265655518,
+      "loss": {
+        "explainer": 2.1442768573760986,
+        "exercise": 1.0884491205215454,
+        "feedback": 2.1947877407073975,
+        "summariser": 2.4211559295654297,
+        "general": 2.5231382846832275
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 1.9863115549087524,
+      "loss": {
+        "explainer": 1.7912131547927856,
+        "exercise": 1.4738001823425293,
+        "feedback": 1.8431079387664795,
+        "summariser": 1.9664853811264038,
+        "general": 2.0825812816619873
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 2.9928832054138184,
+      "loss": {
+        "explainer": 2.7323391437530518,
+        "exercise": 1.577746868133545,
+        "feedback": 2.741628408432007,
+        "summariser": 3.070134401321411,
+        "general": 3.3350541591644287
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 1.7967243194580078,
+      "loss": {
+        "explainer": 1.6428742408752441,
+        "exercise": 1.1671907901763916,
+        "feedback": 1.6530119180679321,
+        "summariser": 1.8105474710464478,
+        "general": 1.9024702310562134
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 1.100449562072754,
+      "loss": {
+        "explainer": 1.037733793258667,
+        "exercise": 0.5775594115257263,
+        "feedback": 0.9945874810218811,
+        "summariser": 1.1249454021453857,
+        "general": 1.1689471006393433
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 2.002763032913208,
+      "loss": {
+        "explainer": 1.8855462074279785,
+        "exercise": 0.8596346974372864,
+        "feedback": 1.9142755270004272,
+        "summariser": 2.1462316513061523,
+        "general": 2.214266538619995
+      }
+    },
+    {
+      "expert": "exercise",
+      "routed": "exercise",
+      "base": 1.4500840902328491,
+      "loss": {
+        "explainer": 1.4477581977844238,
+        "exercise": 1.062523365020752,
+        "feedback": 1.4819576740264893,
+        "summariser": 1.5972703695297241,
+        "general": 1.6048178672790527
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 3.5704994201660156,
+      "loss": {
+        "explainer": 2.873555898666382,
+        "exercise": 3.4854421615600586,
+        "feedback": 1.4125651121139526,
+        "summariser": 3.535576105117798,
+        "general": 4.366812229156494
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 4.282939910888672,
+      "loss": {
+        "explainer": 3.9788665771484375,
+        "exercise": 4.131279468536377,
+        "feedback": 2.995077133178711,
+        "summariser": 4.316923141479492,
+        "general": 4.775647163391113
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 3.476816177368164,
+      "loss": {
+        "explainer": 3.1142866611480713,
+        "exercise": 2.958496570587158,
+        "feedback": 2.0841705799102783,
+        "summariser": 3.348372220993042,
+        "general": 3.4747586250305176
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 2.986377716064453,
+      "loss": {
+        "explainer": 2.826131582260132,
+        "exercise": 2.654057264328003,
+        "feedback": 1.7016369104385376,
+        "summariser": 3.067326068878174,
+        "general": 3.355198860168457
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "exercise",
+      "base": 3.8863768577575684,
+      "loss": {
+        "explainer": 3.567843437194824,
+        "exercise": 3.509315013885498,
+        "feedback": 2.4276556968688965,
+        "summariser": 3.829789638519287,
+        "general": 4.305729389190674
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 2.963759660720825,
+      "loss": {
+        "explainer": 2.6816248893737793,
+        "exercise": 2.7338831424713135,
+        "feedback": 1.9404900074005127,
+        "summariser": 2.8996028900146484,
+        "general": 3.226867198944092
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "exercise",
+      "base": 2.858811616897583,
+      "loss": {
+        "explainer": 2.554896116256714,
+        "exercise": 2.6658408641815186,
+        "feedback": 1.8835657835006714,
+        "summariser": 2.906080722808838,
+        "general": 3.091334342956543
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "explainer",
+      "base": 2.697017192840576,
+      "loss": {
+        "explainer": 2.377638101577759,
+        "exercise": 2.2584922313690186,
+        "feedback": 1.1733014583587646,
+        "summariser": 2.928178548812866,
+        "general": 2.8200554847717285
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 3.828630208969116,
+      "loss": {
+        "explainer": 2.9834368228912354,
+        "exercise": 2.723418951034546,
+        "feedback": 1.8669477701187134,
+        "summariser": 3.3128116130828857,
+        "general": 3.994995594024658
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 3.794416666030884,
+      "loss": {
+        "explainer": 3.144061803817749,
+        "exercise": 3.5689051151275635,
+        "feedback": 1.6432664394378662,
+        "summariser": 3.5962419509887695,
+        "general": 4.3409810066223145
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 3.0126278400421143,
+      "loss": {
+        "explainer": 2.7652840614318848,
+        "exercise": 2.6857311725616455,
+        "feedback": 1.8689249753952026,
+        "summariser": 3.0580742359161377,
+        "general": 3.1077804565429688
+      }
+    },
+    {
+      "expert": "feedback",
+      "routed": "feedback",
+      "base": 2.694981813430786,
+      "loss": {
+        "explainer": 2.510817050933838,
+        "exercise": 2.5601236820220947,
+        "feedback": 1.3023135662078857,
+        "summariser": 2.8846724033355713,
+        "general": 3.019164800643921
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 1.8854583501815796,
+      "loss": {
+        "explainer": 1.5423048734664917,
+        "exercise": 1.7004581689834595,
+        "feedback": 1.9411771297454834,
+        "summariser": 1.0595098733901978,
+        "general": 1.951751708984375
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.133474826812744,
+      "loss": {
+        "explainer": 1.6964046955108643,
+        "exercise": 1.9006264209747314,
+        "feedback": 2.0804476737976074,
+        "summariser": 1.0650490522384644,
+        "general": 2.172541379928589
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.1289477348327637,
+      "loss": {
+        "explainer": 1.5716897249221802,
+        "exercise": 1.670891523361206,
+        "feedback": 1.994631290435791,
+        "summariser": 1.0662319660186768,
+        "general": 2.1983344554901123
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.7750937938690186,
+      "loss": {
+        "explainer": 2.2074670791625977,
+        "exercise": 2.408733367919922,
+        "feedback": 2.6025397777557373,
+        "summariser": 1.6416094303131104,
+        "general": 2.8646230697631836
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.489516496658325,
+      "loss": {
+        "explainer": 2.1298985481262207,
+        "exercise": 2.377864122390747,
+        "feedback": 2.4913136959075928,
+        "summariser": 1.644300103187561,
+        "general": 2.696683883666992
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 1.6479679346084595,
+      "loss": {
+        "explainer": 1.4147146940231323,
+        "exercise": 1.5203279256820679,
+        "feedback": 1.7936686277389526,
+        "summariser": 0.9257708787918091,
+        "general": 1.7898294925689697
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.593454360961914,
+      "loss": {
+        "explainer": 1.9797626733779907,
+        "exercise": 2.210552215576172,
+        "feedback": 2.4760992527008057,
+        "summariser": 1.334572434425354,
+        "general": 2.701657772064209
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.1874849796295166,
+      "loss": {
+        "explainer": 1.8344789743423462,
+        "exercise": 1.9698755741119385,
+        "feedback": 2.200957775115967,
+        "summariser": 1.370331883430481,
+        "general": 2.3354363441467285
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.010852098464966,
+      "loss": {
+        "explainer": 1.6086742877960205,
+        "exercise": 1.8001346588134766,
+        "feedback": 2.294752836227417,
+        "summariser": 1.0074018239974976,
+        "general": 2.2764973640441895
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 1.3745487928390503,
+      "loss": {
+        "explainer": 1.0864146947860718,
+        "exercise": 1.249069094657898,
+        "feedback": 1.367608666419983,
+        "summariser": 0.6561900973320007,
+        "general": 1.478467345237732
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.548626661300659,
+      "loss": {
+        "explainer": 2.053070306777954,
+        "exercise": 2.3782429695129395,
+        "feedback": 2.6029422283172607,
+        "summariser": 1.4857149124145508,
+        "general": 2.6351869106292725
+      }
+    },
+    {
+      "expert": "summariser",
+      "routed": "summariser",
+      "base": 2.1950907707214355,
+      "loss": {
+        "explainer": 1.7561306953430176,
+        "exercise": 1.9424402713775635,
+        "feedback": 2.174344301223755,
+        "summariser": 1.3340225219726562,
+        "general": 2.3382065296173096
+      }
+    }
+  ]
+}

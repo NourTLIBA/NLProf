@@ -55,8 +55,8 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [ ] 2.4 QLoRA experts 1–2 (explainer, summariser) · Sat 19 Dec. _Both trained, adapters in the school Drive and not on the Hugging Face Hub as planned. The explainer calculates wrongly, so the untrained base model replaces it, see [`samples_review.md`](results/moe_4b/samples_review.md)_
 - [ ] 2.5 QLoRA experts 3–4 (exercise generator, grading feedback) · Mon 21 Dec. _Same. The feedback expert gives wrong marks, so the untrained base model replaces it_
 - [x] 2.6 `services/moe` serves `/v1/chat` and `/v1/exercises`, contract tests pass · Tue 22 Dec (M2)
-- [ ] 2.7 Ablation: learned router vs. oracle routing vs. single adapter → `results/moe_ablation.md` · Thu 24 Dec
-- [ ] 1.4 Integration: merge PRs and run the smoke test · every Sat and Tue. _PRs 2, 3 and 4 merged; `nour` still to merge. Endpoint check passes with the real MoE and grader, the RAG is still a mock there, see [`docs/integration.md`](docs/integration.md)_
+- [x] 2.7 Ablation: learned router vs. oracle routing vs. single adapter → `results/moe_ablation.md` · Thu 24 Dec. _Done with the light 0.6B experts_
+- [ ] 1.4 Integration: merge PRs and run the smoke test · every Sat and Tue. _PRs 2 to 5 merged. Endpoint check passes with the real MoE and grader, the RAG is still a mock there, see [`docs/integration.md`](docs/integration.md)_
 - [ ] Paper: System architecture, Approach B method, model card · Mon 28 Dec. _Drafts in [`paper/sections`](paper/sections)_
 - [ ] 1.5 Final archive (code + paper PDF) and submission · Thu 31 Dec (M5)
 
@@ -104,7 +104,7 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 7.4 Exercise page: topic + difficulty → answer → submit to grader · Tue 22 Dec
 - [x] 7.5 Instructor dashboard: per-topic scores, common mistakes, plagiarism flags, CSV export · Thu 24 Dec
 - [ ] 7.8 Simulated pilot: 5 classmates, short quiz + helpfulness form → `results/pilot.md` · Sat 26 Dec
-- [ ] 7.6 Demo script + screenshots → `docs/demo_script.md` · Sun 27 Dec. _Script and two of the three page screenshots done; the chat is missing_
+- [x] 7.6 Demo script + screenshots → `docs/demo_script.md` · Sun 27 Dec
 - [ ] 7.7 Paper: template, abstract, introduction, related work, conclusion, final consistency pass · Tue 29 Dec (M4). _Introduction and related work drafted; abstract, conclusion and assembly are open_
 - [ ] 7.9 Meeting minutes · every Sunday
 

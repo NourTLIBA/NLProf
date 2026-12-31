@@ -49,7 +49,6 @@ Checked on 9 Dec: `ruff` clean, 23 tests pass, `docker compose up --wait` brings
 
 ## Needs a person
 
-- Merge `nour` into `main` (N6b).
 - 100 new router requests, 20 from each member (N9b).
 - Check 10% of the lecture summaries (24 of 233).
 - Pilot with classmates (R15), meeting minutes (R20), submission (N26).

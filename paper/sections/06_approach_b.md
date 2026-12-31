@@ -48,6 +48,19 @@ The loss fell for all four, but this did not mean better answers. In a first loo
 
 A likely reason is the training material. The reference answers are short, so the explainer learned to leave out the working. The feedback rows do not show the marking grid, so the expert cannot know what is expected. We therefore use only the summariser and the exercise writer as trained adapters. Explanations and feedback come from the untrained base model with the prompt of that task, and marks come from the grader.
 
+## Does choosing the expert matter?
+
+We compared ways of choosing the expert on 48 development rows, 12 for each task, with the light 0.6B experts. The value is the average loss on the reference answer, and lower is better.
+
+| How the expert is chosen | Loss |
+|---|---|
+| Always the right expert | 1.367 |
+| Chosen by the router (79% right on these rows) | 1.570 |
+| The best single expert for everything | 1.954 |
+| Base model with the prompt of the task | 2.541 |
+
+Each expert has the lowest loss on its own task, and the router keeps about two thirds of the gain of perfect routing over a single expert. With version 2 of the router, right on 60% of these rows, the loss was 1.664. This was measured on the small model with all four adapters, not on the 4B model or the final setup, and, as shown above, a lower loss does not prove better answers. An adapter trained on all tasks together was not tried.
+
 ## Answering
 
 The service keeps one base model in memory and activates the chosen adapter for each request. Explanations, summaries and feedback use the most likely token at each step, so the same request gives the same answer. Exercises are sampled at temperature 0.7, otherwise every request would give the same question. An exercise must be a valid JSON object with a question, an answer and a marking grid. If it is not, the service tries once more and then returns an error, never a broken exercise. The grid is returned in the format of the grader, so a generated exercise can be marked like a course question.

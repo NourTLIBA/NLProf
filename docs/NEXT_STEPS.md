@@ -37,7 +37,7 @@ PRs 2, 3 and 4 are in `main`. Everything below that is ticked for Nour and Randa
 - [x] **N4** (1.2) Settle `/v1/stats` with Cylia: put the three dashboard fields back, or agree that the dashboard uses another source. _Done when: the decision is in `contracts/CHANGELOG.md`._ **31 Dec:** the website keeps its own gradebook; the contract does not change. Cylia can still object.
 - [x] **N5** (1.4) Merge PR 3 into `main`. _Needs: N3, N4._
 - [x] **N6** (1.4) Get a pull request opened from `massa` and merge it. _Needs: N5._
-- [ ] **N6b** (1.4) Open the pull request for `nour` and merge it. _Needs: N3, N5, N6._
+- [x] **N6b** (1.4) Open the pull request for `nour` and merge it. _Needs: N3, N5, N6._ **31 Dec:** merged as PR 5.
 - [x] **N7** (2.1) Run `bench_model.py` on a Colab or Kaggle T4 and fill in the "Measured" column of `MODEL_CHOICE.md`. _Done when: the result JSON is in `results/`. Cells to run: [`services/moe/train/README.md`](../services/moe/train/README.md)._ **31 Dec:** weights 2.48 GiB, training peak 6.17 GiB, 9.4 tokens/s.
 - [x] **N8** (2.3) Build the router set: a scripted training set with a fixed seed, and 100 hand-written held-out requests that are not in it.
 - [x] **N9** (2.3) Train router v1 and save accuracy and the confusion matrix. _Result: 85% on the held-out requests, below the 90% target. Most errors are feedback requests sent to the explainer. See `results/router.md`._
@@ -63,7 +63,7 @@ PRs 2, 3 and 4 are in `main`. Everything below that is ticked for Nour and Randa
 
 ### Thursday 31 December: write and freeze
 
-- [ ] **N21** (2.7) Run the ablation: learned router, oracle routing, single adapter. _Done when: `results/moe_ablation.md` exists. First step to drop if time runs out._
+- [x] **N21** (2.7) Run the ablation: learned router, oracle routing, single adapter. _Done when: `results/moe_ablation.md` exists. First step to drop if time runs out._ **31 Dec:** done with the light 0.6B experts.
 - [x] **N22** Paper: system architecture section. _Drafted in `paper/sections/04_system_architecture.md`; two statements to check after N4 and N20 are listed at its end._
 - [x] **N23** Paper: Approach B method section. **31 Dec:** draft; the results of the experts are missing.
 - [x] **N24** Paper: model card. **31 Dec:** draft; the results of the experts are missing.
@@ -98,7 +98,7 @@ Nothing here waits for the real services: every page can be built against the mo
 
 ### Thursday 31 December: assemble and freeze
 
-- [ ] **R17** (7.6) Screenshots of each page with the real services. _Needs: N20._ **31 Dec:** exercises and dashboard taken; the chat follows with the trained experts.
+- [x] **R17** (7.6) Screenshots of each page with the real services. _Needs: N20._ **31 Dec:** taken with the real grader and the light 0.6B model. The RAG is not shown.
 - [ ] **R18** (7.7) Paper: abstract and conclusion. _Needs: the evaluation results (5.7)._
 - [ ] **R19** (7.7) Assemble all sections and check that every number matches `results/`.
 - [ ] **R20** (7.9) Commit the minutes of the Sunday meetings that took place.
