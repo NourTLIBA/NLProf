@@ -11,6 +11,7 @@ Checks
   5. code_debug: the buggy `code` FAILS `tests`, the fixed code in the reference answer PASSES `tests`
   6. rubric points are positive and each rubric has at least one criterion
 """
+
 import contextlib
 import io
 import json
