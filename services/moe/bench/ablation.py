@@ -12,6 +12,7 @@ answers it writes are better: that needs the evaluation harness (task 5.7).
 
 import argparse
 import json
+import os
 import random
 from pathlib import Path
 
@@ -106,6 +107,7 @@ def main():
     ap.add_argument("--max-len", type=int, default=768)
     ap.add_argument("--out", default="results/moe_ablation")
     a = ap.parse_args()
+    os.environ.setdefault("NLPROF_MOE_EXPERTS", ",".join(EXPERTS))  # the comparison needs all four
     llm, router = load_from_env(), Router.load()
     if llm is None or not all(map(llm.trained, EXPERTS)):
         raise SystemExit("set NLPROF_MOE_MODEL and NLPROF_MOE_ADAPTERS, with the four trained experts")

@@ -34,7 +34,7 @@ Checked on 9 Dec: `ruff` clean, 23 tests pass, `docker compose up --wait` brings
 - **Expert and router sets (2.2)**: `services/moe/data_prep/build_expert_sets.py` turns Q&A items, course chunks and graded submissions into four chat-format training sets (explainer, summariser, exercise, feedback) and a labelled router set, and never uses test-split items. Tested. `services/moe/DATASET_CARD.md` explains how each set reaches 200 examples.
 
 - **Router (2.3)**: version 3, 87 of 100 on requests that guided its training, 116 of 142 on requests with pasted text (version 2: 92). A new test set is needed.
-- **Experts (2.4, 2.5)**: the four 4B experts were trained on a Colab T4 (`results/moe_4b/`, adapters in the school Drive). In a first check the feedback and explainer experts gave wrong results, so serve only `summariser` and `exercise`; the base model does the rest. Light 0.6B versions were trained on a laptop to test the whole chain (`results/moe_small/`, `results/moe_answers.md`).
+- **Experts (2.4, 2.5)**: the four 4B experts were trained on a Colab T4 (`results/moe_4b/`, adapters in the school Drive). In a first check the feedback and explainer experts gave wrong results, so the service uses only `summariser` and `exercise` and the untrained base model answers for those two (decided on 31 December, set in `services/moe/model.py`). Light 0.6B versions were trained on a laptop to test the whole chain (`results/moe_small/`, `results/moe_answers.md`).
 - **Service (2.6)**: loads a base model and one adapter per expert, answers `/v1/chat` and `/v1/exercises`.
 
 ### Website (Randa, WBS 7)

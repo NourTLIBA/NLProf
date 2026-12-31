@@ -10,7 +10,7 @@ Approach B: task router + LoRA experts on a shared base. Implements `/v1/chat` a
 | Experts (2.4, 2.5) | [`train/`](train/) | One script for the four experts; results in [`results/`](../../results/) |
 | Service (2.6) | [`app.py`](app.py), [`service.py`](service.py), [`model.py`](model.py) | Loads a base model and one adapter per expert from the environment. `docker-compose.yml` runs the mock, `docker-compose.real.yml` the real service |
 
-**Trained 4B experts.** The adapters are in the school Drive, `NLProf/moe_training/adapters/`. Put only `summariser` and `exercise` in the folder given as `NLPROF_MOE_ADAPTERS`. The service then answers with the base model for the explainer and feedback, whose adapters gave wrong results ([`samples_review.md`](../../results/moe_4b/samples_review.md)).
+**Trained 4B experts.** The adapters are in the school Drive, `NLProf/moe_training/adapters/`. The service uses only the trained `summariser` and `exercise`. The untrained base model answers for the explainer and feedback, whose adapters gave wrong results. `NLPROF_MOE_EXPERTS` changes this choice ([`samples_review.md`](../../results/moe_4b/samples_review.md)).
 
 ```bash
 python services/moe/data_prep/build_expert_sets.py     # writes services/moe/data/experts/

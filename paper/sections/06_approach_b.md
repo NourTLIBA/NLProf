@@ -46,7 +46,7 @@ The loss on the development rows, before training and for the adapter that was k
 
 The loss fell for all four, but this did not mean better answers. In a first look at three development rows for each expert, the feedback expert gave a wrong mark all three times and the explainer gave wrong numbers in two of three. On one of those two, the base model alone reached the correct values before its answer was cut at 400 tokens. The exercise writer gave one usable exercise of three. The summariser gave three summaries in the expected format that were mostly faithful. This check is small, its rows were not chosen at random, and it was read by an AI assistant and not by a team member (`results/moe_4b/samples_review.md`).
 
-A likely reason is the training material. The reference answers are short, so the explainer learned to leave out the working. The feedback rows do not show the marking grid, so the expert cannot know what is expected. We therefore use only the summariser and the exercise writer as trained adapters. Explanations and feedback come from the base model with the prompt of that task, and marks come from the grader.
+A likely reason is the training material. The reference answers are short, so the explainer learned to leave out the working. The feedback rows do not show the marking grid, so the expert cannot know what is expected. We therefore use only the summariser and the exercise writer as trained adapters. Explanations and feedback come from the untrained base model with the prompt of that task, and marks come from the grader.
 
 ## Answering
 

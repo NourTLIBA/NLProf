@@ -17,7 +17,7 @@ Start everything 15 minutes before and ask one question, because the first answe
 ## Before the demo
 
 - [ ] RAG service running on a GPU, `/health` answers
-- [ ] MoE service running with its adapters; the name under an answer does not say "base model"
+- [ ] MoE service running with its adapters; an exercise shows "exercise" under it. Explanations show "explainer (base model)", which is the setup we chose
 - [ ] Grader running with a judge model and with Docker
 - [ ] `python tools/smoke_test.py --timeout 600` prints PASS
 - [ ] New gradebook file with a few prepared marks from the team, so the dashboard is not empty

@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from services.moe.model import ExpertModel, find_adapters, without_thinking
+from services.moe.model import ExpertModel, find_adapters, load_from_env, without_thinking
 from services.moe.train.train_expert import IGNORE, encode, learning_rate, main
 
 TEMPLATE = (
@@ -105,6 +105,21 @@ def test_adapters_must_match_the_base_model(tmp_path):
     assert find_adapters(None, "small") == {}
     with pytest.raises(ValueError, match="trained on small"):
         find_adapters(tmp_path, "large")
+
+
+def test_only_the_experts_in_use_are_loaded(monkeypatch):
+    calls = []
+    monkeypatch.setattr("services.moe.model.ExpertModel", lambda *args: calls.append(args))
+    monkeypatch.setenv("NLPROF_MOE_MODEL", "small")
+    monkeypatch.delenv("NLPROF_MOE_EXPERTS", raising=False)
+    load_from_env()
+    assert calls[0][3] == ["exercise", "summariser"]  # decision of 31 December 2026
+    monkeypatch.setenv("NLPROF_MOE_EXPERTS", "exercise, feedback")
+    load_from_env()
+    assert calls[1][3] == ["exercise", "feedback"]
+    monkeypatch.setenv("NLPROF_MOE_EXPERTS", "poet")
+    with pytest.raises(ValueError, match="poet"):
+        load_from_env()
 
 
 def test_thinking_text_is_removed():

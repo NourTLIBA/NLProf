@@ -4,6 +4,7 @@ Configured from the environment:
 
     NLPROF_MOE_MODEL            Hugging Face id or folder of the base model. Unset: no model is loaded.
     NLPROF_MOE_ADAPTERS         folder with one subfolder per trained expert, as written by train_expert.py
+    NLPROF_MOE_EXPERTS          trained experts to use, by default "exercise,summariser"
     NLPROF_MOE_MAX_NEW_TOKENS   upper limit for one answer, useful on a slow machine
 
 With a CUDA GPU the base model is loaded in 4-bit, otherwise in full precision on the CPU.
@@ -23,14 +24,17 @@ from pathlib import Path
 from services.moe.data_prep.build_expert_sets import EXPERTS
 
 logger = logging.getLogger(__name__)
+# The trained explainer and feedback experts gave wrong results (results/moe_4b/samples_review.md),
+# so the base model answers for them, even when their adapters are in the folder.
+IN_USE = "exercise,summariser"
 # Exercises must differ from one request to the next; the other answers are deterministic.
 SAMPLED = {"exercise": {"do_sample": True, "temperature": 0.7, "top_p": 0.8}}
 
 
-def find_adapters(folder: Path | None, base: str) -> dict[str, Path]:
+def find_adapters(folder: Path | None, base: str, experts=EXPERTS) -> dict[str, Path]:
     """The trained experts in `folder`. An adapter trained on another base model is an error."""
     found = {}
-    for expert in EXPERTS if folder else ():
+    for expert in experts if folder else ():
         config = folder / expert / "adapter_config.json"
         if not config.exists():
             continue
@@ -48,11 +52,11 @@ def without_thinking(text: str) -> str:
 class ExpertModel:
     """The object used by service.py: `generate` and `trained`."""
 
-    def __init__(self, base: str, adapters: Path | None = None, limit: int | None = None):
+    def __init__(self, base: str, adapters: Path | None = None, limit: int | None = None, experts=EXPERTS):
         import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
 
-        paths = find_adapters(adapters, base)
+        paths = find_adapters(adapters, base, experts)
         options = {"dtype": torch.float32}
         if torch.cuda.is_available():
             options = {
@@ -115,4 +119,7 @@ def load_from_env() -> ExpertModel | None:
         return None
     adapters = os.environ.get("NLPROF_MOE_ADAPTERS", "").strip()
     limit = os.environ.get("NLPROF_MOE_MAX_NEW_TOKENS", "").strip()
-    return ExpertModel(base, Path(adapters) if adapters else None, int(limit) if limit else None)
+    experts = [e.strip() for e in os.environ.get("NLPROF_MOE_EXPERTS", IN_USE).split(",") if e.strip()]
+    if unknown := set(experts) - set(EXPERTS):
+        raise ValueError(f"NLPROF_MOE_EXPERTS: unknown experts {sorted(unknown)}")
+    return ExpertModel(base, Path(adapters) if adapters else None, int(limit) if limit else None, experts)

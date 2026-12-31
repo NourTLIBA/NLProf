@@ -2,7 +2,7 @@
 
 _Draft, 31 December 2026. "To add" marks results that do not exist yet._
 
-**Use only the summariser and the exercise writer.** The explainer and the feedback expert gave wrong results in a first check, and the base model replaces them.
+**Use only the summariser and the exercise writer.** The explainer and the feedback expert gave wrong results in a first check, and the untrained base model replaces them in the service.
 
 | | |
 |---|---|
