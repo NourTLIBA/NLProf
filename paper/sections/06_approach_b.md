@@ -31,7 +31,7 @@ When the interface knows the task, as on the exercise page, it says so and the r
 
 ## Training the experts
 
-Each expert is a LoRA adapter [7] of rank 16 (scaling 32, dropout 0.05), trained with AdamW at a learning rate of 2 × 10⁻⁴ on the 4-bit base model [8]. The loss is computed only on the answer. Rows longer than the limit are left out, not cut. The loss on the development rows is measured before and after training.
+Each expert is a LoRA adapter [7] of rank 16 (scaling 32, dropout 0.05), trained with AdamW at a learning rate of 2 × 10⁻⁴ on the 4-bit base model [8]. The loss is computed only on the answer. Rows longer than the limit are left out, not cut. The loss on the development rows is measured before training and after each epoch, and the adapter of the best epoch is kept, because later epochs can fit the few training rows too closely.
 
 ## Answering
 

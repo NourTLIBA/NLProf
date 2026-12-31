@@ -78,6 +78,7 @@ def test_real_training_on_a_tiny_model(tmp_path):
 
     assert len(report["train_loss"]) == 60
     assert report["dev_loss"][-1]["loss"] < report["dev_loss"][0]["loss"] * 0.8
+    assert report["saved_step"] == min(report["dev_loss"][1:], key=lambda d: d["loss"])["step"]
     assert json.loads((tmp_path / "results/loss_explainer.json").read_text())["train_rows"] == 8
 
     model = ExpertModel(str(base), tmp_path / "adapters", limit=8)

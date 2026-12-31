@@ -4,7 +4,7 @@
     python -m services.moe.train.train_expert --expert explainer                  # full run
 
 Reads services/moe/data/experts/<expert>.jsonl and <expert>_dev.jsonl. Writes the
-adapter to <out>/<expert>/ and the loss curve to results/loss_<expert>.json.
+adapter of the epoch with the lowest dev loss to <out>/<expert>/ and the loss curve to results/loss_<expert>.json.
 Only the assistant's answer counts in the loss. Rows longer than --max-len are
 left out, because a cut answer would teach the model to stop halfway.
 
@@ -131,6 +131,8 @@ def main(argv=None) -> dict:
     per_epoch = math.ceil(len(train) / a.accumulate)
     total = min(a.max_steps or math.inf, per_epoch * a.epochs)
     curve, dev_curve, step, start = [], [{"step": 0, "loss": dev_loss()}], 0, time.time()
+    adapter = Path(a.out) / a.expert
+    best = saved_step = None
     model.train()
     while step < total:
         order = random.sample(train, len(train))
@@ -154,10 +156,11 @@ def main(argv=None) -> dict:
                 print(f"step {step}/{total}  loss {curve[-1]}  {time.time() - start:.0f} s", flush=True)
             if step == total:
                 break
-        dev_curve.append({"step": step, "loss": dev_loss()})
-
-    adapter = Path(a.out) / a.expert
-    model.save_pretrained(adapter)
+        value = dev_loss()
+        dev_curve.append({"step": step, "loss": value})
+        if value is None or best is None or value < best:  # keep the best epoch, later ones overfit
+            model.save_pretrained(adapter)
+            best, saved_step = value, step
     tokenizer.save_pretrained(adapter)
     report = {
         "expert": a.expert,
@@ -170,6 +173,7 @@ def main(argv=None) -> dict:
         "peak_gib": round(torch.cuda.max_memory_allocated() / 2**30, 2) if cuda else None,
         "train_loss": curve,
         "dev_loss": dev_curve,
+        "saved_step": saved_step,
     }
     results = Path(a.results)
     results.mkdir(parents=True, exist_ok=True)
