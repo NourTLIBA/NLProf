@@ -68,7 +68,9 @@ def show_result(item: dict, result: dict) -> None:
         lines = item["rubric"]["criteria"] if "rubric" in item else item.get("criteria", [])
         for c in lines:
             st.markdown(f"- {render.markdown(str(c['name']))} ({c['points']:g})")
-    if st.button("Ask the AI for comments", help="Written by the feedback expert. It does not change your mark."):
+    if api.connected("moe") and st.button(
+        "Ask the AI for comments", help="Written by the feedback expert. It does not change your mark."
+    ):
         question = f"Grade my submission.\nQuestion: {item['question_md']}\nMy answer: {result['answer']}"
         try:
             with st.spinner("Writing comments"):
@@ -90,7 +92,8 @@ def page() -> None:
         if right.button("Use it", disabled=topic not in bank.TOPICS):
             st.session_state.topic, st.session_state.difficulty = topic, level
 
-    origin = st.segmented_control("Source", ORIGINS, format_func=ORIGINS.get, default="course", key="origin")
+    origins = [o for o in ORIGINS if o == "course" or api.connected("moe")]
+    origin = st.segmented_control("Source", origins, format_func=ORIGINS.get, default="course", key="origin")
     topic = st.selectbox("Topic", bank.TOPICS, format_func=bank.TOPICS.get, key="topic")
     left, right = st.columns(2)
     kind = left.selectbox("Type", KINDS, format_func=KINDS.get, key="kind")
@@ -122,7 +125,7 @@ def page() -> None:
             )
         sent = st.form_submit_button("Submit")
     if sent and not student:
-        st.error("Write your name or student number in the sidebar first.")
+        st.error("Write your name in the sidebar first.")
     elif sent and not (answer or "").strip():
         st.error("Your answer is empty.")
     elif sent:

@@ -139,7 +139,7 @@ docker compose down
 
 Until your service is real, build against the mock: `cd services/mock && SERVICE=all uvicorn app:app --port 8000`. To check your own responses against the contract in your tests: `from tests.contract import response_validator`.
 
-Where things stand: [`CONTEXT.md`](CONTEXT.md). Ordered next steps for Nour and Randa: [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md).
+Where things stand: [`CONTEXT.md`](CONTEXT.md). Putting the website online: [`docs/hosting.md`](docs/hosting.md). Ordered next steps for Nour and Randa: [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md).
 
 **Rules**
 

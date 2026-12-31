@@ -260,3 +260,36 @@ def test_dashboard_code(services, monkeypatch):
     assert not page.metric and page.error
     page.text_input[0].set_value("sesame").run()
     assert page.metric and not page.exception
+
+
+# --- hosted site (docs/hosting.md) ---------------------------------------
+
+
+@pytest.fixture
+def no_tutor(services, monkeypatch):
+    monkeypatch.setitem(api.URLS, "rag", "")
+    monkeypatch.setitem(api.URLS, "moe", " ")
+    return services
+
+
+def test_chat_without_a_tutor_says_so(no_tutor):
+    page = testing.AppTest.from_file("../app.py", default_timeout=30).run()
+    assert not page.exception and "No tutor is connected" in page.info[0].value
+    assert not page.chat_input
+    with pytest.raises(api.ServiceError, match="not connected"):
+        api.chat("rag", "Hi", [], None, "beginner")
+    assert all(path == "/health" for path, _ in no_tutor)
+
+
+def test_one_connected_tutor_is_the_only_choice(services, monkeypatch):
+    monkeypatch.setitem(api.URLS, "rag", "")
+    page = testing.AppTest.from_file("../app.py", default_timeout=30).run()
+    assert not page.exception and len(page.sidebar.radio[0].options) == 1
+    assert page.sidebar.radio[0].value == "moe"
+
+
+def test_a_public_dashboard_without_a_code_is_closed(services, monkeypatch):
+    _mark()
+    monkeypatch.setenv("NLPROF_PUBLIC", "1")
+    page = testing.AppTest.from_function(_dashboard, default_timeout=30).run()
+    assert "closed" in page.info[0].value and not page.dataframe

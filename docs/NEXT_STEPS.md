@@ -65,8 +65,8 @@ PRs 2, 3 and 4 are in `main`. Everything below that is ticked for Nour and Randa
 
 - [x] **N21** (2.7) Run the ablation: learned router, oracle routing, single adapter. _Done when: `results/moe_ablation.md` exists. First step to drop if time runs out._ **31 Dec:** done with the light 0.6B experts.
 - [x] **N22** Paper: system architecture section. _Drafted in `paper/sections/04_system_architecture.md`; two statements to check after N4 and N20 are listed at its end._
-- [x] **N23** Paper: Approach B method section. **31 Dec:** draft; the results of the experts are missing.
-- [x] **N24** Paper: model card. **31 Dec:** draft; the results of the experts are missing.
+- [x] **N23** Paper: Approach B method section. **31 Dec:** draft with the results of the experts.
+- [x] **N24** Paper: model card. **31 Dec:** draft with the results of the experts.
 - [ ] **N25** (1.5) Build the archive and open it on another machine. **31 Dec:** `tools/build_archive.py` builds and checks the archive. Opening it on another machine is still to do.
 - [ ] **N26** (1.5) Submit on Google Classroom. _At the latest Friday 1 January._
 

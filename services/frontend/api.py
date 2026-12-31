@@ -19,6 +19,11 @@ class ServiceError(Exception):
         self.status = status
 
 
+def connected(service: str) -> bool:
+    """Whether the site has an address for this service. An empty address means that it is not offered."""
+    return bool(URLS[service].strip())
+
+
 def _reason(response: httpx.Response) -> str:
     """The message inside an error response: `{"error": {"message"}}` (grader) or `{"detail"}` (FastAPI)."""
     try:
@@ -31,6 +36,8 @@ def _reason(response: httpx.Response) -> str:
 
 
 def _call(service: str, method: str, path: str, body: dict | None = None, timeout: float = TIMEOUT) -> dict:
+    if not connected(service):
+        raise ServiceError(f"The {TITLES[service]} is not connected to this site.")
     try:
         response = httpx.request(method, URLS[service].rstrip("/") + path, json=body, timeout=timeout)
     except httpx.TimeoutException as exc:

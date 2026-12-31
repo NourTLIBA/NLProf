@@ -12,6 +12,9 @@ from services.frontend import api, bank, gradebook
 
 def allowed() -> bool:
     code = os.environ.get("NLPROF_INSTRUCTOR_CODE", "")
+    if not code and os.environ.get("NLPROF_PUBLIC"):
+        st.info("This page is closed. Set NLPROF_INSTRUCTOR_CODE in the settings of the site to open it.")
+        return False
     if not code:
         st.info("This page is open to everyone. Set NLPROF_INSTRUCTOR_CODE to protect it before students use the site.")
         return True

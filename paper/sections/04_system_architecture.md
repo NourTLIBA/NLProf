@@ -35,13 +35,13 @@ The contract is also a testing tool. A mock service returns valid canned data fo
 
 ## Path of a request
 
-**Approach A.** The service searches the indexed course chunks, passes the five best passages to the language model, and asks for an answer that cites them. If the answer has no valid citation, the service replies that it did not find enough evidence in the course. When there is a conversation history, the student's previous message is added to the search query so that follow-up questions work.
+**Approach A.** The service searches the indexed course chunks, passes the five best passages to the language model, and asks for an answer that cites them. If the answer cites no passage, it is still shown, with a note that no course passage supports it. The service says that it did not find enough evidence when the search returns nothing usable or the model declines. When there is a conversation history, the student's previous message is added to the search query so that follow-up questions work.
 
 **Approach B.** The router embeds the message and a logistic regression assigns one of five tasks: summarise, explain, exercise, feedback or general. The first four tasks each have an expert, meant to be a LoRA adapter on the shared base model. In the final setup only the summariser and the exercise writer use their adapter. Explanations and feedback use the base model with the prompt of the task, because their trained adapters gave wrong results. General requests also go to the base model. If the interface already knows the task, for example on the exercise page, it sends it and the router is skipped. The response names the expert, and says so when an expert is only the base model with a task prompt.
 
 Both approaches use the same base model, Qwen3-4B-Instruct-2507, so that differences in the results come from the approach and not from the model.
 
-**Grading.** An answer is marked criterion by criterion against a marking grid. The website keeps the marks it receives and computes the instructor's statistics from them. Student code runs in a single-use Docker container without network access, with a read-only file system and limits on memory, processor use, number of processes and time. Theory answers are marked by a language model that receives the grid. The grader also compares submissions with each other to detect copying.
+**Grading.** A multiple choice answer is compared with the key. Other answers are marked criterion by criterion against a marking grid. The website keeps the marks it receives and computes the instructor's statistics from them. Student code runs in a single-use Docker container without network access, with a read-only file system and limits on memory, processor use, number of processes and time. Theory answers are marked by a language model that receives the grid. The grader also compares submissions with each other to detect copying.
 
 ## Separation of training and test data
 

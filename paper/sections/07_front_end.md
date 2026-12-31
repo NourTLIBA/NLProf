@@ -10,4 +10,6 @@ Students and instructors use one website with three pages, written with Streamli
 
 **Dashboard.** Instructors see the average mark by topic, the criteria where most points are lost, the pairs of answers to check for copying, and all marks, which they can export. An access code can protect the page.
 
+The site can also run on a free host without a GPU. There the grader starts with the website, multiple choice questions are marked, and the chat appears only when a tutor on another machine is connected.
+
 The site has no user accounts: students type their own name. It is suited to practice and not to official marks. It has not been tried with students yet.

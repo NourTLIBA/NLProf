@@ -55,10 +55,14 @@ def show(message: dict) -> None:
 
 def page() -> None:
     st.title("Ask NLProf")
+    offered = [name for name in APPROACHES if api.connected(name)]
+    if not offered:
+        st.info("No tutor is connected to this site at the moment. The course exercises work without it.")
+        return
     st.session_state.setdefault("messages", [])
     messages = st.session_state.messages
     with st.sidebar:
-        approach = st.radio("Tutor", APPROACHES, format_func=APPROACHES.get, key="approach")
+        approach = st.radio("Tutor", offered, format_func=APPROACHES.get, key="approach")
         level = st.select_slider("Level", ("beginner", "intermediate", "advanced"), "intermediate", key="level")
         task = st.selectbox("What do you need?", TASKS, format_func=TASKS.get, key="task")
         if st.button("New conversation", disabled=not messages):

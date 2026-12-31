@@ -3,6 +3,7 @@
 streamlit run services/frontend/app.py
 """
 
+import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -32,12 +33,15 @@ page = st.navigation(
     ]
 )
 with st.sidebar:
-    st.text_input("Your name or student number", key="student", placeholder="Needed to save your marks", max_chars=60)
+    label = "Your nickname" if os.environ.get("NLPROF_PUBLIC") else "Your name or student number"
+    st.text_input(label, key="student", placeholder="Needed to save your marks", max_chars=60)
     services = st.expander("Services")
 page.run()
 with services:  # last, so that a slow service does not delay the page
     for name, version in status().items():
-        if version is None:
+        if not api.connected(name):
+            st.markdown(f":gray[●] {api.TITLES[name]}: not on this site")
+        elif version is None:
             st.markdown(f":red[●] {api.TITLES[name]}: offline")
         elif "mock" in version:
             st.markdown(f":orange[●] {api.TITLES[name]}: test server, fixed answers")

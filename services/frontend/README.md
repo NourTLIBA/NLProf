@@ -24,13 +24,16 @@ docker compose -f docker-compose.yml -f docker-compose.real.yml --profile fronte
 | `gradebook.py` | Saved marks (SQLite), statistics, suggested next exercise |
 | `render.py` | Prepares a model answer for display; HTML from a model is never executed |
 
+To put it online, see [`docs/hosting.md`](../../docs/hosting.md): `hosted/app.py` starts the website and the grader together.
+
 ## Settings
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `NLPROF_RAG_URL`, `NLPROF_MOE_URL`, `NLPROF_GRADER_URL` | ports 8001, 8002, 8003 of this computer | Service addresses |
+| `NLPROF_RAG_URL`, `NLPROF_MOE_URL`, `NLPROF_GRADER_URL` | ports 8001, 8002, 8003 of this computer | Service addresses. Empty: the site does not offer this service |
 | `NLPROF_GRADEBOOK` | `gradebook.db` | File with the marks |
 | `NLPROF_INSTRUCTOR_CODE` | not set | Code asked before the dashboard opens. Without it the dashboard is open to everyone |
+| `NLPROF_PUBLIC` | not set | Set by `hosted/app.py`: the dashboard stays closed as long as there is no instructor code |
 | `NLPROF_TIMEOUT_SECONDS` | 300 | Longest wait for one answer |
 
 ## Limits

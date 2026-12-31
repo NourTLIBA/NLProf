@@ -67,4 +67,6 @@ Each expert has the lowest loss on its own task, and the router keeps about 85% 
 
 The service keeps one base model in memory and activates the chosen adapter for each request. Explanations, summaries and feedback use the most likely token at each step, so the same request gives the same answer. Exercises are sampled at temperature 0.7, otherwise every request would give the same question. An exercise must be a valid JSON object with a question, an answer and a marking grid. If it is not, the service tries once more and then returns an error, never a broken exercise. The grid is returned in the format of the grader, so a generated exercise can be marked like a course question.
 
+The questions of our evaluation are exam questions, which the router sends to the explainer. As the explainer is the base model with a prompt, that comparison sets retrieval against the same model without retrieval. It does not measure the two trained adapters.
+
 Every response names the expert that answered and says when it is only the base model with a task prompt.
