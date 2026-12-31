@@ -20,7 +20,7 @@ SERVICE = os.environ.get("SERVICE", "all")
 ROUTES = {
     "rag": {"chat", "retrieve"},
     "moe": {"chat", "exercises"},
-    "grader": {"grade", "verify", "stats"},
+    "grader": {"grade", "verify", "answer-guard", "stats"},
 }
 ENABLED = set().union(*ROUTES.values()) if SERVICE == "all" else ROUTES[SERVICE]
 
@@ -29,6 +29,10 @@ app = FastAPI(title=f"NLProf mock ({SERVICE})", version="1.0.0")
 
 def _bad(msg: str) -> JSONResponse:
     return JSONResponse(status_code=422, content={"detail": msg})
+
+
+def _grader_error(status_code: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(status_code=status_code, content={"error": {"code": code, "message": message}})
 
 
 @app.get("/health")
@@ -91,7 +95,7 @@ if "grade" in ENABLED:
     @app.post("/v1/grade")
     def grade(body: dict):
         if not body.get("student_id"):
-            return _bad("student_id is required")
+            return _grader_error(400, "bad_request", "student_id is required")
         return copy.deepcopy(fixtures.GRADE)
 
 
@@ -99,6 +103,8 @@ if "verify" in ENABLED:
 
     @app.post("/v1/verify")
     def verify(body: dict):
+        if "content" not in body or "kind" not in body:
+            return _grader_error(400, "bad_request", "content and kind are required")
         content = body.get("content", "")
         issues = []
         for n, line in enumerate(content.splitlines(), 1):
@@ -113,6 +119,15 @@ if "verify" in ENABLED:
                         }
                     )
         return {"ok": not issues, "issues": issues}
+
+
+if "answer-guard" in ENABLED:
+
+    @app.post("/v1/answer-guard")
+    def answer_guard(body: dict):
+        if not any(body.get(k) is not None for k in ("question", "answer", "item_id", "item")):
+            return _grader_error(400, "bad_request", "At least one of question, answer, item_id, or item is required.")
+        return copy.deepcopy(fixtures.ANSWER_GUARD)
 
 
 if "stats" in ENABLED:

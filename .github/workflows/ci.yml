@@ -18,7 +18,7 @@ jobs:
       - run: pip install -r requirements-dev.txt
       - name: Lint (ruff)
         run: ruff check . && ruff format --check .
-      - name: Tests (contracts + mock)
+      - name: Tests (contracts + mock + services)
         run: pytest
 
   compose:

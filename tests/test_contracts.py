@@ -18,6 +18,7 @@ def test_openapi_is_v1_and_lists_all_endpoints():
         "/v1/exercises",
         "/v1/grade",
         "/v1/verify",
+        "/v1/answer-guard",
         "/v1/stats",
     }
 
