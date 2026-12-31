@@ -1,0 +1,122 @@
+{
+  "QA001": {
+    "source": "E03",
+    "split": "train",
+    "type": "theory",
+    "topic_ids": ["T02"]
+  },
+  "QA002": {
+    "source": "E03",
+    "split": "train",
+    "type": "theory",
+    "topic_ids": ["T03"]
+  },
+  "QA003": {
+    "source": "E03",
+    "split": "train",
+    "type": "theory",
+    "topic_ids": ["T03"]
+  },
+  "QA004": {
+    "source": "E05",
+    "split": "train",
+    "type": "theory",
+    "topic_ids": ["T08"]
+  },
+  "QA005": {
+    "source": "E05",
+    "split": "train",
+    "type": "theory",
+    "topic_ids": ["T05"]
+  },
+  "QA006": {
+    "source": "E03",
+    "split": "train",
+    "type": "derivation",
+    "topic_ids": ["T04"]
+  },
+  "QA007": {
+    "source": "E03",
+    "split": "train",
+    "type": "derivation",
+    "topic_ids": ["T11"]
+  },
+  "QA008": {
+    "source": "E05",
+    "split": "train",
+    "type": "derivation",
+    "topic_ids": ["T05"]
+  },
+  "QA009": {
+    "source": "E05",
+    "split": "train",
+    "type": "derivation",
+    "topic_ids": ["T05"]
+  },
+  "QA010": {
+    "source": "E05",
+    "split": "train",
+    "type": "derivation",
+    "topic_ids": ["T04"]
+  },
+  "QA011": {
+    "source": "B06",
+    "split": "train",
+    "type": "code_output",
+    "topic_ids": ["T01"]
+  },
+  "QA012": {
+    "source": "B06",
+    "split": "train",
+    "type": "code_output",
+    "topic_ids": ["T02"]
+  },
+  "QA013": {
+    "source": "B06",
+    "split": "train",
+    "type": "code_output",
+    "topic_ids": ["T05"]
+  },
+  "QA014": {
+    "source": "H01",
+    "split": "train",
+    "type": "code_output",
+    "topic_ids": ["T08", "T09"]
+  },
+  "QA015": {
+    "source": "B06",
+    "split": "train",
+    "type": "code_output",
+    "topic_ids": ["T07"]
+  },
+  "QA016": {
+    "source": "B06",
+    "split": "train",
+    "type": "code_debug",
+    "topic_ids": ["T03"]
+  },
+  "QA017": {
+    "source": "B06",
+    "split": "train",
+    "type": "code_debug",
+    "topic_ids": ["T02"]
+  },
+  "QA018": {
+    "source": "B06",
+    "split": "train",
+    "type": "code_debug",
+    "topic_ids": ["T05"]
+  },
+  "QA019": {
+    "source": "B06",
+    "split": "train",
+    "type": "code_debug",
+    "topic_ids": ["T04", "T05"]
+  },
+  "QA020": {
+    "source": "H01",
+    "split": "train",
+    "type": "code_debug",
+    "topic_ids": ["T08", "T10"]
+  }
+}

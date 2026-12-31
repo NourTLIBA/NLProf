@@ -1,0 +1,168 @@
+{
+  "system": "rag",
+  "split": "test",
+  "n_questions": 68,
+  "timestamp": "2026-12-26 15:00 UTC",
+  "urls": {
+    "system": "https://enforcer-crouton-related.ngrok-free.dev",
+    "grader": "http://localhost:8003"
+  },
+  "n_retried": 6,
+  "accuracy": {
+    "n": 68,
+    "errors": 0,
+    "accuracy": 0.279,
+    "mean_score": 0.339,
+    "n_abstained": 29,
+    "abstention_rate": 0.426,
+    "accuracy_when_answered": 0.487,
+    "by_type": {
+      "code_debug": {
+        "n": 4,
+        "accuracy": 0.25,
+        "mean_score": 0.375,
+        "abstained": 2
+      },
+      "code_output": {
+        "n": 4,
+        "accuracy": 0.25,
+        "mean_score": 0.375,
+        "abstained": 2
+      },
+      "derivation": {
+        "n": 38,
+        "accuracy": 0.211,
+        "mean_score": 0.268,
+        "abstained": 18
+      },
+      "mcq": {
+        "n": 12,
+        "accuracy": 0.417,
+        "mean_score": 0.417,
+        "abstained": 7
+      },
+      "theory": {
+        "n": 10,
+        "accuracy": 0.4,
+        "mean_score": 0.486,
+        "abstained": 0
+      }
+    },
+    "by_difficulty": {
+      "1": {
+        "n": 35,
+        "accuracy": 0.457,
+        "mean_score": 0.515,
+        "abstained": 7
+      },
+      "2": {
+        "n": 29,
+        "accuracy": 0.069,
+        "mean_score": 0.139,
+        "abstained": 19
+      },
+      "3": {
+        "n": 4,
+        "accuracy": 0.25,
+        "mean_score": 0.25,
+        "abstained": 3
+      }
+    },
+    "by_source": {
+      "E01": {
+        "n": 1,
+        "accuracy": 0.0,
+        "mean_score": 0.333,
+        "abstained": 0
+      },
+      "E06": {
+        "n": 5,
+        "accuracy": 0.6,
+        "mean_score": 0.533,
+        "abstained": 1
+      },
+      "None": {
+        "n": 62,
+        "accuracy": 0.258,
+        "mean_score": 0.323,
+        "abstained": 28
+      }
+    },
+    "by_topic": {
+      "T01": {
+        "n": 2,
+        "accuracy": 0.5
+      },
+      "T02": {
+        "n": 7,
+        "accuracy": 0.0
+      },
+      "T03": {
+        "n": 11,
+        "accuracy": 0.182
+      },
+      "T04": {
+        "n": 17,
+        "accuracy": 0.294
+      },
+      "T05": {
+        "n": 7,
+        "accuracy": 0.286
+      },
+      "T06": {
+        "n": 9,
+        "accuracy": 0.444
+      },
+      "T07": {
+        "n": 7,
+        "accuracy": 0.571
+      },
+      "T08": {
+        "n": 15,
+        "accuracy": 0.333
+      },
+      "T09": {
+        "n": 1,
+        "accuracy": 0.0
+      },
+      "T11": {
+        "n": 1,
+        "accuracy": 1.0
+      },
+      "T12": {
+        "n": 2,
+        "accuracy": 0.0
+      },
+      "T14": {
+        "n": 4,
+        "accuracy": 0.25
+      }
+    },
+    "judged_by": {
+      "exact": 5,
+      "grader": 0,
+      "heuristic": 34,
+      "abstained": 29,
+      "error": 0
+    }
+  },
+  "citations": {
+    "citation_rate": 0.574,
+    "valid_citation_rate": 1.0,
+    "faithfulness": 0.409,
+    "faithfulness_n": 39
+  },
+  "latency": {
+    "n": 68,
+    "wall_ms": {
+      "mean": 36695.9,
+      "p50": 32549.3,
+      "p95": 60189.3
+    },
+    "server_ms": {
+      "mean": 35420.3,
+      "p50": 30544.0,
+      "p95": 59364.0
+    }
+  }
+}
