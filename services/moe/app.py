@@ -1,9 +1,10 @@
 """Approach B API (contract v1). Run from the repository root:
 
-    uvicorn services.moe.app:app --port 8002
+    NLPROF_MOE_MODEL=Qwen/Qwen3-0.6B uvicorn services.moe.app:app --port 8002
 
-Without a language model (step N19) the service starts, `/health` answers and the
-two generation endpoints return 503.
+The model and its trained experts are chosen with the variables described in model.py.
+Without NLPROF_MOE_MODEL the service starts, `/health` answers and the two generation
+endpoints return 503.
 """
 
 import logging
@@ -15,6 +16,7 @@ from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
 from services.moe import service
+from services.moe.model import load_from_env
 from services.moe.router.router import Router
 
 logger = logging.getLogger(__name__)
@@ -43,8 +45,8 @@ class ExercisesRequest(BaseModel):
 def create_app(model=None, router=None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        app.state.model = model
-        app.state.router = router if router is not None or model is None else Router.load()
+        app.state.model = model if model is not None else load_from_env()
+        app.state.router = Router.load() if router is None and app.state.model is not None else router
         yield
 
     app = FastAPI(title="NLProf MoE", version="1.0.0", lifespan=lifespan)

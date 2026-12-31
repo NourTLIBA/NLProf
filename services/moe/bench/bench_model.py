@@ -66,7 +66,9 @@ def main():
     res["gen_peak_gib"] = gib(torch.cuda.max_memory_allocated())
 
     # One QLoRA training step
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+    model = prepare_model_for_kbit_training(
+        model, use_gradient_checkpointing=True, activation_checkpointing_kwargs={"use_reentrant": False}
+    )
     cfg = LoraConfig(
         r=16,
         lora_alpha=32,
@@ -75,6 +77,7 @@ def main():
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
     )
     model = get_peft_model(model, cfg, adapter_name="explainer")
+    model.train()  # gradient checkpointing is only active in training mode
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=2e-4)
     batch = torch.randint(0, tok.vocab_size, (1, a.seq), device=model.device)
     torch.cuda.reset_peak_memory_stats()

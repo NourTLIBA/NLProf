@@ -2,6 +2,7 @@ import json
 
 import pytest
 
+from services.moe.model import ExpertModel, find_adapters, without_thinking
 from services.moe.train.train_expert import IGNORE, encode, learning_rate, main
 
 TEMPLATE = (
@@ -42,9 +43,9 @@ def test_learning_rate_warms_up_then_decays():
 
 
 def test_real_training_on_a_tiny_model(tmp_path):
-    """A tiny random Qwen3 learns one answer on the CPU, and its adapter loads again."""
+    """A tiny random Qwen3 learns one answer on the CPU, and the service model gives that answer back."""
     torch = pytest.importorskip("torch")
-    peft = pytest.importorskip("peft")
+    pytest.importorskip("peft")
     transformers = pytest.importorskip("transformers")
     tokenizers = pytest.importorskip("tokenizers")
 
@@ -78,5 +79,32 @@ def test_real_training_on_a_tiny_model(tmp_path):
     assert len(report["train_loss"]) == 60
     assert report["dev_loss"][-1]["loss"] < report["dev_loss"][0]["loss"] * 0.8
     assert json.loads((tmp_path / "results/loss_explainer.json").read_text())["train_rows"] == 8
-    model = transformers.AutoModelForCausalLM.from_pretrained(base)
-    assert peft.PeftModel.from_pretrained(model, tmp_path / "adapters/explainer").peft_config
+
+    model = ExpertModel(str(base), tmp_path / "adapters", limit=8)
+    assert model.trained("explainer") and not model.trained("feedback")
+    seen, generate = [], model.model.generate
+
+    def spy(**options):
+        seen.append(model.model(options["input_ids"]).logits)
+        return generate(**options)
+
+    model.model.generate = spy
+    for expert in ("explainer", "feedback", "explainer"):
+        assert isinstance(model.generate(expert, CHAT[:-1], max_new_tokens=20), str)
+    plain = transformers.AutoModelForCausalLM.from_pretrained(base)
+    ids = tok.apply_chat_template(CHAT[:-1], add_generation_prompt=True, return_tensors="pt")
+    assert torch.allclose(seen[1], plain(ids).logits, atol=1e-4)  # untrained expert: the adapter is switched off
+    assert torch.allclose(seen[0], seen[2]) and not torch.allclose(seen[0], seen[1], atol=1e-2)
+
+
+def test_adapters_must_match_the_base_model(tmp_path):
+    (tmp_path / "exercise").mkdir()
+    (tmp_path / "exercise/adapter_config.json").write_text(json.dumps({"base_model_name_or_path": "small"}))
+    assert find_adapters(tmp_path, "small") == {"exercise": tmp_path / "exercise"}
+    assert find_adapters(None, "small") == {}
+    with pytest.raises(ValueError, match="trained on small"):
+        find_adapters(tmp_path, "large")
+
+
+def test_thinking_text_is_removed():
+    assert without_thinking("<think>\n\n</think>\n\nAnswer") == "Answer"

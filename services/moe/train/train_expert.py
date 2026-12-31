@@ -103,7 +103,9 @@ def main(argv=None) -> dict:
     if a.no_4bit:
         model.to("cuda" if cuda else "cpu")
     else:
-        model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+        model = prepare_model_for_kbit_training(
+            model, use_gradient_checkpointing=True, activation_checkpointing_kwargs={"use_reentrant": False}
+        )
     model.config.use_cache = False
     lora = LoraConfig(r=16, lora_alpha=32, lora_dropout=0.05, task_type="CAUSAL_LM", target_modules=TARGETS)
     model = get_peft_model(model, lora)

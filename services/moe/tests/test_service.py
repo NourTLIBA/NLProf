@@ -111,7 +111,8 @@ def test_a_bad_exercise_is_retried_then_reported():
         assert c.post("/v1/exercises", json=body).status_code == 503
 
 
-def test_without_a_model_only_health_works():
+def test_without_a_model_only_health_works(monkeypatch):
+    monkeypatch.delenv("NLPROF_MOE_MODEL", raising=False)
     with TestClient(create_app()) as c:
         assert response_validator("/health", "get", c.get("/health").json()) == []
         assert c.post("/v1/chat", json={"message": "Hello"}).status_code == 503
