@@ -35,6 +35,7 @@ from models import (
     UpstreamModelError,
     validate_finite_numbers,
 )
+from option_marking import mark_options
 from plagiarism_detector import (
     PlagiarismDetector,
     SubmissionKind,
@@ -383,6 +384,14 @@ class GradingOrchestrator:
 
         # 2. Score `llm_semantic` criteria (in a single batched call) and any `hybrid` LLM sub-criteria.
         llm_criteria = [c for c in criteria_list if c.get("evaluation_method") == "llm_semantic"]
+        # A multiple choice answer with clear option letters needs no judge.
+        options = mark_options(item, request.answer_text or "") if item and len(criteria_list) == 1 else None
+        if llm_criteria and options:
+            only = llm_criteria.pop()
+            cmax = float(only["points"])
+            results_by_id[str(only["id"])] = CriterionScoreItem(
+                name=str(only["name"]), points=cmax, awarded=round(cmax * options[0], 6), comment=options[1]
+            )
         if llm_criteria:
             theory_res = self._invoke_theory_scorer(
                 question_text=question_text,
