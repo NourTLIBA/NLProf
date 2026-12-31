@@ -23,7 +23,7 @@ _Last updated: Thursday 31 December 2026. Update this file whenever a milestone 
 - **Contract v1** (`contracts/openapi.yaml`): all seven endpoints (`/health` plus the six `/v1/*`) now have named request and response schemas. Changes from the draft are listed in `contracts/CHANGELOG.md`, which also holds the owner review checklist (Nour ticked, four to go).
 - **Contract tests** (`tests/`): the OpenAPI file and every JSON schema are checked for validity. `tests/contract.py` gives every service `response_validator(path, method, payload)` and `request_validator(...)` so owners can test their own responses against the contract.
 - **Mock server** (`services/mock`): FastAPI app that answers every endpoint with canned, contract-valid data. `SERVICE=rag|moe|grader|all` mounts only that role's endpoints.
-- **docker-compose.yml**: starts `rag` (port 8001), `moe` (8002) and `grader` (8003), each running the mock for now; `frontend` (8501) is behind a profile. `docker-compose.real.yml` switches the MoE and the grader to the real services; it has not been built yet.
+- **docker-compose.yml**: starts `rag` (port 8001), `moe` (8002) and `grader` (8003), each running the mock for now; `frontend` (8501) is behind a profile. `docker-compose.real.yml` switches the MoE and the grader to the real services; CI builds and starts both images without a model.
 - **Smoke test** (`tools/smoke_test.py`): calls every endpoint of every service and validates the responses. First run logged in `docs/integration.md`: 10/10 passed against the mocks.
 
 Checked on 9 Dec: `ruff` clean, 23 tests pass, `docker compose up --wait` brings all three services to healthy, smoke test passes.

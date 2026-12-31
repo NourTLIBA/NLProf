@@ -57,7 +57,7 @@ PRs 2, 3 and 4 are in `main`. Everything below that is ticked for Nour and Randa
 - [x] **N18** (2.6) Serve `/v1/exercises`. _Done when: contract tests pass._
 - [x] **N18b** (2.6) Return the generated marking grid in the inline rubric format of PR 3, so that `/v1/grade` accepts generated exercises. _Needs: N5. R7 uses it._
 - [ ] **N19** (2.6) Load the real model and adapters in the service. _Done when: one real answer per expert is saved in `results/`._
-- [ ] **N20** (1.4) Replace the mocks in `docker-compose.yml` with the real services and run the smoke test. _Done when: the output is in `docs/integration.md`._ **31 Dec:** the endpoint check passes with the real MoE (0.6B model) and the real grader, started without containers. `docker-compose.real.yml` is ready and not built yet. The RAG is still a mock there.
+- [ ] **N20** (1.4) Replace the mocks in `docker-compose.yml` with the real services and run the smoke test. _Done when: the output is in `docs/integration.md`._ **31 Dec:** the endpoint check passes with the real MoE (0.6B model) and the real grader, started without containers. CI builds and starts both real images, without a model. The RAG is still a mock there.
 
 **Cut line, Wednesday 20:00.** If an expert is not trained by then, serve it as the shared base model with that expert's system prompt, and say so in the paper. A working router with some untrained experts can be demonstrated; an unfinished service cannot.
 

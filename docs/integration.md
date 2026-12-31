@@ -38,7 +38,7 @@ python tools/smoke_test.py --timeout 600
 PASS
 ```
 
-The three containers of `docker-compose.real.yml` have not been built yet.
+The MoE and grader images are built and started by the CI job `images`, without a language model. The full stack of `docker-compose.real.yml` has not been run with a model yet.
 
 ## 2026-12-09 (M0 preparation, all services are mocks)
 
