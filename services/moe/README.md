@@ -16,3 +16,5 @@ python -m services.moe.router.train_router             # trains and evaluates th
 NLPROF_MOE_MODEL=Qwen/Qwen3-0.6B uvicorn services.moe.app:app --port 8002
 pytest services/moe
 ```
+
+A chat answer may have up to 2048 tokens, the same limit as the RAG. `NLPROF_MOE_MAX_NEW_TOKENS` lowers it on a slow machine. Leave it unset for an evaluation: `docker-compose.real.yml` sets 400 by default, for CPU demos only.

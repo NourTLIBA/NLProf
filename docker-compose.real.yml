@@ -5,6 +5,7 @@
 #
 # NLPROF_MOE_MODEL   base model, by default the small Qwen/Qwen3-0.6B, which runs on a CPU
 # ADAPTERS_DIR       folder with the trained experts of that same model (one subfolder each)
+# NLPROF_MOE_MAX_NEW_TOKENS  400 by default, to keep a CPU demo usable; set 2048 for an evaluation (the limit of the RAG)
 # NLPROF_LLM_PROVIDER=ollama and NLPROF_OLLAMA_URL turn on the marking of theory answers
 
 services:

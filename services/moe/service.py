@@ -31,6 +31,7 @@ LEVEL_HINT = {
     "advanced": "The student is advanced: be formal and include derivations when relevant.",
 }
 MAX_HISTORY = 6
+CHAT_TOKENS = 2048  # the same limit as the RAG service (RAG_MAX_NEW_TOKENS), so that the comparison is fair
 ITEM_TYPE = {"mcq": "mcq", "theory": "theory", "code": "code_debug"}
 
 
@@ -51,7 +52,7 @@ def answer(model, router, message: str, history: list[dict], task: str | None, l
         *history[-MAX_HISTORY:],
         {"role": "user", "content": message},
     ]
-    text = model.generate(expert, messages, max_new_tokens=768).strip()
+    text = model.generate(expert, messages, max_new_tokens=CHAT_TOKENS).strip()
     if expert == "exercise":
         text = exercise_markdown(text)
     # Approach B answers from the fine-tuned model, without retrieval, so it has no sources to cite.

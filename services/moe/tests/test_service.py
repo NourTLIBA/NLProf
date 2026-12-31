@@ -1,3 +1,4 @@
+import inspect
 import json
 
 import pytest
@@ -5,6 +6,7 @@ from fastapi.testclient import TestClient
 
 from services.moe.app import create_app
 from services.moe.service import EXPERT_OF_TASK, option_letter, topic_id
+from services.rag.generation import QwenGenerator
 from tests.contract import request_validator, response_validator
 
 EXERCISE = {
@@ -18,13 +20,14 @@ class StandInModel:
     """Test double: returns fixed texts and records the calls."""
 
     def __init__(self, *texts, trained=True):
-        self.texts, self.is_trained, self.calls = list(texts), trained, []
+        self.texts, self.is_trained, self.calls, self.limits = list(texts), trained, [], []
 
     def trained(self, expert):
         return self.is_trained
 
     def generate(self, expert, messages, max_new_tokens):
         self.calls.append((expert, messages))
+        self.limits.append(max_new_tokens)
         return self.texts.pop(0) if len(self.texts) > 1 else self.texts[0]
 
 
@@ -53,6 +56,14 @@ def test_the_task_hint_overrides_the_router(task):
     with client(model) as c:
         r = c.post("/v1/chat", json={"message": "Hello", "task": task})
     assert r.json()["task"] == task and model.calls[0][0] == EXPERT_OF_TASK[task]
+
+
+def test_answers_may_be_as_long_as_those_of_the_rag():
+    model = StandInModel("A long derivation.")
+    with client(model) as c:
+        c.post("/v1/chat", json={"message": "Derive it"})
+    rag_limit = inspect.signature(QwenGenerator.__init__).parameters["max_new_tokens"].default
+    assert model.limits == [rag_limit]
 
 
 def test_untrained_experts_are_labelled():
