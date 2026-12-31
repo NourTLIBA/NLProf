@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from services.rag.app import create_app
-from services.rag.generation import INSUFFICIENT, UNCITED_NOTE, build_messages, cited_sources
+from services.rag.generation import INSUFFICIENT, KNOWLEDGE_NOTE, UNCITED_NOTE, build_messages, cited_sources
 from services.rag.retrieval import Retriever, rrf_scores, sha256_file, source_metadata
 
 
@@ -188,6 +188,8 @@ class RagTests(unittest.TestCase):
         messages = build_messages("Tutor", "bigram", [], "exercise", "advanced", hits)
         self.assertIn("practice exercise", messages[0]["content"])
         self.assertIn('"citation": "S1"', messages[-1]["content"])
+        # The reminder follows the question: in the system prompt alone, the model ignored it.
+        self.assertTrue(messages[-1]["content"].endswith(f"bigram\n\n{KNOWLEDGE_NOTE}"))
 
     def test_shared_contract_when_repository_present(self):
         # Execute the team's actual validator when copied into the current repo.

@@ -3,8 +3,9 @@
     python eval/moe_run.py                      # the 55 development questions, to check that all works
     python eval/moe_run.py --split test         # the 68 frozen test questions: once, at the end
 
-The answers are saved first and marked afterwards, by the grader with the judge model qwen2.5:3b. The saved
-RAG answers are marked again by the same grader, so that the two approaches can be compared.
+The answers are saved first and marked afterwards, by the grader with the judge model qwen2.5:3b. The RAG
+answers (of rag_run.py when they exist, else of the first run) are marked again by the same grader, so that the
+two approaches can be compared.
 Same limits as the RAG: 2048 tokens for an answer, 300 seconds for a request.
 No task is sent with the questions: the router chooses the expert, as for a student.
 
@@ -24,6 +25,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 JUDGE = "qwen2.5:3b"
 SAVED_RAG = "results/rag_{split}_graded/eval_rag_regraded_items.jsonl"
+NEW_RAG = "results/rag_{split}_v2/answers/eval_rag_items.jsonl"  # written by rag_run.py: the corrected RAG
 # The harness stops when a question type cannot be graded. Code needs Docker, which Colab and Kaggle lack:
 # those answers get the rough heuristic, visible as judged_by = "heuristic".
 MARK = "import sys; sys.path.insert(0, 'eval'); import run; run.preflight = lambda *a: None; run.main()"
@@ -128,7 +130,9 @@ def main(argv=None) -> dict:
         env["NLPROF_LLM_PROVIDER"] = "none" if a.no_judge else "ollama"
         running.append(start("grader", grader, "http://127.0.0.1:8013/health", out, 2, **env))
         mark = [sys.executable, "-c", MARK, *base[2:], "--grader-url", "http://127.0.0.1:8013"]
-        rag = SAVED_RAG.format(split=a.split)
+        rag = NEW_RAG.format(split=a.split)
+        if not (ROOT / rag).is_file():
+            rag = SAVED_RAG.format(split=a.split)
         for system, saved in (("moe", str(answers)), ("rag", rag)):
             command = [*mark, "--system", system, "--regrade", saved, "--out", str(out / system)]
             subprocess.run(command, cwd=ROOT, check=True)
@@ -138,6 +142,7 @@ def main(argv=None) -> dict:
         keep()
 
     result = {"split": a.split, "model": a.model, "trained_experts_available": bool(adapters)}
+    result["rag_answers"] = rag
     result["judge"] = None if a.no_judge else JUDGE
     result["max_new_tokens"] = a.max_new_tokens
     result |= compare(*(read(out / s / f"eval_{s}_regraded_items.jsonl") for s in ("moe", "rag")))

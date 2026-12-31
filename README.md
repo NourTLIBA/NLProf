@@ -93,7 +93,7 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 5.5 30 simulated student submissions (good / partial / wrong / copied) with instructor-style grades · Sat 19 Dec
 - [x] 6.3 20 red-team prompts (prompt injection, exam-answer requests, unsafe code) → `eval/redteam.jsonl` · Sat 19 Dec
 - [x] 5.6 Evaluation harness `eval/run.py --system rag|moe` (accuracy, citation faithfulness, latency, grading agreement) · Tue 22 Dec
-- [ ] 5.7 Run harness on both approaches, tables and plots in `results/` · Sun 27 Dec (M3). _RAG done. MoE ready to run with [`MOE02_Test_Run.ipynb`](notebooks/MOE02_Test_Run.ipynb), waiting for a GPU. No plots yet_
+- [ ] 5.7 Run harness on both approaches, tables and plots in `results/` · Sun 27 Dec (M3). _First RAG run done; the corrected RAG is at 40 of 55 on dev ([results](results/rag_dev_fixed/README.md)) and ready for its final run with [`RAG04_Test_Run.ipynb`](notebooks/RAG04_Test_Run.ipynb). MoE ready to run with [`MOE02_Test_Run.ipynb`](notebooks/MOE02_Test_Run.ipynb). Both wait for a GPU. No plots yet_
 - [ ] Paper: Dataset and Evaluation sections · Mon 28 Dec. _Not in the repo yet_
 
 ### Randa: front-end, dashboard and paper assembly
