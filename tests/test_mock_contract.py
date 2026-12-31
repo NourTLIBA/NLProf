@@ -13,6 +13,7 @@ CASES = [
     ("post", "/v1/exercises", {"topic": "T05", "difficulty": 2, "type": "code", "n": 2}),
     ("post", "/v1/grade", {"student_id": "s1", "item_id": "MOCK-001", "answer_text": "..."}),
     ("post", "/v1/verify", {"content": "x = eval(input())", "kind": "code"}),
+    ("post", "/v1/answer-guard", {"question": "What is attention?", "answer": "Scaled dot-product attention."}),
     ("get", "/v1/stats", None),
 ]
 
@@ -45,6 +46,15 @@ def test_missing_required_field_is_422(client):
     assert client.post("/v1/chat", json={}).status_code == 422
 
 
+def test_grader_mock_errors_use_structured_error_format(client):
+    r_grade = client.post("/v1/grade", json={})
+    assert r_grade.status_code == 400
+    assert r_grade.json()["error"]["code"] == "bad_request"
+    r_guard = client.post("/v1/answer-guard", json={})
+    assert r_guard.status_code == 400
+    assert r_guard.json()["error"]["code"] == "bad_request"
+
+
 @pytest.mark.parametrize(
     "service,present,absent",
     [
@@ -62,4 +72,5 @@ def test_roles_mount_only_their_endpoints(service, present, absent):
 def test_validator_catches_bad_responses():
     assert response_validator("/v1/chat", "post", {"answer_md": "x"}) != []  # task missing
     assert response_validator("/v1/retrieve", "post", {"chunks": [{"id": "c"}]}) != []  # chunk.json fields
+    assert response_validator("/v1/stats", "get", {"total_submissions": 1}) != []
     assert response_validator("/v1/stats", "get", {"n_submissions": 1}) != []
