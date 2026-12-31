@@ -17,7 +17,7 @@ import logging
 import os
 import re
 import threading
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from pathlib import Path
 
 from services.moe.data_prep.build_expert_sets import EXPERTS
@@ -76,8 +76,17 @@ class ExpertModel:
         self.lock = threading.Lock()  # the active adapter is shared by all requests
         logger.info("Loaded %s with trained experts: %s", base, sorted(paths) or "none")
 
-    def trained(self, expert: str) -> bool:
+    def trained(self, expert: str | None) -> bool:
         return expert in self.experts
+
+    @contextmanager
+    def using(self, expert: str | None):
+        """Activate one expert, or the base model alone when the expert is not trained."""
+        with self.lock:
+            if self.trained(expert):
+                self.model.set_adapter(expert)
+            with nullcontext() if self.trained(expert) or not self.experts else self.model.disable_adapter():
+                yield
 
     def generate(self, expert: str, messages: list[dict], max_new_tokens: int) -> str:
         import torch
@@ -86,21 +95,15 @@ class ExpertModel:
             messages, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True
         ).to(self.model.device)
         options = SAMPLED.get(expert, {"do_sample": False, "temperature": None, "top_p": None, "top_k": None})
-        with self.lock, torch.inference_mode():
-            if self.trained(expert):
-                self.model.set_adapter(expert)
-                context = nullcontext()
-            else:
-                context = self.model.disable_adapter() if self.experts else nullcontext()
-            with context:
-                output = self.model.generate(
-                    input_ids=inputs["input_ids"],
-                    attention_mask=inputs["attention_mask"],
-                    max_new_tokens=min(max_new_tokens, self.limit or max_new_tokens),
-                    repetition_penalty=1.05,
-                    pad_token_id=self.tokenizer.pad_token_id or self.tokenizer.eos_token_id,
-                    **options,
-                )
+        with self.using(expert), torch.inference_mode():
+            output = self.model.generate(
+                input_ids=inputs["input_ids"],
+                attention_mask=inputs["attention_mask"],
+                max_new_tokens=min(max_new_tokens, self.limit or max_new_tokens),
+                repetition_penalty=1.05,
+                pad_token_id=self.tokenizer.pad_token_id or self.tokenizer.eos_token_id,
+                **options,
+            )
         answer = output[0][inputs["input_ids"].shape[1] :]
         return without_thinking(self.tokenizer.decode(answer, skip_special_tokens=True))
 

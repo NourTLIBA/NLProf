@@ -1,6 +1,6 @@
 # System architecture
 
-_Draft, 28 December 2026. It describes the design and the code on the team's branches. Two statements must be checked before the paper is final; they are listed at the end._
+_Draft, 31 December 2026._
 
 NLProf is built as a set of small services that communicate only through a shared HTTP contract. This choice follows from the research question. To compare a retrieval-augmented tutor (Approach A) with a task-routed mixture of experts (Approach B), everything around the two approaches has to be identical: the interface the student uses, the grader, and the evaluation harness.
 
@@ -41,7 +41,7 @@ The contract is also a testing tool. A mock service returns valid canned data fo
 
 Both approaches use the same base model, Qwen3-4B-Instruct-2507, so that differences in the results come from the approach and not from the model.
 
-**Grading.** An answer is marked criterion by criterion against a marking grid. Student code runs in a single-use Docker container without network access, with a read-only file system and limits on memory, processor use, number of processes and time. Theory answers are marked by a language model that receives the grid. The grader also compares submissions with each other to detect copying.
+**Grading.** An answer is marked criterion by criterion against a marking grid. The website keeps the marks it receives and computes the instructor's statistics from them. Student code runs in a single-use Docker container without network access, with a read-only file system and limits on memory, processor use, number of processes and time. Theory answers are marked by a language model that receives the grid. The grader also compares submissions with each other to detect copying.
 
 ## Separation of training and test data
 
@@ -49,9 +49,4 @@ The question set is divided into training, development and test parts, and the t
 
 ## Deployment
 
-Each service has its own container, and one Docker Compose file starts them on fixed ports. Continuous integration runs the style checks and tests, then starts the containers and calls every endpoint.
-
-## To check before the final version
-
-1. The Compose file still starts mock services for the three back ends. The deployment paragraph is correct only once they are replaced (step N20).
-2. The fields returned by `/v1/stats` are being changed in PR 3. Describe the dashboard data after that decision (step N4).
+Each service has its own container, and Docker Compose starts them on fixed ports, either with mock services or with the real ones. Continuous integration runs the style checks and tests, then starts the containers and calls every endpoint.

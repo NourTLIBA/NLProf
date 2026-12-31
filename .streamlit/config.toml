@@ -8,3 +8,6 @@ baseRadius = "small"
 
 [browser]
 gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"

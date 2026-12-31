@@ -49,9 +49,9 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 - [x] 1.1 Repo skeleton, CI (`ruff` + `pytest`) green on `main` · Fri 11 Dec (`.github/workflows/ci.yml`; green on `nour`, goes green on `main` at merge)
 - [ ] 1.2 `contracts/openapi.yaml` v1 + JSON schemas reviewed by all owners · Sat 12 Dec (M0). _v1 written; each owner ticks their line in [`contracts/CHANGELOG.md`](contracts/CHANGELOG.md) (1/5 so far)_
 - [x] 1.3 `docker-compose.yml` starting every service (mocks allowed) · Sat 12 Dec (mock server in `services/mock`)
-- [ ] 2.1 Base model choice (e.g. Qwen2.5-3B-Instruct, 4-bit) with VRAM and speed notes in `services/moe/MODEL_CHOICE.md` · Sat 12 Dec. _Decided: Qwen3-4B-Instruct-2507, 4-bit; run `bench_model.py` on a T4 to fill in the measured numbers_
-- [ ] 2.2 Four expert training sets (≥ 200 examples each) + dataset card · Thu 17 Dec (M1). _Builder and dataset card done; sets fill up as 5.1, 5.3, 3.3 and 5.5 land_
-- [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec. _v1 trained: 85%, see [`results/router.md`](results/router.md)_
+- [x] 2.1 Base model choice (e.g. Qwen2.5-3B-Instruct, 4-bit) with VRAM and speed notes in `services/moe/MODEL_CHOICE.md` · Sat 12 Dec. _Qwen3-4B-Instruct-2507, 4-bit, measured on a T4_
+- [x] 2.2 Four expert training sets (≥ 200 examples each) + dataset card · Thu 17 Dec (M1). _305, 305, 320 and 213 training rows; the check of the summaries by a person is open_
+- [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec. _v1: 85%. v2: 88% on the same requests, new test requests needed, see [`results/router.md`](results/router.md)_
 - [ ] 2.4 QLoRA experts 1–2 (explainer, summariser) · Sat 19 Dec
 - [ ] 2.5 QLoRA experts 3–4 (exercise generator, grading feedback) · Mon 21 Dec
 - [ ] 2.6 `services/moe` serves `/v1/chat` and `/v1/exercises`, contract tests pass · Tue 22 Dec (M2)
@@ -98,11 +98,11 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 
 ### Randa: front-end, dashboard and paper assembly
 
-- [ ] 7.1 Streamlit app skeleton reading `NLPROF_API_URL`, runs against the mock server · Sat 12 Dec
-- [ ] 7.2 Chat page with Markdown, LaTeX and highlighted code, sources shown · Thu 17 Dec
-- [ ] 7.3 RAG / MoE toggle, shows which expert answered · Sat 19 Dec
-- [ ] 7.4 Exercise page: topic + difficulty → answer → submit to grader · Tue 22 Dec
-- [ ] 7.5 Instructor dashboard: per-topic scores, common mistakes, plagiarism flags, CSV export · Thu 24 Dec
+- [x] 7.1 Streamlit app skeleton reading `NLPROF_API_URL`, runs against the mock server · Sat 12 Dec
+- [x] 7.2 Chat page with Markdown, LaTeX and highlighted code, sources shown · Thu 17 Dec
+- [x] 7.3 RAG / MoE toggle, shows which expert answered · Sat 19 Dec
+- [x] 7.4 Exercise page: topic + difficulty → answer → submit to grader · Tue 22 Dec
+- [x] 7.5 Instructor dashboard: per-topic scores, common mistakes, plagiarism flags, CSV export · Thu 24 Dec
 - [ ] 7.8 Simulated pilot: 5 classmates, short quiz + helpfulness form → `results/pilot.md` · Sat 26 Dec
 - [ ] 7.6 Demo script + screenshots → `docs/demo_script.md` · Sun 27 Dec
 - [ ] 7.7 Paper: template, abstract, introduction, related work, conclusion, final consistency pass · Tue 29 Dec (M4)
