@@ -1,4 +1,4 @@
-from pathlib import Path
+import json
 
 import pytest
 
@@ -25,8 +25,10 @@ def test_each_task_has_the_same_weight():
     assert "(the best one: feedback) | 2.000 |" in report(result, "tiny")
 
 
-def test_the_same_development_rows_are_drawn_for_every_run():
-    folder = Path(__file__).resolve().parents[1] / "data/experts"
-    rows = load_dev(folder, 3)
+def test_the_same_development_rows_are_drawn_for_every_run(tmp_path):
+    for expert in EXPERTS:
+        lines = [json.dumps({"messages": [{"role": "user", "content": f"{expert} {i}"}]}) for i in range(9)]
+        (tmp_path / f"{expert}_dev.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    rows = load_dev(tmp_path, 3)
     assert [r["expert"] for r in rows] == [e for e in EXPERTS for _ in range(3)]
-    assert rows == load_dev(folder, 3)
+    assert rows == load_dev(tmp_path, 3)
