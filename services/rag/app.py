@@ -10,7 +10,7 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
-from .generation import INSUFFICIENT, PromptTooLong, QwenGenerator, cited_sources
+from .generation import INSUFFICIENT, UNCITED_NOTE, PromptTooLong, QwenGenerator, cited_sources
 from .retrieval import Retriever
 
 logger = logging.getLogger(__name__)
@@ -53,6 +53,7 @@ def create_app(retriever=None, generator=None) -> FastAPI:
             if generator is not None
             else QwenGenerator(
                 workspace,
+                max_new_tokens=int(os.environ.get("RAG_MAX_NEW_TOKENS", "2048")),
                 device=os.environ.get("RAG_GENERATION_DEVICE", "cuda"),
             )
         )
@@ -89,8 +90,10 @@ def create_app(retriever=None, generator=None) -> FastAPI:
             if hits:
                 answer = app.state.generator.generate(request.message, history, request.task, request.level, hits)
                 sources, invalid = cited_sources(answer, hits)
-                if invalid or not answer or not sources:
+                if invalid or not answer:
                     answer, sources = INSUFFICIENT, []
+                elif not sources:
+                    answer = f"{answer}\n\n{UNCITED_NOTE}"
             else:
                 answer, sources = INSUFFICIENT, []
         except PromptTooLong as exc:

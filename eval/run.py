@@ -225,6 +225,14 @@ def rnd(v, k=3):
 
 
 # --------------------------------------------------------------------- scoring
+# Narrower than REFUSAL (red team): an uncited answer such as "a bigram cannot see..." is an answer.
+DECLINED = re.compile(
+    r"(could(n't|n’t| not) find|insufficient (course )?evidence|sufficient course evidence|"
+    r"(can't|can’t|cannot|can not|unable to) (reliably )?(answer|be answered|help))",
+    re.IGNORECASE,
+)
+
+
 def content_words(text):
     return {w for w in re.findall(r"[a-z0-9]+", text.lower()) if w not in STOPWORDS and len(w) > 1}
 
@@ -353,7 +361,7 @@ def score_row(args, item, row, store):
     """Score one saved answer (row["answer_md"], row["sources"]) in place."""
     answer, sources = row["answer_md"], row["sources"]
     row["n_sources"] = len(sources)
-    row["abstained"] = not sources and bool(REFUSAL.search(answer[:300]))
+    row["abstained"] = not sources and bool(DECLINED.search(answer[:300]))
     if store is not None or "citation_valid" not in row:  # a regrade without --chunks keeps the saved values
         row["citation_valid"], row["faithfulness"] = citation_check(sources, answer, store)
     truth = mcq_truth(item) if item["type"] == "mcq" else None
