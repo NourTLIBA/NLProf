@@ -4,8 +4,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from services.moe.app import create_app
-from services.moe.service import EXPERT_OF_TASK, topic_id
-from tests.contract import response_validator
+from services.moe.service import EXPERT_OF_TASK, option_letter, topic_id
+from tests.contract import request_validator, response_validator
 
 EXERCISE = {
     "question_md": "What is a bigram?",
@@ -76,6 +76,31 @@ def test_exercises_match_the_contract_and_carry_a_marking_grid():
     assert [c["name"] for c in items[0]["rubric"]["criteria"]] == ["Definition"]
     assert "n-gram language models" in model.calls[0][1][-1]["content"]
     assert EXERCISE["question_md"] in model.calls[1][1][-1]["content"]  # the second one must differ
+
+
+@pytest.mark.parametrize("kind", ["theory", "code", "mcq"])
+@pytest.mark.parametrize("grid", [EXERCISE["rubric"], [], "none"])
+def test_the_marking_grid_is_accepted_by_the_grader(kind, grid):
+    with client(StandInModel(json.dumps({**EXERCISE, "rubric": grid}))) as c:
+        body = {"topic": "T03", "difficulty": 1, "type": kind, "n": 1}
+        item = c.post("/v1/exercises", json=body).json()["items"][0]
+    rubric = item.pop("rubric")
+    assert rubric["rubric_id"] == item["rubric_id"]
+    request = {"student_id": "s1", "item": item, "rubric": rubric, "answer_text": "two tokens"}
+    assert request_validator("/v1/grade", "post", request) == []
+
+
+def test_mcq_with_a_key_is_marked_by_exact_match():
+    mcq = {**EXERCISE, "reference_answer_md": "**B**: because of the chain rule."}
+    with client(StandInModel(json.dumps(mcq))) as c:
+        r = c.post("/v1/exercises", json={"topic": "T03", "difficulty": 1, "type": "mcq", "n": 1})
+    (line,) = r.json()["items"][0]["rubric"]["criteria"]
+    assert (line["evaluation_method"], line["expected_elements"]) == ("exact_match", ["B"])
+
+
+def test_option_letter():
+    answers = ["B", "(c) smoothing", "The correct answer is D.", "Answer: a", "Because it is", "All of them"]
+    assert [option_letter(a) for a in answers] == ["B", "C", "D", "A", None, None]
 
 
 def test_a_bad_exercise_is_retried_then_reported():

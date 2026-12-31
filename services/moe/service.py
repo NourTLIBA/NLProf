@@ -79,20 +79,50 @@ def exercise_markdown(text: str) -> str:
         return text
 
 
-def criteria(data: dict) -> list[dict]:
-    """The usable criteria of a generated marking grid."""
+def marking_grid(data: dict, rubric_id: str, qa_type: str, topic_ids: list[str]) -> dict:
+    """The generated marking grid in the format of contracts/schemas/rubric.json.
+
+    The front-end sends it back as the inline `rubric` of `/v1/grade`. Lines without a
+    name or positive points are dropped; without any usable line, one criterion covers
+    the whole reference answer. An MCQ with a clear key is marked by exact match, so it
+    can be graded without a language model.
+    """
     grid = data.get("rubric")
     grid = grid.get("criteria") if isinstance(grid, dict) else grid
-    return [
-        {
-            "name": str(c["name"]),
-            "points": c["points"],
-            "expected": str(c.get("expected", "")),
-            "type": c["type"] if c.get("type") in ("concept", "maths", "code_test") else "concept",
-        }
+    lines = [
+        c
         for c in (grid if isinstance(grid, list) else [])
         if isinstance(c, dict) and c.get("name") and type(c.get("points")) in (int, float) and c["points"] > 0
     ]
+    letter = option_letter(data["reference_answer_md"]) if qa_type == "mcq" else None
+    if letter:
+        lines = [{"name": "Correct option", "points": sum(c["points"] for c in lines) or 1, "expected": letter}]
+    lines = lines or [{"name": "Correct answer", "points": 1}]
+    criteria = [
+        {
+            "id": f"{rubric_id}_c{i}",
+            "name": str(c["name"]),
+            "points": c["points"],
+            "criterion_type": c["type"] if c.get("type") in ("concept", "maths", "code_test") else "concept",
+            "evaluation_method": "exact_match" if letter else "llm_semantic",
+            "expected_elements": [str(c.get("expected") or data["reference_answer_md"])],
+        }
+        for i, c in enumerate(lines, 1)
+    ]
+    rubric = {
+        "rubric_id": rubric_id,
+        "total_points": round(sum(c["points"] for c in criteria), 6),
+        "topic_ids": topic_ids,
+        "criteria": criteria,
+    }
+    # rubric.json has no question type for MCQ
+    return rubric if qa_type == "mcq" else {**rubric, "question_type": qa_type}
+
+
+def option_letter(answer: str) -> str | None:
+    """The key of an MCQ answer such as `**B**: because...` or `(b) ...`."""
+    match = re.match(r"\W*(?:(?:the )?(?:correct )?(?:answer|option)(?: is)?\W+)?([A-Ea-e])(?:\W|$)", answer, re.IGNORECASE)
+    return match.group(1).upper() if match else None
 
 
 def topic_id(topic: str) -> str | None:
@@ -130,7 +160,7 @@ def exercises(model, topic: str, difficulty: int, kind: str, n: int, tries: int 
             "reference_answer_md": data["reference_answer_md"],
             "rubric_id": f"GEN-RUB-{uid}",
             "source": "generated",
-            "rubric": {"id": f"GEN-RUB-{uid}", "criteria": criteria(data)},
+            "rubric": marking_grid(data, f"GEN-RUB-{uid}", qa_type, [tid] if tid else []),
         }
         items.append(item)
         asked.append(data["question_md"])
