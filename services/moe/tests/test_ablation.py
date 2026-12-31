@@ -1,6 +1,9 @@
+from pathlib import Path
+
 import pytest
 
-from services.moe.bench.ablation import CHOICES, report, summarise
+from services.moe.bench.ablation import CHOICES, load_dev, report, summarise
+from services.moe.data_prep.build_expert_sets import EXPERTS
 
 
 def _row(expert, routed, right, wrong, base):
@@ -20,3 +23,10 @@ def test_each_task_has_the_same_weight():
     assert result["single"]["explainer"] == pytest.approx((1 + 5) / 2)
     assert result["single"]["feedback"] == pytest.approx((3 + 1) / 2)
     assert "(the best one: feedback) | 2.000 |" in report(result, "tiny")
+
+
+def test_the_same_development_rows_are_drawn_for_every_run():
+    folder = Path(__file__).resolve().parents[1] / "data/experts"
+    rows = load_dev(folder, 3)
+    assert [r["expert"] for r in rows] == [e for e in EXPERTS for _ in range(3)]
+    assert rows == load_dev(folder, 3)

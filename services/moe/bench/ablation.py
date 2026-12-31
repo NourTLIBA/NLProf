@@ -27,7 +27,7 @@ CHOICES = (*EXPERTS, "general")
 def load_dev(folder: Path, n: int, seed: int = 0) -> list[dict]:
     rows = []
     for expert in EXPERTS:
-        found = read_jsonl([folder / f"{expert}_dev.jsonl"])
+        found = list(read_jsonl([folder / f"{expert}_dev.jsonl"]))
         random.Random(seed).shuffle(found)
         rows += [{"expert": expert, "messages": r["messages"]} for r in found[:n]]
     return rows
@@ -127,7 +127,7 @@ def main():
         routed = EXPERT_OF_TASK[router.route(r["messages"][1]["content"])[0]]
         rows.append({"expert": r["expert"], "routed": routed, "base": base, "loss": losses})
         print(len(rows), r["expert"], "->", routed, flush=True)
-    result = {"model": llm.base, **summarise(rows)}
+    result = {"model": llm.base, **summarise(rows), "per_row": rows}
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.with_suffix(".json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")

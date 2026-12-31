@@ -2,6 +2,8 @@
 
 _Draft, 31 December 2026. "To add" marks results that do not exist yet._
 
+**Use only the summariser and the exercise writer.** The explainer and the feedback expert gave wrong results in a first check, and the base model replaces them.
+
 | | |
 |---|---|
 | Models | Four LoRA adapters: explainer, summariser, exercise writer, feedback |
@@ -10,7 +12,7 @@ _Draft, 31 December 2026. "To add" marks results that do not exist yet._
 | Method | QLoRA for the 4B model, LoRA in full precision for the 0.6B model; rank 16 |
 | Language | English |
 | Training data | See `services/moe/DATASET_CARD.md`: 1,143 rows in total, 302 of them synthetic feedback and 213 with summaries written by a language model |
-| Results | To add from `results/` |
+| Results | Loss curves and a first check in `results/moe_4b/`; light version in `results/moe_small/` |
 
 **Intended use.** Practice and revision for one university NLP course, with the course material at hand.
 
@@ -19,10 +21,11 @@ _Draft, 31 December 2026. "To add" marks results that do not exist yet._
 **Risks.**
 
 - The models can state false things with confidence. In our first trial the untrained 0.6B model gave a wrong definition and a wrong formula for Laplace smoothing. The experts do not cite sources; Approach A does.
+- In a check of three rows for each 4B expert, the feedback expert gave three wrong marks, the explainer two wrong numbers, and the exercise writer one usable exercise.
 - The feedback expert was trained mostly on synthetic answers that reuse the wording of the marking grid, so it may reward wording more than understanding.
 - Generated exercises can have wrong reference answers. The website labels them as unchecked.
 - The training sets are small, a few hundred rows for each expert, and come from one course.
 
-**Evaluation.** Loss on development rows, and the frozen test of 68 questions, on which nothing was trained or adjusted. To add for Approach B.
+**Evaluation.** Loss on development rows, which did not predict the quality of the answers, and the frozen test of 68 questions, on which nothing was trained or adjusted. To add for Approach B.
 
 **Data protection.** The training data has no answers from real students. The submissions in it are simulated.

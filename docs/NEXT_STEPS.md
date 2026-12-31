@@ -42,21 +42,21 @@ PRs 2, 3 and 4 are in `main`. Everything below that is ticked for Nour and Randa
 - [x] **N8** (2.3) Build the router set: a scripted training set with a fixed seed, and 100 hand-written held-out requests that are not in it.
 - [x] **N9** (2.3) Train router v1 and save accuracy and the confusion matrix. _Result: 85% on the held-out requests, below the 90% target. Most errors are feedback requests sent to the explainer. See `results/router.md`._
 - [ ] **N9b** (2.3) Collect 100 new requests from the five team members (20 each, 4 per task), as a fresh test set. _The first 100 have been looked at, so they can guide improvements but can no longer give the final score._
-- [ ] **N9c** (2.3) Improve the feedback class and measure router v2 once on the new set. _Needs: N9b. Task 2.3 is done at 90% or more._ **31 Dec:** version 2 is trained and gets 88 of the 100 old requests right (feedback class 19 of 20). The final score still needs N9b.
+- [ ] **N9c** (2.3) Improve the feedback class and measure router v2 once on the new set. _Needs: N9b. Task 2.3 is done at 90% or more._ **31 Dec:** version 2 is trained and gets 88 of the 100 old requests right (feedback class 19 of 20). Version 3 reads only the instruction of a long request: 87 of 100, and 116 of 142 on requests with pasted text (version 2: 92). The final score still needs N9b.
 - [x] **N10** (2.2) Get the chunk file from Massa and write 200 teacher summaries, 10% checked by hand. _Done when: `summariser.jsonl` has at least 200 rows._ **31 Dec:** 213 training and 20 development rows. The summaries were written by a language model; the 10% check by a person is still open.
 - [x] **N11** (2.2) Expand the feedback set with synthetic graded answers on train items only. _Done when: `feedback.jsonl` has at least 200 rows and the dataset card says which are synthetic._ **31 Dec:** 320 rows, 302 of them synthetic.
 
 ### Wednesday 30 December: approach B runs
 
 - [x] **N12** (2.4) Write one QLoRA training script that takes the expert name as an argument. _Script written on 28 December and tested by training a tiny model on a CPU. Done when: a 10-step run finishes on a T4 ([cells to run](../services/moe/train/README.md))._ **31 Dec:** 10-step check and full runs started on a Colab T4.
-- [ ] **N13** (2.4) Train the explainer. _Done when: the adapter is on the Hugging Face Hub and the loss curve is in `results/`._
-- [ ] **N14** (2.5) Train the exercise generator. _Same condition._
-- [ ] **N15** (2.4) Train the summariser. _Same condition. Needs: N10._
-- [ ] **N16** (2.5) Train the feedback expert. _Same condition. Needs: N11._
+- [ ] **N13** (2.4) Train the explainer. _Done when: the adapter is on the Hugging Face Hub and the loss curve is in `results/`._ **31 Dec:** trained on Colab, loss curve in `results/moe_4b/`, adapter in the school Drive and not on the Hub. Its calculations are often wrong, so the base model is used instead.
+- [ ] **N14** (2.5) Train the exercise generator. _Same condition._ **31 Dec:** trained, same places as N13.
+- [ ] **N15** (2.4) Train the summariser. _Same condition. Needs: N10._ **31 Dec:** trained, same places as N13.
+- [ ] **N16** (2.5) Train the feedback expert. _Same condition. Needs: N11._ **31 Dec:** trained, same places as N13. Its marks are wrong, so the base model is used instead.
 - [x] **N17** (2.6) Serve `/v1/chat` from `services/moe`: router, then expert, then answer. _Done when: contract tests pass with a stand-in generator._
 - [x] **N18** (2.6) Serve `/v1/exercises`. _Done when: contract tests pass._
 - [x] **N18b** (2.6) Return the generated marking grid in the inline rubric format of PR 3, so that `/v1/grade` accepts generated exercises. _Needs: N5. R7 uses it._
-- [ ] **N19** (2.6) Load the real model and adapters in the service. _Done when: one real answer per expert is saved in `results/`._
+- [x] **N19** (2.6) Load the real model and adapters in the service. _Done when: one real answer per expert is saved in `results/`._ **31 Dec:** light 0.6B experts in `results/moe_answers.md`, first check of the 4B experts in `results/moe_4b/samples_review.md`.
 - [ ] **N20** (1.4) Replace the mocks in `docker-compose.yml` with the real services and run the smoke test. _Done when: the output is in `docs/integration.md`._ **31 Dec:** the endpoint check passes with the real MoE (0.6B model) and the real grader, started without containers. CI builds and starts both real images, without a model. The RAG is still a mock there.
 
 **Cut line, Wednesday 20:00.** If an expert is not trained by then, serve it as the shared base model with that expert's system prompt, and say so in the paper. A working router with some untrained experts can be demonstrated; an unfinished service cannot.

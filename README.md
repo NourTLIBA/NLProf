@@ -51,9 +51,9 @@ Tick a box in your PR when a task is done. Task IDs match `docs/PLAN.md`, where 
 - [x] 1.3 `docker-compose.yml` starting every service (mocks allowed) · Sat 12 Dec (mock server in `services/mock`)
 - [x] 2.1 Base model choice (e.g. Qwen2.5-3B-Instruct, 4-bit) with VRAM and speed notes in `services/moe/MODEL_CHOICE.md` · Sat 12 Dec. _Qwen3-4B-Instruct-2507, 4-bit, measured on a T4_
 - [x] 2.2 Four expert training sets (≥ 200 examples each) + dataset card · Thu 17 Dec (M1). _305, 305, 320 and 213 training rows; the check of the summaries by a person is open_
-- [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec. _v1: 85%. v2: 88% on the same requests, new test requests needed, see [`results/router.md`](results/router.md)_
-- [ ] 2.4 QLoRA experts 1–2 (explainer, summariser) · Sat 19 Dec
-- [ ] 2.5 QLoRA experts 3–4 (exercise generator, grading feedback) · Mon 21 Dec
+- [ ] 2.3 Router v1 (embeddings + logistic regression), ≥ 90% accuracy on 100 held-out requests · Fri 18 Dec. _v1: 85%. v3: 87% on the same requests and much better with pasted text, new test requests needed, see [`results/router.md`](results/router.md)_
+- [ ] 2.4 QLoRA experts 1–2 (explainer, summariser) · Sat 19 Dec. _Both trained; the explainer calculates wrongly, so the base model replaces it, see [`samples_review.md`](results/moe_4b/samples_review.md)_
+- [ ] 2.5 QLoRA experts 3–4 (exercise generator, grading feedback) · Mon 21 Dec. _Both trained; the feedback expert gives wrong marks, so the base model replaces it_
 - [ ] 2.6 `services/moe` serves `/v1/chat` and `/v1/exercises`, contract tests pass · Tue 22 Dec (M2)
 - [ ] 2.7 Ablation: learned router vs. oracle routing vs. single adapter → `results/moe_ablation.md` · Thu 24 Dec
 - [ ] 1.4 Integration: merge PRs and run the smoke test · every Sat and Tue. _Smoke test ready (`tools/smoke_test.py`), log in [`docs/integration.md`](docs/integration.md)_

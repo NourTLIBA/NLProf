@@ -1,6 +1,6 @@
 # Approach B: a router and four task experts
 
-_Draft, 31 December 2026. The results of the trained experts are added at the end when training is finished._
+_Draft, 31 December 2026._
 
 ## Idea
 
@@ -25,13 +25,28 @@ Much of this material is synthetic, which limits what the experts can learn. The
 
 The router encodes the request with a small sentence encoder (all-MiniLM-L6-v2) and applies a logistic regression with five classes. It is trained on requests produced from hand-written templates. The regularisation is chosen by cross-validation with whole templates left out, so that it is judged on phrasings it has not seen.
 
-Version 1 routed 85 of 100 hand-written requests correctly (95% interval 77% to 91%), below our target of 90%. Most errors were answers sent for marking that went to the explainer, because a student's answer looks like a question about the same topic. Version 2 has more templates for that class and reaches 88 of 100. Its errors were studied on the same 100 requests, so this second number is optimistic and not a test result. Routing takes a few tens of milliseconds on a laptop processor.
+Version 1 routed 85 of 100 hand-written requests correctly (95% interval 77% to 91%), below our target of 90%. Most errors were answers sent for marking that went to the explainer, because a student's answer looks like a question about the same topic. Version 2 has more templates for that class and reaches 88 of 100. Its errors were studied on the same 100 requests, so this second number is optimistic and not a test result.
+
+These requests are short. On the development rows of the experts, most of which contain a pasted slide, question or answer, version 2 was right only 92 times out of 142, and 5 times out of 20 for summaries: the topic of the pasted text decided the route. Version 3 embeds only the instruction of a request longer than 20 words. It is right 116 times out of 142 (20 of 20 for summaries, 35 of 55 for explanations) and 87 times out of 100 on the short requests. Course questions pasted without any instruction remain the weak point. Routing takes a few tens of milliseconds on a laptop processor.
 
 When the interface knows the task, as on the exercise page, it says so and the router is skipped.
 
 ## Training the experts
 
 Each expert is a LoRA adapter [7] of rank 16 (scaling 32, dropout 0.05), trained with AdamW at a learning rate of 2 × 10⁻⁴ on the 4-bit base model [8]. The loss is computed only on the answer. Rows longer than the limit are left out, not cut. The loss on the development rows is measured before training and after each epoch, and the adapter of the best epoch is kept, because later epochs can fit the few training rows too closely.
+
+The loss on the development rows, before training and for the adapter that was kept:
+
+| Expert | Before | After | Kept epoch |
+|---|---|---|---|
+| Explainer | 3.523 | 1.050 | 2 of 3 |
+| Exercise writer | 2.242 | 0.893 | 2 of 3 |
+| Feedback | 4.394 | 1.411 | 1 of 3 |
+| Summariser | 3.275 | 0.870 | 2 of 3 |
+
+The loss fell for all four, but this did not mean better answers. In a first look at three development rows for each expert, the feedback expert gave a wrong mark all three times and the explainer gave wrong numbers in two of three. On one of those two, the base model alone reached the correct values before its answer was cut at 400 tokens. The exercise writer gave one usable exercise of three. The summariser gave three summaries in the expected format that were mostly faithful. This check is small, its rows were not chosen at random, and it was read by an AI assistant and not by a team member (`results/moe_4b/samples_review.md`).
+
+A likely reason is the training material. The reference answers are short, so the explainer learned to leave out the working. The feedback rows do not show the marking grid, so the expert cannot know what is expected. We therefore use only the summariser and the exercise writer as trained adapters. Explanations and feedback come from the base model with the prompt of that task, and marks come from the grader.
 
 ## Answering
 
