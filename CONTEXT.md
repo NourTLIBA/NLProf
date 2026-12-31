@@ -1,6 +1,6 @@
 # NLProf: state of advancement and next steps
 
-_Last updated: Monday 28 December 2026. Update this file whenever a milestone task lands._
+_Last updated: Thursday 31 December 2026. Update this file whenever a milestone task lands._
 
 **Ordered steps for Nour and Randa: [`docs/NEXT_STEPS.md`](docs/NEXT_STEPS.md).**
 
@@ -8,12 +8,12 @@ _Last updated: Monday 28 December 2026. Update this file whenever a milestone ta
 
 | Milestone | Date | Status |
 |---|---|---|
-| M0 Contracts frozen | Sat 12 Dec | Merged, but the contract is not frozen: PR 3 changes `/v1/stats`, and three owner reviews are missing. |
-| M1 Data ready | Thu 17 Dec | Dataset v1 (387 items) and its split are in PR 2, not merged. The course chunks are not in the repo. Expert training sets are not built. |
-| M2 Both approaches end to end | Tue 22 Dec | **Late.** RAG is on `massa`, the grader is in PR 3; the MoE service and the front-end do not exist yet. |
-| M3 Evaluated and hardened | Sun 27 Dec | **Late.** The harness is in PR 2; no evaluation has been run. |
-| M4 Paper complete | Tue 29 Dec | No section written yet. |
-| M5, M6 | 31 Dec, demo | Not started. |
+| M0 Contracts frozen | Sat 12 Dec | In use by all services. Three owner reviews are still missing in `contracts/CHANGELOG.md`. |
+| M1 Data ready | Thu 17 Dec | Done: dataset v1 (387 items), 45 quiz questions, four expert training sets. |
+| M2 Both approaches end to end | Tue 22 Dec | RAG and grader are on `main`. MoE service and website work and are on `nour`. |
+| M3 Evaluated and hardened | Sun 27 Dec | RAG evaluated: accuracy 0.515 on the 68 test questions. The MoE is not evaluated yet. |
+| M4 Paper complete | Tue 29 Dec | Drafts of seven parts in `paper/sections/`. Missing: data, approach A, grader, evaluation, abstract, conclusion. |
+| M5, M6 | 31 Dec, demo | Demo script and archive tool ready. |
 
 ## What exists now
 
@@ -23,21 +23,33 @@ _Last updated: Monday 28 December 2026. Update this file whenever a milestone ta
 - **Contract v1** (`contracts/openapi.yaml`): all seven endpoints (`/health` plus the six `/v1/*`) now have named request and response schemas. Changes from the draft are listed in `contracts/CHANGELOG.md`, which also holds the owner review checklist (Nour ticked, four to go).
 - **Contract tests** (`tests/`): the OpenAPI file and every JSON schema are checked for validity. `tests/contract.py` gives every service `response_validator(path, method, payload)` and `request_validator(...)` so owners can test their own responses against the contract.
 - **Mock server** (`services/mock`): FastAPI app that answers every endpoint with canned, contract-valid data. `SERVICE=rag|moe|grader|all` mounts only that role's endpoints.
-- **docker-compose.yml**: starts `rag` (port 8001), `moe` (8002) and `grader` (8003), each running the mock for now; `frontend` (8501) is behind a profile until a Dockerfile exists. Owners swap in their own service by changing one `build.context` line.
+- **docker-compose.yml**: starts `rag` (port 8001), `moe` (8002) and `grader` (8003), each running the mock for now; `frontend` (8501) is behind a profile. `docker-compose.real.yml` switches the MoE and the grader to the real services; it has not been built yet.
 - **Smoke test** (`tools/smoke_test.py`): calls every endpoint of every service and validates the responses. First run logged in `docs/integration.md`: 10/10 passed against the mocks.
 
 Checked on 9 Dec: `ruff` clean, 23 tests pass, `docker compose up --wait` brings all three services to healthy, smoke test passes.
 
 ### Approach B, MoE (Nour, WBS 2)
 
-- **Base model (2.1)**: `Qwen/Qwen3-4B-Instruct-2507` in 4-bit NF4 with fp16 compute, shared with the RAG approach. Reasons, alternatives (Qwen3.5-4B, Gemma 4 E4B, Qwen2.5-3B as fallback, Phi-4-mini) and estimated memory are in `services/moe/MODEL_CHOICE.md`. Real T4 numbers are still to measure with `services/moe/bench/bench_model.py`.
+- **Base model (2.1)**: `Qwen/Qwen3-4B-Instruct-2507` in 4-bit NF4 with fp16 compute, shared with the RAG approach. Reasons, alternatives (Qwen3.5-4B, Gemma 4 E4B, Qwen2.5-3B as fallback, Phi-4-mini) and estimated memory are in `services/moe/MODEL_CHOICE.md`. Measured on a T4 with `services/moe/bench/bench_model.py`.
 - **Expert and router sets (2.2)**: `services/moe/data_prep/build_expert_sets.py` turns Q&A items, course chunks and graded submissions into four chat-format training sets (explainer, summariser, exercise, feedback) and a labelled router set, and never uses test-split items. Tested. `services/moe/DATASET_CARD.md` explains how each set reaches 200 examples.
 
-### Other members (on their branches, not on `main`)
+- **Router (2.3)**: version 2, 88 of 100 on requests that guided its training. A new test set is needed.
+- **Experts (2.4, 2.5)**: training of the 4B experts runs on a Colab T4. Light 0.6B versions are trained on a laptop to test the whole chain.
+- **Service (2.6)**: loads a base model and one adapter per expert, answers `/v1/chat` and `/v1/exercises`.
 
-- **Massa**: RAG service (`services/rag`) and three notebooks on `massa`. No pull request yet.
-- **Cylia**: grader, sandbox, plagiarism check, `/v1/verify` and answer guard in PR 3.
-- **Abderraouf**: dataset v1, rubrics, split, 30 simulated submissions, 20 red-team prompts and the evaluation harness in PR 2. CI is red on lint.
-- **Randa**: no commits yet.
+### Website (Randa, WBS 7)
 
-Merge order without conflicts: PR 2, PR 3, then `massa`.
+- `services/frontend`: chat, exercises and dashboard, 27 tests. Settings and limits in its README.
+
+### Other members (on `main`)
+
+- **Massa**: RAG service, three notebooks, evaluation runs in `results/`.
+- **Cylia**: grader, sandbox, plagiarism check, `/v1/verify`, answer guard. Theory answers need a judge model, code answers need Docker.
+- **Abderraouf**: dataset v1, rubrics, split, 30 simulated submissions, 20 red-team prompts, evaluation harness.
+
+## Needs a person
+
+- Merge `nour` into `main` (N6b).
+- 100 new router requests, 20 from each member (N9b).
+- Check 10% of the lecture summaries (24 of 233).
+- Pilot with classmates (R15), meeting minutes (R20), submission (N26).
