@@ -30,6 +30,9 @@ LEVEL_HINTS = {
     "advanced": "Use appropriate formalism, assumptions and limitations when supported.",
 }
 INSUFFICIENT = "I couldn't find sufficient course evidence to answer this question reliably."
+# Added to an answer without citations. Keep it free of refusal words ("cannot", "insufficient"...):
+# the evaluation looks for them to recognise a declined question.
+UNCITED_NOTE = "*No course passage is cited for this answer: check it against the lectures.*"
 
 
 def build_messages(
@@ -88,7 +91,7 @@ class PromptTooLong(ValueError):
 class QwenGenerator:
     """Loads the same pinned base model used in Notebook 01, once per process."""
 
-    def __init__(self, workspace: Path, max_new_tokens: int = 768, device: str = "cuda"):
+    def __init__(self, workspace: Path, max_new_tokens: int = 2048, device: str = "cuda"):
         path = workspace / "results/experiment_prompt_v1/system_prompt.txt"
         self.prompt = path.read_text(encoding="utf-8").strip() if path.is_file() else DEFAULT_PROMPT
         if not self.prompt:

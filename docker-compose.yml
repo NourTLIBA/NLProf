@@ -1,13 +1,14 @@
 # NLProf local stack (task 1.3).
 # `docker compose up --build` starts every service. Until a real service exists,
 # its block runs the shared mock (services/mock) with only that role's endpoints.
+# docker-compose.real.yml switches the MoE and the grader to the real services.
 # Owners: when your service is ready, change `build.context` to services/<name>
 # and keep the port, so nothing else has to change.
 #
 #   rag     http://localhost:8001   /v1/chat, /v1/retrieve
 #   moe     http://localhost:8002   /v1/chat, /v1/exercises
 #   grader  http://localhost:8003   /v1/grade, /v1/verify, /v1/stats
-#   frontend http://localhost:8501  (profile "frontend", once Randa adds a Dockerfile)
+#   frontend http://localhost:8501  (profile "frontend")
 
 x-mock: &mock
   build: {context: services/mock}
@@ -33,10 +34,15 @@ services:
 
   frontend:
     profiles: [frontend]
-    build: {context: services/frontend}
+    build: {context: ., dockerfile: services/frontend/Dockerfile}
     environment:
       NLPROF_RAG_URL: http://rag:8000
       NLPROF_MOE_URL: http://moe:8000
       NLPROF_GRADER_URL: http://grader:8000
+      NLPROF_INSTRUCTOR_CODE: ${NLPROF_INSTRUCTOR_CODE:-}   # protects the dashboard
     ports: ["8501:8501"]
+    volumes: ["gradebook:/store"]
     depends_on: [rag, moe, grader]
+
+volumes:
+  gradebook:

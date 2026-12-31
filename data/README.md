@@ -78,6 +78,12 @@ Points follow the original exam or quiz marks when they exist, so totals are not
 | Corrected code passes all unit tests | 0.4 | 0.75 | 0.75 |
 | Explains why the fix works | 0.2 | 0.25 | 0.5 |
 
+### Fall 2025 quizzes (added 31 December 2026)
+
+`qa/quizzes_fall2025.jsonl` (QZ001 to QZ045) and `rubrics/quizzes_fall2025.jsonl` hold 45 new multiple-choice questions from two quizzes: E07 (quiz 1, 22 questions) and E08 (quiz 2, 23 questions). They are **training questions only** and carry `"split": "train"` themselves. Dataset v1, its split and the frozen test set are unchanged, so the tables below still describe the 387 questions of v1.
+
+The quiz 2 questions that were reused in the January 2026 final exam are left out, because that exam is in the test set. The remaining questions were compared with the test questions by sentence similarity: the closest pairs are about the same topic but ask something else. The source PDFs and their allowed use are listed in [`exams/README.md`](exams/README.md).
+
 ## 4. Metadata (`meta_v1.json`)
 
 Per question: `source`, `split` (the mark used when freezing the test set), `type`, `topic_ids`, and optionally:

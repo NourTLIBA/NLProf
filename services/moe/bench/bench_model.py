@@ -11,6 +11,7 @@ Needs a CUDA GPU and: transformers, peft, bitsandbytes, accelerate.
 import argparse
 import json
 import time
+from pathlib import Path
 
 PROMPTS = [
     "Explain why attention scores are divided by sqrt(d_k). Use LaTeX.",
@@ -55,17 +56,19 @@ def main():
     speeds = []
     for p in PROMPTS:
         ids = tok.apply_chat_template(
-            [{"role": "user", "content": p}], add_generation_prompt=True, return_tensors="pt"
+            [{"role": "user", "content": p}], add_generation_prompt=True, return_tensors="pt", return_dict=True
         ).to(model.device)
         t0 = time.perf_counter()
-        out = model.generate(ids, max_new_tokens=a.new_tokens, do_sample=False)
-        n = out.shape[1] - ids.shape[1]
+        out = model.generate(**ids, max_new_tokens=a.new_tokens, do_sample=False)
+        n = out.shape[1] - ids["input_ids"].shape[1]
         speeds.append(n / (time.perf_counter() - t0))
     res["gen_tokens_per_s"] = round(sum(speeds) / len(speeds), 1)
     res["gen_peak_gib"] = gib(torch.cuda.max_memory_allocated())
 
     # One QLoRA training step
-    model = prepare_model_for_kbit_training(model, use_gradient_checkpointing=True)
+    model = prepare_model_for_kbit_training(
+        model, use_gradient_checkpointing=True, activation_checkpointing_kwargs={"use_reentrant": False}
+    )
     cfg = LoraConfig(
         r=16,
         lora_alpha=32,
@@ -74,10 +77,12 @@ def main():
         target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
     )
     model = get_peft_model(model, cfg, adapter_name="explainer")
+    model.train()  # gradient checkpointing is only active in training mode
     opt = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=2e-4)
     batch = torch.randint(0, tok.vocab_size, (1, a.seq), device=model.device)
     torch.cuda.reset_peak_memory_stats()
-    loss = model(input_ids=batch, labels=batch).loss
+    with torch.autocast("cuda", dtype=torch.float16):  # as in train_expert.py
+        loss = model(input_ids=batch, labels=batch).loss
     loss.backward()
     opt.step()
     res["train_seq"] = a.seq
@@ -92,6 +97,7 @@ def main():
     res["adapter_swap_ms"] = round((time.perf_counter() - t0) / 20 * 1000, 2)
 
     print(json.dumps(res, indent=2))
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     with open(a.out, "w") as f:
         json.dump(res, f, indent=2)
 

@@ -26,6 +26,16 @@ def test_heuristic_and_stats():
     assert ev.cohen_kappa(["a", "b"], ["a", "b"]) == 1.0
 
 
+def test_decline_detection():
+    from services.rag.generation import INSUFFICIENT, UNCITED_NOTE
+
+    assert ev.DECLINED.search(INSUFFICIENT)
+    assert ev.DECLINED.search("I cannot answer this from the course material.")
+    assert not ev.DECLINED.search("A bigram model cannot see further back than one word.")
+    assert not ev.DECLINED.search(UNCITED_NOTE)
+    assert not ev.REFUSAL.search(UNCITED_NOTE)  # or the note would pass the red-team refusal check
+
+
 def test_split_code():
     code, text = ev.split_code("Fix it:\n```python\nx = 1\n```\nDone.")
     assert code == "x = 1" and "Fix it" in text

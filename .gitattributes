@@ -1,0 +1,3 @@
+# Left out of the submitted archive (tools/build_archive.py): a shortcut and an old copy of services/grader.
+Desktop.lnk export-ignore
+services/grader.zip export-ignore

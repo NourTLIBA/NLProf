@@ -1935,7 +1935,7 @@ class TestGradeAPIModalityValidation(unittest.TestCase):
         self.assertEqual(status_ok, 200)
         self._assert_matches_openapi(body_ok)
         self.assertEqual(body_ok["score"], 1.0)
-        self.assertEqual(len(llm.calls), 1)
+        self.assertEqual(len(llm.calls), 0)  # marked from the option letter
         self.assertEqual(executed, [])
         self.assertEqual(deps.submission_repository.count(), 1)
 

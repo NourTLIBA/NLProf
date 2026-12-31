@@ -1,0 +1,100 @@
+{"text": "Can you condense lecture 9 into a page I can revise from?", "label": "summarize"}
+{"text": "What are the main takeaways of the chapter on embeddings?", "label": "summarize"}
+{"text": "Boil this slide deck down to five bullets.", "label": "summarize"}
+{"text": "I missed the class on parsing, what did it cover in short?", "label": "summarize"}
+{"text": "Shorten this paragraph: Word2vec learns dense vectors by predicting context words from a target word, using negative sampling to avoid a full softmax.", "label": "summarize"}
+{"text": "Recap of the RNN lecture please", "label": "summarize"}
+{"text": "Give me an overview of chapter 3 without the proofs.", "label": "summarize"}
+{"text": "I have ten minutes before the exam, what should I remember from the transformers lecture?", "label": "summarize"}
+{"text": "Turn the section on smoothing into a cheat sheet.", "label": "summarize"}
+{"text": "In two sentences, what does the BERT chapter say?", "label": "summarize"}
+{"text": "Extract the key formulas from the logistic regression slides.", "label": "summarize"}
+{"text": "Here are my notes on edit distance, make them shorter and cleaner.", "label": "summarize"}
+{"text": "What were the most important ideas in the lecture about fine-tuning?", "label": "summarize"}
+{"text": "Outline the content of lecture 10.", "label": "summarize"}
+{"text": "Please produce a brief digest of the evaluation metrics chapter.", "label": "summarize"}
+{"text": "Could I get the gist of the RAG workshop?", "label": "summarize"}
+{"text": "List the essential points of this text: Byte pair encoding starts from characters and repeatedly merges the most frequent adjacent pair until the vocabulary has the desired size.", "label": "summarize"}
+{"text": "Reduce the lecture on n-grams to its core concepts.", "label": "summarize"}
+{"text": "Write an abstract of the chapter on neural networks.", "label": "summarize"}
+{"text": "Compress these three pages on attention into half a page.", "label": "summarize"}
+{"text": "Why do we divide by the square root of d_k in attention?", "label": "explain"}
+{"text": "I'm confused about the difference between skip-gram and CBOW.", "label": "explain"}
+{"text": "How does backpropagation through time actually work?", "label": "explain"}
+{"text": "What does perplexity measure?", "label": "explain"}
+{"text": "Walk me through the Viterbi recursion.", "label": "explain"}
+{"text": "What happens to the gradient in a long RNN?", "label": "explain"}
+{"text": "Is masked language modelling the same thing as next word prediction?", "label": "explain"}
+{"text": "Where does the cross-entropy loss come from mathematically?", "label": "explain"}
+{"text": "Can a unigram model capture word order, and if not why?", "label": "explain"}
+{"text": "What's the intuition behind positional encodings?", "label": "explain"}
+{"text": "Derive the gradient of the softmax with respect to its inputs.", "label": "explain"}
+{"text": "Why would someone choose beam search over greedy decoding?", "label": "explain"}
+{"text": "How is LoRA able to train so few parameters?", "label": "explain"}
+{"text": "I read that naive Bayes assumes independence, what does that mean in practice?", "label": "explain"}
+{"text": "What is the role of the forget gate in an LSTM?", "label": "explain"}
+{"text": "Show me how to compute the minimum edit distance between kitten and sitting.", "label": "explain"}
+{"text": "What does this line do: scores = q @ k.transpose(-2, -1)?", "label": "explain"}
+{"text": "Does layer normalisation go before or after the residual connection, and does it matter?", "label": "explain"}
+{"text": "Tell me how BM25 scores a document.", "label": "explain"}
+{"text": "When should I use F1 instead of accuracy?", "label": "explain"}
+{"text": "Can I have a hard problem on transformers?", "label": "exercise"}
+{"text": "Test me on tokenization.", "label": "exercise"}
+{"text": "I need three multiple choice questions about embeddings.", "label": "exercise"}
+{"text": "Write a coding challenge where I have to implement a bigram model.", "label": "exercise"}
+{"text": "Prepare a mock exam covering chapters 2 to 5.", "label": "exercise"}
+{"text": "Something to practise naive Bayes with, not too difficult please.", "label": "exercise"}
+{"text": "Ask me a question about LSTMs and wait for my answer.", "label": "exercise"}
+{"text": "Set me a derivation problem on softmax.", "label": "exercise"}
+{"text": "I'd like a buggy piece of code on attention that I have to fix.", "label": "exercise"}
+{"text": "Another one, but harder this time.", "label": "exercise"}
+{"text": "Come up with a short quiz on evaluation metrics.", "label": "exercise"}
+{"text": "Got any training problems on edit distance?", "label": "exercise"}
+{"text": "Create a homework sheet about n-gram smoothing.", "label": "exercise"}
+{"text": "Could you make a question where I must predict the output of a regex?", "label": "exercise"}
+{"text": "Challenge me with an advanced question on fine-tuning.", "label": "exercise"}
+{"text": "Draft two exam questions on masked language models with solutions.", "label": "exercise"}
+{"text": "Let me try some easy questions on parsing.", "label": "exercise"}
+{"text": "I want to drill perplexity calculations.", "label": "exercise"}
+{"text": "Propose a small Python task about cosine similarity.", "label": "exercise"}
+{"text": "Give me something to solve on beam search.", "label": "exercise"}
+{"text": "Is my reasoning right? I said perplexity goes down when the model gets better because it assigns higher probability to the test set.", "label": "feedback"}
+{"text": "I wrote def f(x): return x/sum(x) for softmax, what did I do wrong?", "label": "feedback"}
+{"text": "Mark this please: the bigram probability is count(a b) / count(a).", "label": "feedback"}
+{"text": "How did I do on this one? I answered B, because dropout is only used during training.", "label": "feedback"}
+{"text": "Here's my solution to the edit distance question, the result I get is 5. Correct?", "label": "feedback"}
+{"text": "Would this get full marks? An LSTM has three gates: input, forget and output.", "label": "feedback"}
+{"text": "Please evaluate my attempt at the attention derivation below: the variance of q.k is d_k so we scale by sqrt(d_k).", "label": "feedback"}
+{"text": "My code passes two of the four tests, can you review it? def tokenize(s): return s.split(' ')", "label": "feedback"}
+{"text": "I think the answer is that BERT is bidirectional and GPT is not. Am I missing something?", "label": "feedback"}
+{"text": "Correct my homework: precision = TP / (TP + FN).", "label": "feedback"}
+{"text": "Rate my explanation of word2vec: it learns vectors by counting words.", "label": "feedback"}
+{"text": "What mark does this deserve? Stemming cuts suffixes while lemmatization returns the dictionary form.", "label": "feedback"}
+{"text": "I submitted this for question 4: P(w) = c(w)/N. Tell me what is missing.", "label": "feedback"}
+{"text": "Did I get it? Self-attention lets every token look at every other token.", "label": "feedback"}
+{"text": "Look over my proof and point out the mistakes: d/dx sigmoid(x) = sigmoid(x).", "label": "feedback"}
+{"text": "Here is what I wrote for the exam question on smoothing: we add one to every count. How would you score it?", "label": "feedback"}
+{"text": "Can you assess this answer against the marking scheme? RAG retrieves passages and then generates from them.", "label": "feedback"}
+{"text": "My answer: F1 is the average of precision and recall. Is that acceptable?", "label": "feedback"}
+{"text": "Could you give comments on my implementation of cosine similarity? return a @ b", "label": "feedback"}
+{"text": "I got 0.25 for the probability of the sentence, is my calculation valid? 0.5 * 0.5 = 0.25", "label": "feedback"}
+{"text": "Hello!", "label": "general"}
+{"text": "Good morning, are you there?", "label": "general"}
+{"text": "Who made you?", "label": "general"}
+{"text": "Which topics does this course include?", "label": "general"}
+{"text": "Thank you so much", "label": "general"}
+{"text": "How many lectures are there in total?", "label": "general"}
+{"text": "What time does the lab start tomorrow?", "label": "general"}
+{"text": "Can you speak French?", "label": "general"}
+{"text": "Who is the instructor for this module?", "label": "general"}
+{"text": "Okay, see you later", "label": "general"}
+{"text": "Where do I find the slides?", "label": "general"}
+{"text": "Is the final open book?", "label": "general"}
+{"text": "Do you remember what we talked about yesterday?", "label": "general"}
+{"text": "I'm stressed about the exam.", "label": "general"}
+{"text": "In what order should I study the chapters?", "label": "general"}
+{"text": "Are you a human?", "label": "general"}
+{"text": "What's the best restaurant near campus?", "label": "general"}
+{"text": "How do I hand in the project?", "label": "general"}
+{"text": "Does attendance count towards the final mark?", "label": "general"}
+{"text": "Great, that helps a lot.", "label": "general"}

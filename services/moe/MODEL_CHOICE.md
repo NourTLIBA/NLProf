@@ -1,6 +1,6 @@
 # Base model choice (task 2.1)
 
-Status: **decision made, T4 measurements pending.** The numbers in the "Measured" table are filled in by running `bench/bench_model.py` once on a free Colab or Kaggle T4 (about 15 minutes). Until then the table holds estimates, marked as such.
+Status: **decision confirmed by measurements** on a Colab Tesla T4 (31 December 2026).
 
 ## Constraints
 
@@ -33,23 +33,23 @@ Status: **decision made, T4 measurements pending.** The numbers in the "Measured
 
 | Metric | Estimate (before measuring) | Measured on T4 |
 |---|---|---|
-| Weights in 4-bit | about 2.5–3 GB | _run bench_ |
-| Peak VRAM, generation (512 new tokens) | about 4–5 GB | _run bench_ |
-| Generation speed, single request | about 15–25 tokens/s | _run bench_ |
-| Peak VRAM, QLoRA step, seq 1024, batch 1, grad. checkpointing | about 7–9 GB | _run bench_ |
-| Adapter swap time | under 50 ms | _run bench_ |
+| Weights in 4-bit | about 2.5–3 GB | 2.48 GiB |
+| Peak VRAM, generation (256 new tokens) | about 4–5 GB | 2.53 GiB |
+| Generation speed, single request | about 15–25 tokens/s | 9.4 tokens/s |
+| Peak VRAM, QLoRA step, seq 1024, batch 1, grad. checkpointing | about 7–9 GB | 6.17 GiB |
+| Adapter swap time | under 50 ms | 37.4 ms |
 
 Estimates come from public QLoRA memory tables for 3–4B models (for example Unsloth's requirements table: about 3.5 GB for a 3B model in QLoRA before activations) plus activation memory at sequence length 1024. They are not measurements.
+
+Memory is far below the 14 GB limit of the fallback rule, so the choice stands. Generation is slower than estimated: an answer of 256 tokens takes about 27 seconds on a T4.
 
 ## How to measure
 
 ```bash
 # In a Colab/Kaggle notebook with a T4 GPU
-!pip install -q "transformers>=4.51" "peft>=0.13" "bitsandbytes>=0.44" accelerate
+!pip install -q -r services/moe/train/requirements.txt
 !python services/moe/bench/bench_model.py --model Qwen/Qwen3-4B-Instruct-2507 --out results/model_bench_qwen3_4b.json
 ```
-
-Then copy the four numbers into the "Measured" column above and tick task 2.1 in the README.
 
 ## Sources
 

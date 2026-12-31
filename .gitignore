@@ -11,3 +11,7 @@ data/corpus/*.jsonl
 faiss_index/
 services/moe/data/experts/
 results/model_bench*.json.tmp
+adapters/
+gradebook.db
+dist/
+paper/build/

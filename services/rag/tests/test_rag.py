@@ -8,7 +8,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 from services.rag.app import create_app
-from services.rag.generation import INSUFFICIENT, build_messages, cited_sources
+from services.rag.generation import INSUFFICIENT, UNCITED_NOTE, build_messages, cited_sources
 from services.rag.retrieval import Retriever, rrf_scores, sha256_file, source_metadata
 
 
@@ -146,7 +146,7 @@ class RagTests(unittest.TestCase):
         self.assertEqual(data["answer_md"], INSUFFICIENT)
         self.assertEqual(data["sources"], [])
 
-    def test_uncited_nonempty_answer_withheld(self):
+    def test_uncited_answer_is_shown_with_a_note(self):
         data = (
             self.client(StubGenerator("Uncited claim."))
             .post(
@@ -155,8 +155,12 @@ class RagTests(unittest.TestCase):
             )
             .json()
         )
-        self.assertEqual(data["answer_md"], INSUFFICIENT)
+        self.assertEqual(data["answer_md"], f"Uncited claim.\n\n{UNCITED_NOTE}")
         self.assertEqual(data["sources"], [])
+
+    def test_empty_answer_is_withheld(self):
+        data = self.client(StubGenerator("")).post("/v1/chat", json={"message": "bigram"}).json()
+        self.assertEqual(data["answer_md"], INSUFFICIENT)
 
     def test_grouped_citations(self):
         hits = self.retriever.retrieve("bigram attention")
