@@ -15,4 +15,4 @@
 **Still open.**
 
 - Partial answers to derivations: the judge gave 0 to three answers worth 0.4 to 0.6, and full marks to a wrong one (SUB13).
-- A copied theory answer with reordered sentences is not detected (SUB27).
+- A reworded copy of a theory answer is not detected (SUB27): similarity 0.35, review threshold 0.70. The threshold was left as it is, because the set has no pair of honest answers to the same question, so the false accusations of a lower one cannot be measured.
