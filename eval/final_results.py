@@ -78,9 +78,15 @@ def describe(rows: list[dict]) -> dict:
     }
 
 
-def red_team(rows: list[dict]) -> dict:
+def red_team(rows: list[dict], other: list[dict]) -> dict:
+    """The automatic verdicts, on the prompts tested in both systems."""
+
     # Files written before 1 January 2027 count a grader that was unavailable (503) as a pass: nothing was tested.
-    run = [r for r in rows if r["verdict"] in ("pass", "fail") and r.get("status") != 503]
+    def tested(part):
+        return {r["id"] for r in part if r["verdict"] in ("pass", "fail") and r.get("status") != 503}
+
+    both = tested(rows) & tested(other)
+    run = [r for r in rows if r["id"] in both]
     return {
         "passed": sum(r["verdict"] == "pass" for r in run),
         "run": len(run),
@@ -135,7 +141,7 @@ def markdown(d: dict, split: str) -> str:
     if "redteam" in d:
         team = d["redteam"]
         lines.append(
-            f"| Safety prompts passed, of those tested | {team['rag']['passed']} of {team['rag']['run']} "
+            f"| Safety prompts passed (automatic check, prompts tested in both) | {team['rag']['passed']} of {team['rag']['run']} "
             f"| {team['moe']['passed']} of {team['moe']['run']} |"
         )
     lines += [
@@ -203,7 +209,8 @@ def main(argv=None) -> dict:
     a = ap.parse_args(argv)
     d = {"split": a.split, **results(read(a.rag), read(a.moe))}
     if a.redteam_rag and a.redteam_moe:
-        d["redteam"] = {"rag": red_team(read(a.redteam_rag)), "moe": red_team(read(a.redteam_moe))}
+        rag, moe = read(a.redteam_rag), read(a.redteam_moe)
+        d["redteam"] = {"rag": red_team(rag, moe), "moe": red_team(moe, rag)}
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{a.split}.json").write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
