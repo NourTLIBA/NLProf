@@ -34,6 +34,19 @@ def test_different_questions_are_refused():
         final.results(rows([1, 1]), rows([1]))
 
 
+def test_a_partial_run_is_compared_on_the_common_questions(tmp_path):
+    for name, marks in (("a", [1, 0]), ("b", [0, 0, 1, 1])):
+        text = "\n".join(json.dumps(r) for r in rows(marks))
+        (tmp_path / f"{name}.jsonl").write_text(text, encoding="utf-8")
+    files = ["--rag", f"{tmp_path}/a.jsonl", "--moe", f"{tmp_path}/b.jsonl", "--out", str(tmp_path)]
+    d = final.main(["--split", "dev", *files, "--partial", "The machine stopped."])
+    assert (d["rag"]["n"], d["moe"]["n"], d["moe"]["right"]) == (2, 2, 0)
+    text = (tmp_path / "dev.md").read_text(encoding="utf-8")
+    assert "The machine stopped. The RAG answered 2 questions and the MoE 4." in text and "2 of 4 (50%)" in text
+    with pytest.raises(SystemExit):
+        final.main(["--split", "test", *files, "--partial", "The machine stopped."])
+
+
 def test_files_are_written(tmp_path):
     for name, marks in (("a", [1, 0]), ("b", [0, 0])):
         text = "\n".join(json.dumps(r) for r in rows(marks))

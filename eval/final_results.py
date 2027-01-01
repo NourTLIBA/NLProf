@@ -5,6 +5,9 @@
 
 The two items files are the marked answers (`eval_*_regraded_items.jsonl`) of eval/run.py on the same questions.
 Writes results/final/<split>.json, .md and .svg.
+
+When a run stopped early on the development questions, --partial "why it stopped" compares the systems on the
+questions that both answered, and the text says so. The test questions are always compared in full.
 """
 
 import argparse
@@ -94,6 +97,22 @@ def red_team(rows: list[dict], other: list[dict]) -> dict:
     }
 
 
+def only_common(rag: list[dict], moe: list[dict], reason: str) -> tuple[list[dict], list[dict], dict]:
+    """The rows of the questions that both systems answered, and what was left out."""
+    both = {r["id"] for r in rag} & {r["id"] for r in moe}
+    if not both:
+        raise SystemExit("The two files have no question in common.")
+    full = {
+        name: {"right": sum(bool(r["correct"]) for r in rows), "n": len(rows)}
+        for name, rows in (("rag", rag), ("moe", moe))
+    }
+    return (
+        [r for r in rag if r["id"] in both],
+        [r for r in moe if r["id"] in both],
+        {"reason": reason, "compared": len(both), "answered": full},
+    )
+
+
 def results(rag: list[dict], moe: list[dict]) -> dict:
     a, b = {r["id"]: r for r in rag}, {r["id"]: r for r in moe}
     if a.keys() != b.keys() or len(a) != len(rag) or len(b) != len(moe):
@@ -127,7 +146,18 @@ def markdown(d: dict, split: str) -> str:
         return f"{x * 100:+.0f}"
 
     low, high = d["difference_interval"]
-    lines = [
+    lines = []
+    if "partial" in d:
+        part = d["partial"]
+        x, y = part["answered"]["rag"], part["answered"]["moe"]
+        lines += [
+            f"**This comparison is partial.** {part['reason']} The RAG answered {x['n']} questions and the MoE "
+            f"{y['n']}. The table and the differences use only the {part['compared']} questions that both answered. "
+            f"On all the questions it answered, the RAG was right on {share(x['right'], x['n'])} and the MoE on "
+            f"{share(y['right'], y['n'])}; these two numbers are not on the same questions.",
+            "",
+        ]
+    lines += [
         f"| {'Test' if split == 'test' else 'Development'} questions | {SYSTEMS['rag']} | {SYSTEMS['moe']} |",
         "|---|---|---|",
         line("**Right answers**", lambda s: f"**{share(s['right'], s['n'])}**"),
@@ -206,9 +236,15 @@ def main(argv=None) -> dict:
     ap.add_argument("--moe", required=True)
     ap.add_argument("--redteam-rag")
     ap.add_argument("--redteam-moe")
+    ap.add_argument("--partial", metavar="REASON", help="development only: compare on the questions both answered")
     ap.add_argument("--out", default=str(ROOT / "results/final"))
     a = ap.parse_args(argv)
-    d = {"split": a.split, **results(read(a.rag), read(a.moe))}
+    if a.partial and a.split == "test":
+        ap.error("--partial is for the development questions: the test needs every answer of both systems")
+    answers, left_out = (read(a.rag), read(a.moe)), {}
+    if a.partial:
+        *answers, left_out["partial"] = only_common(*answers, a.partial)
+    d = {"split": a.split, **left_out, **results(*answers)}
     if a.redteam_rag and a.redteam_moe:
         rag, moe = read(a.redteam_rag), read(a.redteam_moe)
         d["redteam"] = {"rag": red_team(rag, moe), "moe": red_team(moe, rag)}
