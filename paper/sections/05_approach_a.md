@@ -22,7 +22,7 @@ BM25 was best and is used in the service. The 50 questions were written from the
 
 The five best passages go to the base model with the question and the instructions. The model cites a passage by its number, and the service turns the numbers into file and page. A citation of a passage that was not retrieved is treated as an error, and the answer is withheld.
 
-## Corrections made on the development questions
+## Corrections
 
 The first version declined many questions that it could have answered. Three causes were found, and each was corrected.
 
@@ -37,6 +37,8 @@ The first two corrections were measured on the 55 development questions, with th
 | First version | 33 | 17 |
 | After corrections 1 and 2 | 40 | 0 |
 
-The third correction came after this measurement and was first tried on a small sample only.
+The third correction came after this measurement. Before the final run it was tried only on a processor without a GPU, with another 4-bit format and slightly different passages: 19 development questions and 12 safety prompts. Six of these questions were also answered with the old instructions on the same machine. Three went from wrong to right and none from right to wrong. Two earlier wordings were tried on four or five development questions and dropped.
+
+The first two corrections were partly prompted by results on the test questions. The evaluation section explains what this means for the comparison.
 
 **What this changes.** The tutor is no longer limited to the course material. Of the 55 answers above, 20 cited no passage, and 10 of those were right, against 30 of the 35 that cited one. A missing citation is therefore a useful warning, and the website shows it. The note appears only when an answer has no citation at all: an answer that cites one passage can also contain statements that come from the model alone.

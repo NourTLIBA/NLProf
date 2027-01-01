@@ -26,6 +26,6 @@ _Draft, 31 December 2026. "To add" marks results that do not exist yet._
 - Generated exercises can have wrong reference answers. The website labels them as unchecked.
 - The training sets are small, a few hundred rows for each expert, and come from one course.
 
-**Evaluation.** Loss on development rows, which did not predict the quality of the answers, and the frozen test of 68 questions, on which nothing was trained or adjusted. To add for Approach B.
+**Evaluation.** Loss on development rows, which did not predict the quality of the answers, and the frozen test of 68 questions, on which nothing was trained. The test is not fully blind, see the evaluation section. To add for Approach B.
 
 **Data protection.** The training data has no answers from real students. The submissions in it are simulated.

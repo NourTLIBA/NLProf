@@ -10,7 +10,13 @@ The questions of the evaluation are exam questions, which the router sends to th
 
 Answers are saved first and marked afterwards. Multiple choice answers are compared with the key. Other answers are marked by the grader, and an answer counts as right from 60% of the points. Declining to answer counts as wrong. The machines with a free GPU have no Docker, so programs cannot be run there, and those answers get a rough comparison of words with the reference.
 
-Settings were chosen on the development questions and frozen before the test. One exception must be stated: a first version of Approach A was run on the test questions on 26 December. It got 35 of 68 right and declined 29. This result led to the corrections described above, which were chosen on development questions and a small sample. For Approach A, the test is therefore not the first look.
+## The test is not fully blind
+
+Approach A had already been run on the test questions on 26 December. It got 35 of 68 right and declined 29. The final result is its second run on them, and we report both.
+
+That first result was studied before the corrections of Approach A. The outcomes, response times and citations of all 68 questions were read, and the answers marked right were compared with their references. Many questions were declined or cut, on the test as on the development questions, and this motivated the first two corrections: showing answers without a citation, and the limit of 2,048 tokens. A few test questions with their reference answers were also seen, while a marking sheet was prepared, before the last change of the instructions.
+
+The new instructions were written from mistakes on development questions, and no change was tried on a test question. An indirect influence cannot be ruled out. It also reaches Approach B, which now has the same limit and the same rules for calculations. Approach B itself had not been run on the test questions before. After these changes, the settings were frozen for both.
 
 ## Development questions
 

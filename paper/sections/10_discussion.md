@@ -6,7 +6,7 @@ _Draft, 1 January 2027. Cylia to check. The reading of the final results is to a
 
 **Marks are the weak link.** The grader is good enough for practice, where a student can compare the mark with the reference answer. It is not good enough to replace an instructor, and the scores in this paper inherit its errors.
 
-**Limits of the evaluation.** The test has 68 questions from one course in English. The safety set has 20 prompts. The router was tuned on the same 100 requests that are used to report its accuracy. No study with students was held, so we do not know whether the tutor helps them learn, and whether they find its explanations useful.
+**Limits of the evaluation.** The test has 68 questions from one course in English, and it was not fully blind. The safety set has 20 prompts. The router was tuned on the same 100 requests that are used to report its accuracy. No study with students was held, so we do not know whether the tutor helps them learn, and whether they find its explanations useful.
 
 **Risks for students.** Both tutors can give wrong answers with confidence. Approach A warns when it cites nothing, but a cited answer can also be wrong. Approach B has no sources at all. A student who trusts the tutor without checking may learn errors, and a student who only asks for solutions may learn less. For this reason the website shows the reference answer only after an attempt.
 
