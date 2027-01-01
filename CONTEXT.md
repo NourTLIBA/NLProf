@@ -11,7 +11,7 @@ _Last updated: Thursday 31 December 2026. Update this file whenever a milestone 
 | M0 Contracts frozen | Sat 12 Dec | In use by all services. Three owner reviews are still missing in `contracts/CHANGELOG.md`. |
 | M1 Data ready | Thu 17 Dec | Done: dataset v1 (387 items), 45 quiz questions, four expert training sets. |
 | M2 Both approaches end to end | Tue 22 Dec | RAG and grader are on `main`. MoE service and website work and are on `nour`. |
-| M3 Evaluated and hardened | Sun 27 Dec | RAG evaluated: accuracy 0.515 on the 68 test questions. The MoE is not evaluated yet. |
+| M3 Evaluated and hardened | Sun 27 Dec | First RAG run: 0.515 on the 68 test questions. The corrected RAG and the MoE are to be run under the same conditions, version 2b5fca8 (1 January); then `eval/final_results.py` writes the tables. |
 | M4 Paper complete | Tue 29 Dec | Drafts of seven parts in `paper/sections/`. Missing: data, approach A, grader, evaluation, abstract, conclusion. |
 | M5, M6 | 31 Dec, demo | Demo script and archive tool ready. |
 

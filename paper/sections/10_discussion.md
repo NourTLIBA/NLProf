@@ -2,7 +2,7 @@
 
 _Draft, 1 January 2027. Cylia to check. The reading of the final results is to add._
 
-**Small data limits small experts.** Each expert was trained on 200 to 320 rows. The loss fell for all four, and two of the four still gave worse answers than the base model. Measuring only the loss would have hidden this. Reading even three answers for each expert changed what we put in the service.
+**Small data limits small experts.** Each expert was trained on 200 to 320 rows. The loss fell for all four, and two of the four still gave mostly wrong answers in a first check. Measuring only the loss would have hidden this. Reading even three answers for each expert changed what we put in the service.
 
 **Marks are the weak link.** The grader is good enough for practice, where a student can compare the mark with the reference answer. It is not good enough to replace an instructor, and the scores in this paper inherit its errors.
 
