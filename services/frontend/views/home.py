@@ -54,4 +54,9 @@ def page(chat, exercises, quiz, dashboard) -> None:
                 right_answers, n = found[name]
                 st.metric("Right answers on the test questions", f"{right_answers / n:.0%}")
                 st.caption(f"{right_answers} of {n}, marked by the automatic grader")
+    if found:
+        st.caption(
+            "These marks are probably too high, and a difference of a few questions can be chance. "
+            "On the test, all answers of the MoE came from the base model, without a trained expert."
+        )
     st.caption("Both tutors can be wrong. Check important answers against the lectures.")

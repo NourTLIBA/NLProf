@@ -1,6 +1,8 @@
 # Discussion, limitations and ethics
 
-_Draft, 1 January 2027. Cylia to check. The reading of the final results is to add._
+_Draft, 1 January 2027. Cylia to check._
+
+**Retrieval did not raise the score.** Both approaches got almost the same number of test questions right. Many of these questions ask for a calculation from numbers in the question, for which a slide helps little. This is our explanation and not something we tested. What retrieval does give is a source that a student can open, in about a third of the answers.
 
 **Small data limits small experts.** Each expert was trained on 200 to 320 rows. The loss fell for all four, and two of the four still gave mostly wrong answers in a first check. Measuring only the loss would have hidden this. Reading even three answers for each expert changed what we put in the service.
 

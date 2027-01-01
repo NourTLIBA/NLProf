@@ -1,0 +1,101 @@
+{
+  "split": "test",
+  "rag": {
+    "right": 49,
+    "n": 68,
+    "accuracy": 0.721,
+    "interval": [
+      0.604,
+      0.813
+    ],
+    "mean_score": 0.759,
+    "declined": 0,
+    "errors": 0,
+    "with_source": 23,
+    "judged_by": {
+      "exact": 12,
+      "grader": 53,
+      "heuristic": 3
+    },
+    "by_type": {
+      "all": {
+        "right": 49,
+        "n": 68
+      },
+      "derivation": {
+        "right": 23,
+        "n": 38
+      },
+      "mcq": {
+        "right": 12,
+        "n": 12
+      },
+      "theory": {
+        "right": 9,
+        "n": 10
+      },
+      "code_output": {
+        "right": 3,
+        "n": 4
+      },
+      "code_debug": {
+        "right": 2,
+        "n": 4
+      }
+    }
+  },
+  "moe": {
+    "right": 48,
+    "n": 68,
+    "accuracy": 0.706,
+    "interval": [
+      0.589,
+      0.801
+    ],
+    "mean_score": 0.735,
+    "declined": 0,
+    "errors": 0,
+    "with_source": 0,
+    "judged_by": {
+      "exact": 12,
+      "grader": 51,
+      "heuristic": 5
+    },
+    "by_type": {
+      "all": {
+        "right": 48,
+        "n": 68
+      },
+      "derivation": {
+        "right": 23,
+        "n": 38
+      },
+      "mcq": {
+        "right": 11,
+        "n": 12
+      },
+      "theory": {
+        "right": 9,
+        "n": 10
+      },
+      "code_output": {
+        "right": 3,
+        "n": 4
+      },
+      "code_debug": {
+        "right": 2,
+        "n": 4
+      }
+    }
+  },
+  "both_right": 41,
+  "only_rag": 8,
+  "only_moe": 7,
+  "neither": 12,
+  "difference": 0.015,
+  "difference_interval": [
+    -0.103,
+    0.118
+  ],
+  "mcnemar_p": 1.0
+}

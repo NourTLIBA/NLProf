@@ -54,12 +54,6 @@ def difference_interval(pairs: list[tuple[bool, bool]], draws: int = 10_000) -> 
     return [round(means[int(draws * 0.025)], 3), round(means[int(draws * 0.975)], 3)]
 
 
-def median(values: list[float]) -> float:
-    values = sorted(values)
-    half = len(values) // 2
-    return values[half] if len(values) % 2 else (values[half - 1] + values[half]) / 2
-
-
 def describe(rows: list[dict]) -> dict:
     n, right = len(rows), sum(bool(r["correct"]) for r in rows)
     judged = [r["judged_by"] for r in rows]
@@ -77,7 +71,6 @@ def describe(rows: list[dict]) -> dict:
         "declined": sum(bool(r["abstained"]) for r in rows),
         "errors": sum(r["status"] != 200 for r in rows),
         "with_source": sum(r["n_sources"] > 0 for r in rows),
-        "median_seconds": round(median([r["wall_ms"] for r in rows]) / 1000, 1),
         "judged_by": {k: judged.count(k) for k in sorted(set(judged))},
         "by_type": by_type,
     }

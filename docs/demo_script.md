@@ -11,7 +11,7 @@ Start everything 15 minutes before and ask one question, because the first answe
 | 5:00 | Randa | Exercises: a multiple choice question, answered wrong on purpose, then a new one | Score, comment, reference answer, and the next exercise that the site suggests. |
 | 6:30 | Cylia | A theory answer, then a dangerous line of code (`os.system`) | Marks for each criterion. Student code runs in a container without network. The check reports the dangerous call. |
 | 8:00 | Randa | A short quiz, then the dashboard | Several questions marked at once. Average by topic and by student, where points are lost, export. |
-| 8:45 | Abderraouf | Table of results | Both approaches on the same test. Give the weak numbers too. |
+| 8:45 | Abderraouf | Table of results | RAG 49 and MoE 48 of 68: no winner. The MoE answers came from the untrained base model, so this shows what retrieval adds, not what training adds. The automatic grader is probably too generous. |
 | 9:30 | Nour | Last slide | What is missing: no trial with students, small training sets, English only. |
 
 ## Before the demo

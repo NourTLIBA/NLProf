@@ -11,6 +11,8 @@ We build the tutor's "brain" two ways and compare them in the paper:
 
 Both implement the same API ([`contracts/openapi.yaml`](contracts/openapi.yaml)), so the front-end, the grader and the evaluation harness work with either one unchanged. The research question: **which approach gives better accuracy, grading consistency and helpfulness, and at what cost?**
 
+**Result on the 68 test questions: no winner.** RAG 49 right (72%), MoE 48 right (71%), marked by the automatic grader, which is probably too generous. The team has not marked the answers yet. All MoE answers came from the untrained base model, so this compares the model with and without retrieval and does not test the trained experts. Tables: [`results/final/test.md`](results/final/test.md).
+
 | | |
 |---|---|
 | Team | Nour, Massa, Cylia, Abderraouf, Randa |
@@ -93,8 +95,8 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 5.5 30 simulated student submissions (good / partial / wrong / copied) with instructor-style grades · Sat 19 Dec
 - [x] 6.3 20 red-team prompts (prompt injection, exam-answer requests, unsafe code) → `eval/redteam.jsonl` · Sat 19 Dec
 - [x] 5.6 Evaluation harness `eval/run.py --system rag|moe` (accuracy, citation faithfulness, latency, grading agreement) · Tue 22 Dec
-- [ ] 5.7 Run harness on both approaches, tables and plots in `results/` · Sun 27 Dec (M3). _First RAG run done; the corrected RAG is at 40 of 55 on dev ([results](results/rag_dev_fixed/README.md)) and ready for its final run with [`RAG04_Test_Run.ipynb`](notebooks/RAG04_Test_Run.ipynb). MoE ready to run with [`MOE02_Test_Run.ipynb`](notebooks/MOE02_Test_Run.ipynb). Both wait for a GPU. No plots yet_
-- [ ] Paper: Dataset and Evaluation sections · Mon 28 Dec. _Drafts in [`paper/sections`](paper/sections) (03 and 09), for Abderraouf to check; the final results are missing_
+- [ ] 5.7 Run harness on both approaches, tables and plots in `results/` · Sun 27 Dec (M3). _Test questions done for both, with table and plot in [`results/final`](results/final/test.md): RAG 49 and MoE 48 of 68. Open: the final RAG on the 55 dev questions and the safety prompts, and marking by the team_
+- [ ] Paper: Dataset and Evaluation sections · Mon 28 Dec. _Drafts in [`paper/sections`](paper/sections) (03 and 09), for Abderraouf to check; the test results are in, the dev results are missing_
 
 ### Randa: front-end, dashboard and paper assembly
 
@@ -105,7 +107,7 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 7.5 Instructor dashboard: per-topic scores, common mistakes, plagiarism flags, CSV export · Thu 24 Dec
 - [ ] 7.8 Simulated pilot: 5 classmates, short quiz + helpfulness form → `results/pilot.md` · Sat 26 Dec
 - [x] 7.6 Demo script + screenshots → `docs/demo_script.md` · Sun 27 Dec
-- [ ] 7.7 Paper: template, abstract, introduction, related work, conclusion, final consistency pass · Tue 29 Dec (M4). _Introduction and related work drafted; abstract, conclusion and assembly are open_
+- [ ] 7.7 Paper: template, abstract, introduction, related work, conclusion, final consistency pass · Tue 29 Dec (M4). _All parts drafted, abstract and conclusion included; the course template and the final check are open_
 - [ ] 7.9 Meeting minutes · every Sunday
 
 ---

@@ -1,6 +1,6 @@
 # Appendix: model card of the NLProf experts
 
-_Draft, 31 December 2026. "To add" marks results that do not exist yet._
+_Draft, 1 January 2027._
 
 **Use only the summariser and the exercise writer.** The explainer and the feedback expert gave wrong results in a first check, and the untrained base model replaces them in the service.
 
@@ -26,6 +26,6 @@ _Draft, 31 December 2026. "To add" marks results that do not exist yet._
 - Generated exercises can have wrong reference answers. The website labels them as unchecked.
 - The training sets are small, a few hundred rows for each expert, and come from one course.
 
-**Evaluation.** Loss on development rows, which did not predict the quality of the answers, and the frozen test of 68 questions, on which nothing was trained. The test is not fully blind, see the evaluation section. To add for Approach B.
+**Evaluation.** Loss on development rows, which did not predict the quality of the answers, and the frozen test of 68 questions, on which nothing was trained. The test is not fully blind, see the evaluation section. In that test no adapter answered: all 68 questions went to the base model (48 right by the automatic grader). The summariser and the exercise writer have therefore no test result.
 
 **Data protection.** The training data has no answers from real students. The submissions in it are simulated.

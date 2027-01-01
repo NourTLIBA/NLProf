@@ -22,7 +22,7 @@ def test_counts_and_sign_of_the_difference():
     d = final.results(rows([1, 1, 1, 0]), rows([1, 0, 0, 0]))
     assert (d["both_right"], d["only_rag"], d["only_moe"], d["neither"]) == (1, 2, 0, 1)
     assert d["difference"] == 0.5 and d["mcnemar_p"] == 0.5
-    assert d["rag"]["accuracy"] == 0.75 and d["rag"]["median_seconds"] == 2
+    assert d["rag"]["accuracy"] == 0.75
 
 
 def test_mcnemar_matches_known_values():

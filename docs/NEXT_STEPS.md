@@ -99,7 +99,7 @@ Nothing here waits for the real services: every page can be built against the mo
 ### Thursday 31 December: assemble and freeze
 
 - [x] **R17** (7.6) Screenshots of each page with the real services. _Needs: N20._ **31 Dec:** taken with the real grader and the light 0.6B model. The RAG is not shown.
-- [ ] **R18** (7.7) Paper: abstract and conclusion. _Needs: the evaluation results (5.7)._
+- [x] **R18** (7.7) Paper: abstract and conclusion. **1 Jan:** drafted with the test results, for Randa to check.
 - [ ] **R19** (7.7) Assemble all sections and check that every number matches `results/`.
 - [ ] **R20** (7.9) Commit the minutes of the Sunday meetings that took place.
 

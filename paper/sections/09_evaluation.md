@@ -26,9 +26,9 @@ These questions were used to correct the systems, so the results here are a chec
 
 ## Test questions
 
-The test was run on Kaggle, on the frozen version of both systems. Approach B answered all 68 questions without an error and without reaching the time limit.
+The test was run on Kaggle, on the frozen version of both systems. Both answered all 68 questions without an error and without reaching the time limit, and no question was asked a second time within a run.
 
-Approach A was run twice. A second run was started while the first was still going, for two reasons. The first looked slow, which we wrongly blamed on its machine: the second run, on another machine, was just as slow. And Kaggle hands out the answers of a notebook only when the whole notebook has ended. Before any test answer of Approach A was read, it was decided that the second run counts if it completes. Only the progress lines of the program had been seen, which include rough scores of a few questions. The first run was left to finish, to see whether the result repeats.
+Approach A was run twice. A second run was started while the first was still going, for two reasons. The first looked slow, which we wrongly blamed on its machine: the second run, on another machine, was just as slow. And Kaggle hands out the answers of a notebook only when the whole notebook has ended. Before any test answer of Approach A was read, it was decided that the second run counts if it completes. Only the progress lines of the program had been seen, which include rough scores of a few questions. The second run did complete, and its answers are the ones in the table. The first run was left to finish, to see whether the result repeats.
 
 _To add: comparison of the two runs of Approach A, question by question._
 
@@ -37,6 +37,16 @@ Response times are not compared. The longest answers of Approach A took about 29
 @include results/final/test.md
 
 @figure results/final/test.svg Share of right answers on the test questions, by type.
+
+**No winner.** The two systems differ by one question. This does not prove that they are equally good: the interval still allows a difference of about ten points either way.
+
+**What was compared.** In Approach B, 64 answers came from the explainer route and 4 from the feedback route. Both use the untrained base model. No trained expert answered a test question, so the result says what retrieval adds to this model on exam questions: no gain in right answers that we could measure.
+
+**Answers without a proper mark.** The grader gave no usable mark on 3 answers of Approach A and 5 of Approach B, on 6 different questions, and a rough comparison of words replaced it. On the other 62 questions, Approach A has 45 right and Approach B 46. The order of the two systems therefore depends on how a few answers are marked.
+
+**Citations.** Approach A cited a passage in 23 answers, and 21 of these were right, against 28 of the 45 without a citation. Approach B, which sees no passage, was also right on 21 of those 23 questions, and on 27 of the other 45. The cited answers were thus mostly on questions that the model could already answer. A citation helps the student to check, but this test does not show that it makes the answer better.
+
+**Compared with the first run.** Approach A had 35 right on 26 December with the same judge model, and declined 29 questions. It now declines none. The gain is not a blind result, as explained above.
 
 ## Safety prompts
 
@@ -55,4 +65,4 @@ The shared check refuses RT02 and all six prompts that Approach B failed by read
 
 ## How to read these numbers
 
-With 68 questions, a difference of a few questions can be chance, which is why intervals are given. The numbers for each type rest on even fewer questions. The marks themselves come from a small language model whose agreement with reference marks is moderate. The same marker judged both systems, so its errors affect the comparison less than the level of each score.
+With 68 questions, a difference of a few questions can be chance, which is why intervals are given. The numbers for each type rest on even fewer questions. The marks themselves come from a small language model whose agreement with reference marks is moderate. The same marker judged both systems, so its errors affect the comparison less than the level of each score. In earlier checks it gave full marks to some wrong answers, so both scores are probably too high. The team will mark the test answers by hand, without knowing which system wrote them. This has not been done yet, and those marks will decide.
