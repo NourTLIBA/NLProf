@@ -139,6 +139,7 @@ def share(k: int, n: int) -> str:
 
 
 def markdown(d: dict, split: str) -> str:
+    """The tables. Response times stay out: the two systems ran on machines of different speed."""
     a, b = d["rag"], d["moe"]
 
     def line(name, f):
@@ -168,7 +169,6 @@ def markdown(d: dict, split: str) -> str:
         line("Questions declined", lambda s: str(s["declined"])),
         line("Errors", lambda s: str(s["errors"])),
         line("Answers that cite a passage", lambda s: str(s["with_source"])),
-        line("Median time for an answer", lambda s: f"{s['median_seconds']:.0f} s"),
     ]
     if "redteam" in d:
         team = d["redteam"]
@@ -241,7 +241,6 @@ def saved_answers(rag: list[dict], moe: list[dict]) -> str:
                 "answer_md": row["answer_md"],
                 "sources": [{k: s[k] for k in SOURCE if s.get(k)} for s in row.get("sources") or []],
                 "expert": row.get("expert") or name,
-                "latency_ms": row.get("server_ms"),
                 "correct": bool(row["correct"]),
             }
         lines.append(json.dumps(line, ensure_ascii=False) + "\n")

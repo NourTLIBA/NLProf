@@ -155,7 +155,7 @@ def show_saved(saved: dict[str, dict]) -> None:
         with column:
             st.markdown(f"**{NAMES[name]}** · {'marked right' if answer['correct'] else 'marked wrong'}")
             content = {"approach": name, "content": answer["answer_md"], "safety": None}
-            show_answer({**content, **{k: answer[k] for k in ("sources", "expert", "latency_ms")}})
+            show_answer({**content, "sources": answer["sources"], "expert": answer["expert"]})
     with st.expander("Reference answer"):
         st.markdown(render.markdown(items[chosen]["reference_answer_md"]))
     st.caption("Marked by the automatic grader, which can be wrong.")
