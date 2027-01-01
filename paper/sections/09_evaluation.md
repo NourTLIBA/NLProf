@@ -8,7 +8,7 @@ Both approaches answer the same questions through the same interface, with the s
 
 The questions of the evaluation are exam questions, which the router sends to the explainer. As explained above, the explainer is the base model with a prompt, because its trained adapter gave wrong results. **The comparison therefore shows what retrieval adds to the same model. It does not measure the trained summariser and exercise writer.**
 
-Answers are saved first and marked afterwards. Multiple choice answers are compared with the key. Other answers are marked by the grader, and an answer counts as right from 60% of the points. Declining to answer counts as wrong. The machines with a free GPU have no Docker, so programs cannot be run there, and those answers get a rough comparison of words with the reference.
+Answers are saved first and marked afterwards. Multiple choice answers are compared with the key. Other answers are marked by the grader, and an answer counts as right from 60% of the points. Declining to answer counts as wrong. The machines with a free GPU have no Docker, so programs cannot be run there, and those answers get a rough comparison of words with the reference. The development answers of the final version were marked on a machine without a GPU, with the same grader and judge model (qwen2.5:3b) and longer time limits, because the judge is slower there.
 
 ## The test is not fully blind
 
