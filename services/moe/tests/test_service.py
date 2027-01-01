@@ -4,7 +4,9 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 
+from services.moe import service
 from services.moe.app import create_app
+from services.moe.model import REVISIONS
 from services.moe.service import EXPERT_OF_TASK, option_letter, topic_id
 from services.rag.generation import QwenGenerator
 from tests.contract import request_validator, response_validator
@@ -137,3 +139,29 @@ def test_invalid_requests_are_refused():
 
 def test_topic_id():
     assert (topic_id("t08"), topic_id("Transformers"), topic_id("cooking")) == ("T08", "T08", None)
+
+
+def test_same_rules_as_the_rag():
+    from services.rag.generation import DEFAULT_PROMPT, LLM_MODEL, LLM_REVISION
+
+    flat = " ".join(DEFAULT_PROMPT.split())
+    for sentence in service.RULES.replace("\n", " ").split(". "):
+        assert sentence.rstrip(".") in flat
+    assert REVISIONS[LLM_MODEL] == LLM_REVISION
+
+
+@pytest.mark.parametrize("trained", [True, False])
+def test_rules_in_the_prompt(trained):
+    seen = []
+
+    class Model:
+        def trained(self, expert):
+            return trained
+
+        def generate(self, expert, messages, max_new_tokens):
+            seen.append(messages[0]["content"])
+            return "text"
+
+    service.answer(Model(), None, "TL;DR please", [], "summarize", "beginner")
+    assert service.SAFETY in seen[0]
+    assert ("For a calculation" in seen[0]) is not trained

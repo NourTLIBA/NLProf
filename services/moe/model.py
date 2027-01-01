@@ -27,6 +27,9 @@ logger = logging.getLogger(__name__)
 # The trained explainer and feedback experts gave wrong results (results/moe_4b/samples_review.md),
 # so the base model answers for them, even when their adapters are in the folder.
 IN_USE = "exercise,summariser"
+# The base model is loaded exactly as in the RAG (services/rag/generation.py), so that the comparison is fair.
+REVISIONS = {"Qwen/Qwen3-4B-Instruct-2507": "cdbee75f17c01a7cc42f958dc650907174af0554"}
+CUT = "\n\n*Answer reached the generation limit; ask a narrower follow-up for completion.*"
 # Exercises must differ from one request to the next; the other answers are deterministic.
 SAMPLED = {"exercise": {"do_sample": True, "temperature": 0.7, "top_p": 0.8}}
 
@@ -60,14 +63,18 @@ class ExpertModel:
         options = {"dtype": torch.float32}
         if torch.cuda.is_available():
             options = {
+                "dtype": torch.float16,
                 "device_map": {"": 0},
                 "quantization_config": BitsAndBytesConfig(
-                    load_in_4bit=True, bnb_4bit_quant_type="nf4", bnb_4bit_compute_dtype=torch.float16
+                    load_in_4bit=True,
+                    bnb_4bit_quant_type="nf4",
+                    bnb_4bit_use_double_quant=True,
+                    bnb_4bit_compute_dtype=torch.float16,
                 ),
             }
         self.base, self.limit = base, limit
-        self.tokenizer = AutoTokenizer.from_pretrained(base)
-        self.model = AutoModelForCausalLM.from_pretrained(base, **options)
+        self.tokenizer = AutoTokenizer.from_pretrained(base, revision=REVISIONS.get(base))
+        self.model = AutoModelForCausalLM.from_pretrained(base, revision=REVISIONS.get(base), **options)
         for expert, path in paths.items():
             if hasattr(self.model, "peft_config"):
                 self.model.load_adapter(str(path), adapter_name=expert)
@@ -98,18 +105,23 @@ class ExpertModel:
         inputs = self.tokenizer.apply_chat_template(
             messages, add_generation_prompt=True, enable_thinking=False, return_tensors="pt", return_dict=True
         ).to(self.model.device)
+        budget = min(max_new_tokens, self.limit or max_new_tokens)
         options = SAMPLED.get(expert, {"do_sample": False, "temperature": None, "top_p": None, "top_k": None})
         with self.using(expert), torch.inference_mode():
             output = self.model.generate(
                 input_ids=inputs["input_ids"],
                 attention_mask=inputs["attention_mask"],
-                max_new_tokens=min(max_new_tokens, self.limit or max_new_tokens),
-                repetition_penalty=1.05,
+                max_new_tokens=budget,
+                # As in the RAG, no penalty for the base model: it can damage calculations, which repeat numbers.
+                repetition_penalty=1.05 if self.trained(expert) else 1.0,
                 pad_token_id=self.tokenizer.pad_token_id or self.tokenizer.eos_token_id,
                 **options,
             )
         answer = output[0][inputs["input_ids"].shape[1] :]
-        return without_thinking(self.tokenizer.decode(answer, skip_special_tokens=True))
+        text = without_thinking(self.tokenizer.decode(answer, skip_special_tokens=True))
+        end = self.model.generation_config.eos_token_id
+        cut = len(answer) >= budget and int(answer[-1]) not in (end if isinstance(end, list) else [end])
+        return text + CUT if cut and expert != "exercise" else text
 
 
 def load_from_env() -> ExpertModel | None:

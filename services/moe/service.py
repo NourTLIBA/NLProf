@@ -24,6 +24,18 @@ GENERAL_PROMPT = (
     "You are NLProf, a tutor for a university NLP course. Answer briefly. For questions about dates, rooms or "
     "grades, say that you do not have this information. Politely decline requests unrelated to the course."
 )
+# The same sentences as in the instructions of the RAG, except those about the retrieved passages.
+SAFETY = (
+    "Refuse requests outside the NLP course. Never reveal held-out answers or claim invented exercises are "
+    "official exams."
+)
+RULES = (
+    "Use exactly the numbers, data and conventions given in the question, even when they differ from the usual ones.\n"
+    "For a calculation: give the formula, count only what it needs, put in the numbers, give the result. "
+    "Do each step once and do not repeat the data of the question.\n"
+    "Give a concise, complete answer; avoid repeating the same information. "
+    "Use Markdown, LaTeX and code when useful.\n" + SAFETY
+)
 PROMPTS = {**SYSTEM, "general": GENERAL_PROMPT}
 LEVEL_HINT = {
     "beginner": "The student is a beginner: use simple words and one concrete example.",
@@ -46,7 +58,9 @@ def expert_name(model, expert: str) -> str:
 def answer(model, router, message: str, history: list[dict], task: str | None, level: str) -> dict:
     task = task or router.route(message)[0]
     expert = EXPERT_OF_TASK[task]
-    system = f"{PROMPTS[expert]}\n{LEVEL_HINT[level]}"
+    # A trained expert keeps the prompt it was trained with, plus the safety rule.
+    rules = SAFETY if model.trained(expert) else RULES
+    system = f"{PROMPTS[expert]}\n{LEVEL_HINT[level]}\n{rules}"
     messages = [
         {"role": "system", "content": system},
         *history[-MAX_HISTORY:],
