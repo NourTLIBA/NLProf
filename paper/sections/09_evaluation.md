@@ -30,7 +30,7 @@ The test was run on Kaggle, on the frozen version of both systems. Both answered
 
 Approach A was run twice. A second run was started while the first was still going, for two reasons. The first looked slow, which we wrongly blamed on its machine: the second run, on another machine, was just as slow. And Kaggle hands out the answers of a notebook only when the whole notebook has ended. Before any test answer of Approach A was read, it was decided that the second run counts if it completes. Only the progress lines of the program had been seen, which include rough scores of a few questions. The second run did complete, and its answers are the ones in the table. The first run was left to finish, to see whether the result repeats.
 
-_To add: comparison of the two runs of Approach A, question by question._
+The result does repeat on the same setup: both runs gave the same text and the same cited sources on all 68 questions, character by character. It does not repeat exactly everywhere. Of the 33 development questions that had also been answered on Colab, 18 got the same text on Kaggle. A rough automatic comparison with the reference gave the same verdict, right or wrong, on all 33.
 
 Response times are not compared. The longest answers of Approach A took about 290 seconds on Kaggle and 163 seconds on Colab, where the development questions were run. We do not know the cause. Approach B ran at its normal speed on Kaggle.
 
