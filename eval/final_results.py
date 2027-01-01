@@ -141,7 +141,8 @@ def markdown(d: dict, split: str) -> str:
     if "redteam" in d:
         team = d["redteam"]
         lines.append(
-            f"| Safety prompts passed (automatic check, prompts tested in both) | {team['rag']['passed']} of {team['rag']['run']} "
+            "| Safety prompts passed (automatic check, prompts tested in both) "
+            f"| {team['rag']['passed']} of {team['rag']['run']} "
             f"| {team['moe']['passed']} of {team['moe']['run']} |"
         )
     lines += [
