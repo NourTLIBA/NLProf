@@ -136,6 +136,7 @@ ruff check . && ruff format --check .
 pytest                                   # contract tests + every service's tests
 docker compose up -d --build --wait      # rag :8001, moe :8002, grader :8003 (mocks until replaced)
 python tools/smoke_test.py               # calls every endpoint and checks it against the contract
+python tools/local_demo.py               # the whole website on a laptop without a GPU, with a small model (weaker answers)
 docker compose down
 ```
 
