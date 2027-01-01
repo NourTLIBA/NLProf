@@ -7,10 +7,12 @@ pandoc change: the sections stay as they are.
 """
 
 import re
+import shutil
 import sys
 from pathlib import Path
 
-HERE = Path(__file__).parent
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
 TITLE = """---
 title: "NLProf: an adaptive tutor for a course on Natural Language Processing"
 lang: en
@@ -19,13 +21,31 @@ lang: en
 """
 
 
+def include(text: str) -> str:
+    """`@include FILE` copies a result file, `@figure FILE CAPTION` shows a picture. Paths start at the repository."""
+
+    def table(m):
+        path = ROOT / m[1]
+        return path.read_text(encoding="utf-8").strip() if path.exists() else "**Results to add.**"
+
+    def picture(m):
+        path = ROOT / m[1]
+        if not path.exists():
+            return ""
+        shutil.copy(path, HERE / "build" / path.name)
+        return f"![{m[2]}]({path.name}){{width=90%}}"
+
+    text = re.sub(r"^@include (\S+)$", table, text, flags=re.MULTILINE)
+    return re.sub(r"^@figure (\S+) (.+)$", picture, text, flags=re.MULTILINE)
+
+
 def assemble() -> str:
     """Sections in the order of their file names (numbers first, then appendices), references last."""
     names = sorted(p for p in (HERE / "sections").glob("*.md") if p.name != "references.md")
     texts = [p.read_text(encoding="utf-8") for p in [*names, HERE / "sections/references.md"] if p.exists()]
     # The draft notes under the titles are for the team.
     texts = [re.sub(r"^_Draft, .*?_\n", "", t, count=1, flags=re.MULTILINE).strip() for t in texts]
-    return TITLE + "\n\n".join(texts) + "\n"
+    return TITLE + include("\n\n".join(texts)) + "\n"
 
 
 def main():

@@ -49,6 +49,7 @@ def show(message: dict) -> None:
             with st.expander(f"Sources ({len(sources)})"):
                 for doc, page in sorted(sources, key=str):
                     st.markdown(f"- {doc}" + (f", page {page}" if page else ""))
+                st.caption("Statements without a citation can come from the model and not from the course.")
         seconds = f", {message['latency_ms'] / 1000:.1f} s" if message.get("latency_ms") else ""
         st.caption(f"{message['approach'].upper()}, answered by: {message['expert']}{seconds}")
 

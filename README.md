@@ -70,7 +70,7 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 3.6 RAG chain with citation prompt, same base model as MoE · Mon 21 Dec
 - [x] 3.7 `services/rag` serves `/v1/chat`, contract tests pass · Tue 22 Dec (M2)
 - [x] 3.8 Optional: re-ranker or hybrid BM25, before/after numbers · Thu 24 Dec
-- [ ] Paper: Approach A method section, related-work paragraph on RAG · Mon 28 Dec. _Method section not in the repo yet; retrieval is covered in the related work draft_
+- [ ] Paper: Approach A method section, related-work paragraph on RAG · Mon 28 Dec. _Draft in [`05_approach_a.md`](paper/sections/05_approach_a.md), for Massa to check_
 
 ### Cylia: grading, plagiarism and safety
 
@@ -82,7 +82,7 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 4.6 `services/grader` serves `/v1/grade` and `/v1/stats`, contract tests pass · Tue 22 Dec (M2)
 - [x] 6.1 `/v1/verify`: `bandit` + `ruff` + banned patterns on generated code · Thu 24 Dec
 - [x] 6.2 Answer guard: refuse off-course requests, flag answers that contradict the rubric key · Sat 26 Dec. _`/v1/answer-guard` with its tests_
-- [ ] Paper: Automated assessment and safety; Discussion, limitations and ethics · Mon 28 Dec. _Not in the repo yet_
+- [ ] Paper: Automated assessment and safety; Discussion, limitations and ethics · Mon 28 Dec. _Drafts in [`paper/sections`](paper/sections) (08 and 10), for Cylia to check_
 
 ### Abderraouf: dataset and evaluation
 
@@ -94,7 +94,7 @@ Tick a box in your PR when a task is done. Last check of every box against the r
 - [x] 6.3 20 red-team prompts (prompt injection, exam-answer requests, unsafe code) → `eval/redteam.jsonl` · Sat 19 Dec
 - [x] 5.6 Evaluation harness `eval/run.py --system rag|moe` (accuracy, citation faithfulness, latency, grading agreement) · Tue 22 Dec
 - [ ] 5.7 Run harness on both approaches, tables and plots in `results/` · Sun 27 Dec (M3). _First RAG run done; the corrected RAG is at 40 of 55 on dev ([results](results/rag_dev_fixed/README.md)) and ready for its final run with [`RAG04_Test_Run.ipynb`](notebooks/RAG04_Test_Run.ipynb). MoE ready to run with [`MOE02_Test_Run.ipynb`](notebooks/MOE02_Test_Run.ipynb). Both wait for a GPU. No plots yet_
-- [ ] Paper: Dataset and Evaluation sections · Mon 28 Dec. _Not in the repo yet_
+- [ ] Paper: Dataset and Evaluation sections · Mon 28 Dec. _Drafts in [`paper/sections`](paper/sections) (03 and 09), for Abderraouf to check; the final results are missing_
 
 ### Randa: front-end, dashboard and paper assembly
 

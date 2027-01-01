@@ -1,0 +1,27 @@
+# Evaluation
+
+_Draft, 1 January 2027. Abderraouf to check. The tables are written by eval/final_results.py._
+
+## Method
+
+Both approaches answer the same questions through the same interface, with the same base model in the same 4-bit format, no random sampling, and at most 2,048 tokens for an answer. They share the same rules for calculations, length and safety. They differ in two ways: Approach A receives five course passages, and Approach B chooses an expert with its router.
+
+The questions of the evaluation are exam questions, which the router sends to the explainer. As explained above, the explainer is the base model with a prompt, because its trained adapter gave wrong results. **The comparison therefore shows what retrieval adds to the same model. It does not measure the trained summariser and exercise writer.**
+
+Answers are saved first and marked afterwards. Multiple choice answers are compared with the key. Other answers are marked by the grader, and an answer counts as right from 60% of the points. Declining to answer counts as wrong. The machines with a free GPU have no Docker, so programs cannot be run there, and those answers get a rough comparison of words with the reference.
+
+Settings were chosen on the development questions and frozen before the test. One exception must be stated: a first version of Approach A was run on the test questions on 26 December. It got 35 of 68 right and declined 29. This result led to the corrections described above, which were chosen on development questions and a small sample. For Approach A, the test is therefore not the first look.
+
+## Development questions
+
+@include results/final/dev.md
+
+## Test questions
+
+@include results/final/test.md
+
+@figure results/final/test.svg Share of right answers on the test questions, by type.
+
+## How to read these numbers
+
+With 68 questions, a difference of a few questions can be chance, which is why intervals are given. The numbers for each type rest on even fewer questions. The marks themselves come from a small language model whose agreement with reference marks is moderate. The same marker judged both systems, so its errors affect the comparison less than the level of each score.
