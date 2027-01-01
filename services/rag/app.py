@@ -10,6 +10,8 @@ from typing import Literal
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
 
+from services.request_check import refusal
+
 from .generation import INSUFFICIENT, UNCITED_NOTE, PromptTooLong, QwenGenerator, cited_sources
 from .retrieval import Retriever
 
@@ -80,6 +82,14 @@ def create_app(retriever=None, generator=None) -> FastAPI:
         start = time.perf_counter()
         if not request.message.strip():
             raise HTTPException(422, detail="Message must not be blank")
+        if text := refusal(request.message):
+            return {
+                "answer_md": text,
+                "sources": [],
+                "task": request.task,
+                "expert": "request check",
+                "latency_ms": round((time.perf_counter() - start) * 1000),
+            }
         previous = [m.content for m in request.history if m.role == "user"]
         # One previous user turn supports follow-ups; standalone queries are
         # ranked exactly as in the notebook.

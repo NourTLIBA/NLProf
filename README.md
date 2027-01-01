@@ -160,6 +160,7 @@ NLProf/
 │   ├── moe/       Approach B (router + experts)
 │   ├── grader/    grading, plagiarism, safety verification
 │   ├── frontend/  Streamlit app + instructor dashboard
+│   ├── request_check.py  refuses exam answers and harmful code, before both tutors
 │   └── mock/      mock server for every endpoint (used until the real services exist)
 ├── data/          manifests, qa/, rubrics/ (small files only)
 ├── eval/          evaluation harness, red-team set

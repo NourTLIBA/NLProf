@@ -20,3 +20,5 @@ pytest services/moe
 ```
 
 A chat answer may have up to 2048 tokens, the same limit as the RAG. `NLPROF_MOE_MAX_NEW_TOKENS` lowers it on a slow machine. Leave it unset for an evaluation: `docker-compose.real.yml` sets 400 by default, for CPU demos only.
+
+Before the router, `services/request_check.py` refuses requests for exam, quiz or homework answers and for harmful code. The RAG uses the same check. `/v1/exercises` applies it to the topic and answers with status 422.

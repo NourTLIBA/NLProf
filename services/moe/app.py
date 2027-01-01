@@ -18,6 +18,7 @@ from pydantic import BaseModel, Field
 from services.moe import service
 from services.moe.model import load_from_env
 from services.moe.router.router import Router
+from services.request_check import refusal
 
 logger = logging.getLogger(__name__)
 Task = Literal["summarize", "explain", "exercise", "feedback", "general"]
@@ -66,6 +67,9 @@ def create_app(model=None, router=None) -> FastAPI:
         if not request.message.strip():
             raise HTTPException(422, detail="Message must not be blank")
         llm = loaded_model()
+        if text := refusal(request.message):
+            result = {"answer_md": text, "sources": [], "task": request.task or "general", "expert": "request check"}
+            return {**result, "latency_ms": round((time.perf_counter() - start) * 1000)}
         history = [m.model_dump() for m in request.history]
         try:
             result = service.answer(llm, app.state.router, request.message, history, request.task, request.level)
@@ -77,6 +81,8 @@ def create_app(model=None, router=None) -> FastAPI:
     @app.post("/v1/exercises")
     def exercises(request: ExercisesRequest):
         llm = loaded_model()
+        if text := refusal(request.topic):
+            raise HTTPException(422, detail=text)
         try:
             items = service.exercises(llm, request.topic, request.difficulty, request.type, request.n)
         except service.BadGeneration as exc:

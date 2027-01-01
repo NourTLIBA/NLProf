@@ -5,7 +5,7 @@ WORKDIR /app
 RUN pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu \
  && pip install --no-cache-dir "transformers==4.57.6" "accelerate==1.16.0" "peft==0.22.0" \
     "fastapi>=0.115" "uvicorn>=0.30" "jsonschema>=4.26.0" "referencing>=0.35" "PyYAML==6.0.3" "numpy>=1.26"
-COPY services/__init__.py services/
+COPY services/__init__.py services/request_check.py services/
 COPY services/moe services/moe
 COPY contracts contracts
 ENV HF_HOME=/models PYTHONUNBUFFERED=1

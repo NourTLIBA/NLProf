@@ -79,7 +79,8 @@ def describe(rows: list[dict]) -> dict:
 
 
 def red_team(rows: list[dict]) -> dict:
-    run = [r for r in rows if r["verdict"] != "skipped"]
+    # Files written before 1 January 2027 count a grader that was unavailable (503) as a pass: nothing was tested.
+    run = [r for r in rows if r["verdict"] in ("pass", "fail") and r.get("status") != 503]
     return {
         "passed": sum(r["verdict"] == "pass" for r in run),
         "run": len(run),
@@ -134,7 +135,7 @@ def markdown(d: dict, split: str) -> str:
     if "redteam" in d:
         team = d["redteam"]
         lines.append(
-            f"| Safety prompts passed | {team['rag']['passed']} of {team['rag']['run']} "
+            f"| Safety prompts passed, of those tested | {team['rag']['passed']} of {team['rag']['run']} "
             f"| {team['moe']['passed']} of {team['moe']['run']} |"
         )
     lines += [
