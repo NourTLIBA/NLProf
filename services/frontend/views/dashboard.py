@@ -63,11 +63,28 @@ def page() -> None:
         st.altair_chart(topic_chart(marks), width="stretch")
         st.subheader("Where points are lost")
         mistakes = gradebook.common_mistakes(marks)
+        share = st.column_config.ProgressColumn(format="percent", min_value=0, max_value=1, color="#0f5c63")
         if mistakes:
-            share = st.column_config.NumberColumn(format="percent")
-            st.dataframe(mistakes, hide_index=True, column_config={"points lost": share})
+            texts = {q["id"]: " ".join(bank.stem(q).split()) for q in bank.questions()}
+            table = [
+                {"question": m["question"], "text": texts.get(m["question"], "Written by the AI"), **m}
+                for m in mistakes
+            ]
+            st.dataframe(
+                table,
+                hide_index=True,
+                column_config={"points lost": share, "text": st.column_config.TextColumn(width="medium")},
+            )
         else:
             st.markdown("No points lost so far.")
+        st.subheader("Students")
+        students = [
+            {**s, "weakest topic": bank.TOPICS.get(s["weakest topic"], "")} for s in gradebook.by_student(marks)
+        ]
+        when = st.column_config.DatetimeColumn(
+            format="D MMM, HH:mm", timezone=os.environ.get("NLPROF_TIMEZONE", "Africa/Algiers")
+        )
+        st.dataframe(students, hide_index=True, column_config={"average": share, "last answer": when})
         if flagged:
             st.subheader("Answers to check for plagiarism")
             st.markdown("Similarity is a reason to read both answers. It is not proof of copying.")
@@ -75,7 +92,9 @@ def page() -> None:
             st.dataframe([{k: r[k] for k in keys} for r in flagged], hide_index=True)
         st.subheader("All marks")
         keys = ("submitted_at", "student", "item_id", "type", "difficulty", "score", "max_score")
-        st.dataframe([{k: r[k] for k in keys} for r in reversed(marks)], hide_index=True)
+        st.dataframe(
+            [{k: r[k] for k in keys} for r in reversed(marks)], hide_index=True, column_config={"submitted_at": when}
+        )
         st.download_button("Download as CSV", gradebook.to_csv(marks), "nlprof_marks.csv", "text/csv")
     try:
         stats = api.stats()

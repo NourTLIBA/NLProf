@@ -14,6 +14,7 @@ spec.loader.exec_module(final)
 
 def rows(marks, kind="theory"):
     base = {"type": kind, "abstained": False, "status": 200, "n_sources": 0, "wall_ms": 2000, "judged_by": "grader"}
+    base |= {"answer_md": "text", "sources": [{"doc": "L03", "page": 4, "text": "slide"}]}
     return [{**base, "id": f"Q{i}", "correct": bool(m), "score": float(m)} for i, m in enumerate(marks)]
 
 
@@ -55,4 +56,6 @@ def test_files_are_written(tmp_path):
         ["--split", "dev", "--rag", f"{tmp_path}/a.jsonl", "--moe", f"{tmp_path}/b.jsonl", "--out", str(tmp_path)]
     )
     assert "**1 of 2 (50%)** | **0 of 2 (0%)**" in (tmp_path / "dev.md").read_text(encoding="utf-8")
+    saved = (tmp_path / "dev_answers.jsonl").read_text(encoding="utf-8")
+    assert len(saved.splitlines()) == 2 and "slide" not in saved
     assert "50% (1/2)" in (tmp_path / "dev.svg").read_text(encoding="utf-8")

@@ -5,6 +5,7 @@ The frozen test questions are never shown, because they are used to evaluate the
 
 import json
 import os
+import random
 import re
 from functools import lru_cache
 from pathlib import Path
@@ -62,6 +63,15 @@ def nearest(topic: str, kind: str, difficulty: int) -> list[dict]:
     return next((q for d in sorted((1, 2, 3), key=lambda d: abs(d - difficulty)) if (q := find(topic, kind, d))), [])
 
 
+def quiz(topics: list[str], kinds: list[str], difficulty: int, n: int, rng=random) -> list[dict]:
+    """Up to `n` different questions, in random order: first of the asked difficulty, then of the closest ones."""
+    types = {t for kind in kinds for t in KINDS[kind]}
+    found = [q for q in questions() if q["type"] in types and (not topics or set(topics) & set(q["topic_ids"]))]
+    found = [q for q in found if q["type"] != "mcq" or key_letter(q)]  # one right option: marked without a judge
+    picked = sorted(rng.sample(found, len(found)), key=lambda q: abs(q["difficulty"] - difficulty))[:n]
+    return rng.sample(picked, len(picked))
+
+
 def key_letter(item: dict) -> str | None:
     """The right option of an MCQ, when the reference answer starts with one letter."""
     match = re.match(r"\W*([A-H])\b(?!\s*(?:,|and\b|&))", item["reference_answer_md"])
@@ -74,6 +84,11 @@ OPTION = re.compile(r"^\s*(?:[-*]\s*)?\(?([A-H])[.):]\s*(.+?)\s*$", flags=re.MUL
 def options(item: dict) -> dict[str, str]:
     """The options of an MCQ: letter -> text."""
     return dict(OPTION.findall(item["question_md"])) if item["type"] == "mcq" else {}
+
+
+def choices(item: dict) -> dict[str, str]:
+    """The options to show as buttons: none for an MCQ with several right options, which is answered in words."""
+    return options(item) if key_letter(item) or "rubric" in item else {}
 
 
 def stem(item: dict) -> str:

@@ -83,6 +83,26 @@ def by_topic(marks: list[dict]) -> dict[str, tuple[float, int]]:
     return {t: (sum(s) / len(s), len(s)) for t, s in sorted(shares.items())}
 
 
+def by_student(marks: list[dict]) -> list[dict]:
+    """One line for each student: answers, average, weakest topic, last answer. The lowest average comes first."""
+    groups: dict[str, list[dict]] = {}
+    for r in marks:
+        groups.setdefault(r["student"], []).append(r)
+    lines = []
+    for name, own in groups.items():
+        topics = {t: v for t, v in by_topic(own).items() if v[0] < 1}
+        lines.append(
+            {
+                "student": name,
+                "answers": len(own),
+                "average": round(sum(r["share"] for r in own) / len(own), 2),
+                "weakest topic": min(topics, key=lambda t: topics[t][0]) if topics else "",
+                "last answer": own[-1]["submitted_at"],
+            }
+        )
+    return sorted(lines, key=lambda x: x["average"])
+
+
 def common_mistakes(marks: list[dict], top: int = 5) -> list[dict]:
     """The marking lines where most points were lost, by question."""
     lost: dict[tuple, list[float]] = {}
@@ -91,7 +111,7 @@ def common_mistakes(marks: list[dict], top: int = 5) -> list[dict]:
             if c["points"]:
                 lost.setdefault((r["item_id"], c["name"]), []).append(1 - c["awarded"] / c["points"])
     lines = [
-        {"question": item, "criterion": name, "answers": len(v), "points lost": sum(v) / len(v)}
+        {"question": item, "criterion": name, "answers": len(v), "points lost": round(sum(v) / len(v), 2)}
         for (item, name), v in lost.items()
     ]
     return sorted((x for x in lines if x["points lost"] > 0), key=lambda x: (-x["points lost"], -x["answers"]))[:top]

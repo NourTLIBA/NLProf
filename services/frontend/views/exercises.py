@@ -5,10 +5,10 @@ import random
 import streamlit as st
 
 from services.frontend import api, bank, gradebook, render
+from services.frontend.views import question
 
 ORIGINS = {"course": "Course questions", "generated": "New question written by the AI"}
-KINDS = {"mcq": "Multiple choice", "theory": "Theory", "code": "Code"}
-LEVELS = {1: "Easy", 2: "Medium", 3: "Hard"}
+KINDS, LEVELS = question.KINDS, question.LEVELS
 
 
 def new_question(origin: str, topic: str, kind: str, level: int) -> None:
@@ -38,43 +38,20 @@ def new_question(origin: str, topic: str, kind: str, level: int) -> None:
         st.session_state.problem = f"No exercise: {exc}"
 
 
-def grade(item: dict, student: str, answer: str, is_code: bool) -> None:
-    try:
-        with st.spinner("Marking your answer"):
-            result = api.grade(bank.submission(item, student, answer, is_code))
-    except api.ServiceError as exc:
-        # 503: no language model judge or no code sandbox. The student can still compare with the reference.
-        st.session_state.result = {"unmarked": str(exc), "answer": answer}
-        return
-    gradebook.add(student, item, result)
-    st.session_state.result = {**result, "answer": answer}
-
-
 def show_result(item: dict, result: dict) -> None:
-    if "unmarked" in result:
-        st.warning(f"This answer was not marked. {result['unmarked']}")
-        st.markdown("Compare it with the reference answer and the marking grid. No mark was saved.")
-    else:
-        st.subheader(f"{result['score']:g} out of {result['max_score']:g}")
-        for c in result["criteria"]:
-            st.markdown(f"- **{c['name']}**: {c['awarded']:g}/{c['points']:g}. {render.markdown(c['comment'])}")
-        if result["feedback_md"]:
-            with st.expander("Full feedback"):
-                st.markdown(render.markdown(result["feedback_md"]))
-        if result["plagiarism"]["flag"]:
-            st.warning("Your answer is very close to another submission. An instructor will look at it.")
+    question.show_marks(item, result)
+    if result.get("feedback_md"):
+        with st.expander("Full feedback"):
+            st.markdown(render.markdown(result["feedback_md"]))
     with st.expander("Reference answer and marking grid", expanded="unmarked" in result):
-        st.markdown(render.markdown(item["reference_answer_md"]))
-        lines = item["rubric"]["criteria"] if "rubric" in item else item.get("criteria", [])
-        for c in lines:
-            st.markdown(f"- {render.markdown(str(c['name']))} ({c['points']:g})")
+        question.show_reference(item)
     if api.connected("moe") and st.button(
         "Ask the AI for comments", help="Written by the feedback expert. It does not change your mark."
     ):
-        question = f"Grade my submission.\nQuestion: {item['question_md']}\nMy answer: {result['answer']}"
+        request = f"Grade my submission.\nQuestion: {item['question_md']}\nMy answer: {result['answer']}"
         try:
             with st.spinner("Writing comments"):
-                reply = api.chat("moe", question, [], "feedback", "intermediate")
+                reply = api.chat("moe", request, [], "feedback", "intermediate")
             st.info(render.markdown(reply["answer_md"]))
             st.caption(f"Unofficial comments by: {reply.get('expert', 'moe')}. They can be wrong.")
         except api.ServiceError as exc:
@@ -83,7 +60,7 @@ def show_result(item: dict, result: dict) -> None:
 
 def page() -> None:
     st.title("Exercises")
-    student = st.session_state.get("student", "").strip()
+    student = question.student()
     advice = gradebook.suggestion(student) if student else None
     if advice:
         topic, level = advice
@@ -107,28 +84,19 @@ def page() -> None:
     if not item:
         return
     st.divider()
-    if item.get("source") == "generated":
-        st.caption("Written by a language model and not checked by a person. It can contain mistakes.")
-    choices = bank.options(item) if bank.key_letter(item) or "rubric" in item else {}
-    st.markdown(render.markdown(bank.stem(item) if choices else item["question_md"]))
-    if item.get("code"):
-        st.code(item["code"], language="python")
-
-    is_code = item["type"] == "code_debug"
+    question.show(item)
     with st.form(f"answer{st.session_state.attempt}"):
-        if choices:
-            label = {letter: render.markdown(f"{letter}. {text}") for letter, text in choices.items()}
-            answer = st.radio("Your answer", choices, index=None, format_func=label.get)
-        else:
-            answer = st.text_area(
-                "Your code" if is_code else "Your answer", item.get("code", "") if is_code else "", height=200
-            )
+        answer = question.answer_field(item, f"field{st.session_state.attempt}")
         sent = st.form_submit_button("Submit")
     if sent and not student:
-        st.error("Write your name in the sidebar first.")
-    elif sent and not (answer or "").strip():
+        st.error("Write your name first, at the top of the page.")
+    elif sent and not answer.strip():
         st.error("Your answer is empty.")
     elif sent:
-        grade(item, student, answer, is_code)
+        with st.spinner("Marking your answer"):
+            st.session_state.result = question.mark(item, student, answer)
+        question.save(item, student, st.session_state.result)
     if result := st.session_state.get("result"):
         show_result(item, result)
+    if visit := st.session_state.get("visit"):
+        st.caption(f"Answers marked in this visit: {len(visit)}. Average mark: {sum(visit) / len(visit):.0%}.")

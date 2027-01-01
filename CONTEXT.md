@@ -39,7 +39,7 @@ Checked on 9 Dec: `ruff` clean, 23 tests pass, `docker compose up --wait` brings
 
 ### Website (Randa, WBS 7)
 
-- `services/frontend`: chat, exercises and dashboard, 27 tests. Settings and limits in its README.
+- `services/frontend`: home, chat (one tutor or both side by side), exercises, quiz and dashboard, 41 tests. Settings and limits in its README.
 
 ### Other members (on `main`)
 

@@ -1,5 +1,6 @@
 import csv
 import io
+import json
 
 import httpx
 import pytest
@@ -178,6 +179,18 @@ def _exercises():
     exercises.page()
 
 
+def _chat():
+    from services.frontend.views import chat
+
+    chat.page()
+
+
+def _quiz():
+    from services.frontend.views import quiz
+
+    quiz.page()
+
+
 def _dashboard():
     from services.frontend.views import dashboard
 
@@ -188,19 +201,92 @@ def _button(page, label):
     return next(b for b in page.button if b.label == label)
 
 
-def test_chat_page(services):
+def _texts(page):
+    return " ".join(m.value for m in page.markdown)
+
+
+def test_every_page_opens_from_its_own_address(services):
     page = testing.AppTest.from_file("../app.py", default_timeout=30).run()
-    assert not page.exception
-    page.radio(key="approach").set_value("moe").run()
+    assert not page.exception and page.title[0].value == "NLProf"
+    assert "Two tutors, one language model" in [h.value for h in page.subheader]
+
+
+def test_home_shows_the_scores_of_both_tutors_or_none(monkeypatch, tmp_path):
+    from services.frontend.views import home
+
+    monkeypatch.setattr(home, "RESULTS", tmp_path / "test.json")
+    assert home.scores() is None
+    (tmp_path / "test.json").write_text('{"rag": {"right": 1, "n": 4}}', encoding="utf-8")
+    assert home.scores() is None  # never the score of one tutor alone
+    both = '{"rag": {"right": 1, "n": 4}, "moe": {"right": 2, "n": 4}}'
+    (tmp_path / "test.json").write_text(both, encoding="utf-8")
+    assert home.scores() == {"rag": (1, 4), "moe": (2, 4)}
+
+
+def test_sources_keep_the_number_used_in_the_answer():
+    from services.frontend.views.chat import source_lines
+
+    first = {"doc": "L03", "page": 9, "page_numbers": [9, 10], "citation_id": "S1"}
+    assert source_lines([first, {"doc": "L08"}, {"doc": "L08"}]) == ["**S1** L03, pages 9 to 10", "L08"]
+
+
+def test_chat_with_one_tutor(services):
+    page = testing.AppTest.from_function(_chat, default_timeout=30)
+    page.session_state["approach"] = "moe"
+    page.run()
     page.chat_input[0].set_value("What is attention?").run()
     assert not page.exception
-    texts = " ".join(m.value for m in page.markdown)
-    assert "Scaled dot-product attention" in texts and "L10, page 12" in texts
+    assert "Scaled dot-product attention" in _texts(page) and "L10, page 12" in _texts(page)
     assert any("passed the safety check" in c.value for c in page.caption)
+    assert any(c.value.startswith("MoE, expert: mock-explain") for c in page.caption)
     page.chat_input[0].set_value("And why?").run()
     chats = [body for path, body in services if path == "/v1/chat"]
     assert [m["role"] for m in chats[1]["history"]] == ["user", "assistant"] and "task" not in chats[0]
     assert all(request_validator("/v1/chat", "post", body) == [] for body in chats)
+
+
+def test_both_tutors_get_the_same_question_and_their_own_history(monkeypatch):
+    calls = []
+
+    def chat(approach, message, history, task, level):
+        calls.append((approach, message, history))
+        return {"answer_md": f"{approach} says {len(calls)}"}
+
+    monkeypatch.setattr(api, "chat", chat)
+    page = testing.AppTest.from_function(_chat, default_timeout=30).run()
+    page.chat_input[0].set_value("Q1").run()
+    page.chat_input[0].set_value("Q2").run()
+    assert not page.exception and sorted(a for a, *_ in calls) == ["moe", "moe", "rag", "rag"]
+    for approach, message, history in calls[2:]:
+        assert message == "Q2" and history[0]["content"] == "Q1" and history[1]["content"].startswith(approach)
+    assert "**RAG**" in _texts(page) and "**MoE**" in _texts(page)
+
+
+def test_one_tutor_offline_does_not_hide_the_other(monkeypatch):
+    def chat(approach, *rest):
+        if approach == "rag":
+            raise api.ServiceError("offline")
+        return {"answer_md": "From the MoE"}
+
+    monkeypatch.setattr(api, "chat", chat)
+    page = testing.AppTest.from_function(_chat, default_timeout=30).run()
+    page.chat_input[0].set_value("Q1").run()
+    assert "offline" in page.error[0].value and "From the MoE" in _texts(page)
+    page.chat_input[0].set_value("Q2").run()
+    assert not page.exception
+
+
+def test_a_question_without_answer_can_be_sent_again(monkeypatch):
+    def offline(*a):
+        raise api.ServiceError("offline")
+
+    monkeypatch.setattr(api, "chat", offline)
+    page = testing.AppTest.from_function(_chat, default_timeout=30).run()
+    page.chat_input[0].set_value("My long question").run()
+    assert len(page.error) == 2 and "My long question" in _texts(page)
+    monkeypatch.setattr(api, "chat", lambda *a: {"answer_md": "Here it is"})
+    _button(page, "Try again").click().run()
+    assert not page.error and "Here it is" in _texts(page)
 
 
 def test_exercise_page_from_question_to_saved_mark(services):
@@ -213,7 +299,7 @@ def test_exercise_page_from_question_to_saved_mark(services):
     assert not page.exception
     page.radio[-1].set_value("A")
     _button(page, "Submit").click().run()
-    assert not page.exception and page.subheader[0].value == "3 out of 5"
+    assert not page.exception and "**3 out of 5**" in _texts(page)
     assert len(gradebook.rows("s1")) == 1
 
 
@@ -243,6 +329,62 @@ def test_without_a_judge_the_student_sees_the_reference_and_no_mark_is_saved(mon
     assert gradebook.rows() == []
 
 
+def test_quiz_questions_are_different_and_close_to_the_level():
+    picked = bank.quiz(["T03", "T08"], ["mcq"], 1, 10)
+    assert len({q["id"] for q in picked}) == len(picked) == 10
+    assert all(q["type"] == "mcq" and {"T03", "T08"} & set(q["topic_ids"]) for q in picked)
+    easy = len([q for q in bank.questions() if q["type"] == "mcq" and q["difficulty"] == 1])
+    assert sum(q["difficulty"] == 1 for q in bank.quiz([], ["mcq"], 1, 10)) == min(10, easy)
+
+
+def _taken_quiz(items, answers):
+    page = testing.AppTest.from_function(_quiz, default_timeout=30)
+    page.session_state["student"] = "s1"
+    page.session_state["quiz"] = {"items": items, "level": 1, "n": len(items), "number": 1}
+    page.run()
+    for i, answer in enumerate(answers, 1):
+        if answer:
+            page.session_state[f"quiz1_{i}"] = answer
+    _button(page, "Submit the quiz").click().run()
+    assert not page.exception
+    return page
+
+
+def test_quiz_counts_empty_as_wrong_and_leaves_out_what_was_not_marked(monkeypatch):
+    mcq = [q for q in bank.questions() if bank.key_letter(q)][:2]
+    theory = next(q for q in bank.questions() if q["type"] == "theory")
+
+    def grade(body):
+        if body.get("item_id") or body["item"]["type"] != "mcq":
+            raise api.ServiceError("No judge.", 503)
+        return {**RESULT, "score": 2.0}
+
+    monkeypatch.setattr(api, "grade", grade)
+    page = _taken_quiz([*mcq, theory], ["A", None, "My answer"])
+    assert page.metric[0].value == "50%"  # one right, one empty, and one that could not be marked
+    assert "1 of 3 questions marked. 1 left empty" in " ".join(c.value for c in page.caption)
+    assert len(gradebook.rows("s1")) == 1
+
+
+def test_quiz_keeps_the_answers_when_the_name_is_missing(services):
+    mcq = [q for q in bank.questions() if bank.key_letter(q)][:1]
+    page = testing.AppTest.from_function(_quiz, default_timeout=30)
+    page.session_state["quiz"] = {"items": mcq, "level": 1, "n": 1, "number": 1}
+    page.run()
+    page.radio[0].set_value("A")
+    _button(page, "Submit the quiz").click().run()
+    assert "Write your name" in page.error[0].value and page.radio[0].value == "A"
+
+
+def test_marks_by_student():
+    _mark("T03", score=2, student="a")
+    _mark("T04", score=0, student="b")
+    _mark("T08", score=2, student="b")
+    first, second = gradebook.by_student(gradebook.rows())
+    assert (first["student"], first["answers"], first["average"], first["weakest topic"]) == ("b", 2, 0.5, "T04")
+    assert second["average"] == 1
+
+
 def test_dashboard(services):
     assert "No marks yet" in testing.AppTest.from_function(_dashboard, default_timeout=30).run().markdown[0].value
     _mark(plagiarism={"flag": True, "similarity": 0.9})
@@ -266,14 +408,17 @@ def test_dashboard_code(services, monkeypatch):
 
 
 @pytest.fixture
-def no_tutor(services, monkeypatch):
+def no_tutor(services, monkeypatch, tmp_path):
+    from services.frontend.views import chat
+
+    monkeypatch.setattr(chat, "SAVED", tmp_path / "none.jsonl")
     monkeypatch.setitem(api.URLS, "rag", "")
     monkeypatch.setitem(api.URLS, "moe", " ")
     return services
 
 
 def test_chat_without_a_tutor_says_so(no_tutor):
-    page = testing.AppTest.from_file("../app.py", default_timeout=30).run()
+    page = testing.AppTest.from_function(_chat, default_timeout=30).run()
     assert not page.exception and "No tutor is connected" in page.info[0].value
     assert not page.chat_input
     with pytest.raises(api.ServiceError, match="not connected"):
@@ -281,11 +426,31 @@ def test_chat_without_a_tutor_says_so(no_tutor):
     assert all(path == "/health" for path, _ in no_tutor)
 
 
+def test_without_a_tutor_the_saved_answers_of_both_are_shown(no_tutor, monkeypatch, tmp_path):
+    from services.frontend.views import chat
+
+    def answer(text, right):
+        source = [{"doc": "L03", "page": 4}]
+        return {"answer_md": text, "sources": source, "expert": "rag", "latency_ms": 1000, "correct": right}
+
+    test_id = bank._read(bank.DATA / "split_v1/test.jsonl")[0]["id"]
+    ids = [bank.questions()[0]["id"], test_id]
+    lines = [{"id": i, "rag": answer("From the RAG", True), "moe": answer("From the MoE", False)} for i in ids]
+    (tmp_path / "saved.jsonl").write_text("\n".join(map(json.dumps, lines)), encoding="utf-8")
+    monkeypatch.setattr(chat, "SAVED", tmp_path / "saved.jsonl")
+    assert list(chat.saved_answers()) == ids[:1]  # a test question is never shown
+    page = testing.AppTest.from_function(_chat, default_timeout=30).run()
+    assert not page.exception and not page.chat_input
+    assert "From the RAG" in _texts(page) and "From the MoE" in _texts(page)
+    assert "**RAG** · marked right" in _texts(page) and "**MoE** · marked wrong" in _texts(page)
+
+
 def test_one_connected_tutor_is_the_only_choice(services, monkeypatch):
     monkeypatch.setitem(api.URLS, "rag", "")
-    page = testing.AppTest.from_file("../app.py", default_timeout=30).run()
-    assert not page.exception and len(page.sidebar.radio[0].options) == 1
-    assert page.sidebar.radio[0].value == "moe"
+    page = testing.AppTest.from_function(_chat, default_timeout=30).run()
+    page.chat_input[0].set_value("What is attention?").run()
+    assert not page.exception and not page.error
+    assert any("MoE" in c.value for c in page.caption) and "**RAG**" not in _texts(page)
 
 
 def test_a_public_dashboard_without_a_code_is_closed(services, monkeypatch):

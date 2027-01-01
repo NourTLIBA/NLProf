@@ -4,7 +4,8 @@
         [--redteam-rag redteam_rag.jsonl --redteam-moe redteam_moe.jsonl]
 
 The two items files are the marked answers (`eval_*_regraded_items.jsonl`) of eval/run.py on the same questions.
-Writes results/final/<split>.json, .md and .svg.
+Writes results/final/<split>.json, .md and .svg. For the development questions it also writes dev_answers.jsonl, which
+the website shows when no tutor is connected. The answers to the test questions are never written for the website.
 
 When a run stopped early on the development questions, --partial "why it stopped" compares the systems on the
 questions that both answered, and the text says so. The test questions are always compared in full.
@@ -26,6 +27,7 @@ TYPES = {
     "code_debug": "Code: debugging",
 }
 SYSTEMS = {"rag": "A: RAG", "moe": "B: MoE"}
+SOURCE = ("citation_id", "doc", "page", "page_numbers")  # what the website shows, never the text of the slide
 COLOURS = {"rag": "#0f5c63", "moe": "#d08a2e"}
 
 
@@ -229,6 +231,23 @@ def figure(d: dict) -> str:
     return "\n".join([*out, "</svg>", ""])
 
 
+def saved_answers(rag: list[dict], moe: list[dict]) -> str:
+    """The answers of both systems to the same questions, one question on each line."""
+    other, lines = {r["id"]: r for r in moe}, []
+    for r in rag:
+        line = {"id": r["id"]}
+        for name, row in (("rag", r), ("moe", other[r["id"]])):
+            line[name] = {
+                "answer_md": row["answer_md"],
+                "sources": [{k: s[k] for k in SOURCE if s.get(k)} for s in row.get("sources") or []],
+                "expert": row.get("expert") or name,
+                "latency_ms": row.get("server_ms"),
+                "correct": bool(row["correct"]),
+            }
+        lines.append(json.dumps(line, ensure_ascii=False) + "\n")
+    return "".join(lines)
+
+
 def main(argv=None) -> dict:
     ap = argparse.ArgumentParser()
     ap.add_argument("--split", choices=["dev", "test"], required=True)
@@ -253,6 +272,8 @@ def main(argv=None) -> dict:
     (out / f"{a.split}.json").write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
     (out / f"{a.split}.md").write_text(markdown(d, a.split), encoding="utf-8")
     (out / f"{a.split}.svg").write_text(figure(d), encoding="utf-8")
+    if a.split == "dev":
+        (out / "dev_answers.jsonl").write_text(saved_answers(*answers), encoding="utf-8")
     return d
 
 

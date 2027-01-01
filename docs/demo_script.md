@@ -6,11 +6,11 @@ Start everything 15 minutes before and ask one question, because the first answe
 |---|---|---|---|
 | 0:00 | Randa | Home page | The problem: theory and code are hard to connect, and feedback comes late. The question: is it better to look up the course or to train on it? |
 | 1:00 | Abderraouf | One question with its marking grid | 383 questions in three parts. The 68 test questions are frozen and never shown on the website. |
-| 2:00 | Massa | Chat, RAG tutor: "Why are attention scores divided by the square root of the key dimension?" | Open the sources. The tutor cites the slides. When the slides do not cover a question, it answers from general knowledge and a note says so. |
-| 3:30 | Nour | Chat, MoE tutor: the same question, then "Give me an exercise on tokenization" | The router chooses the expert, whose name is under the answer. |
+| 2:00 | Massa | Chat, *Both, side by side*: "Why are attention scores divided by the square root of the key dimension?" | Open the sources. The tutor cites the slides. When the slides do not cover a question, it answers from general knowledge and a note says so. |
+| 3:30 | Nour | The MoE answer next to it, then "Give me an exercise on tokenization" | The router chooses the expert, whose name is under the answer. |
 | 5:00 | Randa | Exercises: a multiple choice question, answered wrong on purpose, then a new one | Score, comment, reference answer, and the next exercise that the site suggests. |
 | 6:30 | Cylia | A theory answer, then a dangerous line of code (`os.system`) | Marks for each criterion. Student code runs in a container without network. The check reports the dangerous call. |
-| 8:00 | Randa | Dashboard | Average by topic, where points are lost, export. |
+| 8:00 | Randa | A short quiz, then the dashboard | Several questions marked at once. Average by topic and by student, where points are lost, export. |
 | 8:45 | Abderraouf | Table of results | Both approaches on the same test. Give the weak numbers too. |
 | 9:30 | Nour | Last slide | What is missing: no trial with students, small training sets, English only. |
 
@@ -24,6 +24,7 @@ Start everything 15 minutes before and ask one question, because the first answe
 
 ## If something fails
 
+- No GPU at all: run `services/frontend/hosted/app.py`. The chat page then shows saved answers of both tutors.
 - A service is offline: the website says which one. Use the other tutor and show the screenshot.
 - No judge model: use multiple choice questions, which are marked without one.
 - An exercise is not generated: use a course question.
