@@ -28,7 +28,11 @@ These questions were used to correct the systems, so the results here are a chec
 
 The test was run on Kaggle, on the frozen version of both systems. Approach B answered all 68 questions without an error and without reaching the time limit.
 
-Approach A was started twice. The first run was on a machine roughly 1.8 times slower than the one used for the development questions (an estimate from the longest answers), so a second run was started on another machine with the same version and settings. Before any test answer of Approach A was read, it was decided that the second run counts if it completes, and that the first is only a backup, to be stopped unread. Only the progress lines of the program had been seen, which include rough scores of a few questions. The two systems ran on machines of different speed, so their response times are not compared.
+Approach A was run twice. A second run was started while the first was still going, for two reasons. The first looked slow, which we wrongly blamed on its machine: the second run, on another machine, was just as slow. And Kaggle hands out the answers of a notebook only when the whole notebook has ended. Before any test answer of Approach A was read, it was decided that the second run counts if it completes. Only the progress lines of the program had been seen, which include rough scores of a few questions. The first run was left to finish, to see whether the result repeats.
+
+_To add: comparison of the two runs of Approach A, question by question._
+
+Response times are not compared. The longest answers of Approach A took about 290 seconds on Kaggle and 163 seconds on Colab, where the development questions were run. We do not know the cause. Approach B ran at its normal speed on Kaggle.
 
 @include results/final/test.md
 

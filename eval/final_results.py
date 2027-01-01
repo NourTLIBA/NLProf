@@ -139,7 +139,7 @@ def share(k: int, n: int) -> str:
 
 
 def markdown(d: dict, split: str) -> str:
-    """The tables. Response times stay out: the two systems ran on machines of different speed."""
+    """The tables. Response times stay out: the RAG was slower on Kaggle than on Colab for an unknown reason."""
     a, b = d["rag"], d["moe"]
 
     def line(name, f):
