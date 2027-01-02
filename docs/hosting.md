@@ -10,7 +10,7 @@ The website is ready for [Streamlit Community Cloud](https://docs.streamlit.io/d
 | Other exercises | Shown with the reference answer and the marking grid. No mark, because no judge model runs there |
 | Dashboard and CSV export | Yes, with the instructor code |
 | Quiz of 5 to 15 multiple choice questions | Yes, marked at the end |
-| Chat and new exercises written by the AI | Saved answers of both tutors to practice questions, once they are in `results/final`. New answers only when a tutor is connected (step 4). It needs a GPU, which the free host does not have |
+| Chat and new exercises written by the AI | Saved answers of both tutors to 46 practice questions. New answers only when a tutor is connected (step 4). It needs a GPU, which the free host does not have |
 
 ## Steps
 

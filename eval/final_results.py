@@ -6,6 +6,8 @@
 The two items files are the marked answers (`eval_*_regraded_items.jsonl`) of eval/run.py on the same questions.
 Writes results/final/<split>.json, .md and .svg. For the development questions it also writes dev_answers.jsonl, which
 the website shows when no tutor is connected. The answers to the test questions are never written for the website.
+The slides may not be published, so a question is left out of dev_answers.jsonl when an answer repeats 12 words of a
+slide in a row. The check needs the text of the slides (--slides, which is not in the repository).
 
 When a run stopped early on the development questions, --partial "why it stopped" compares the systems on the
 questions that both answered, and the text says so. The test questions are always compared in full.
@@ -15,6 +17,7 @@ import argparse
 import json
 import math
 import random
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -224,10 +227,19 @@ def figure(d: dict) -> str:
     return "\n".join([*out, "</svg>", ""])
 
 
-def saved_answers(rag: list[dict], moe: list[dict]) -> str:
-    """The answers of both systems to the same questions, one question on each line."""
+def runs(text: str, n: int = 12) -> set[tuple[str, ...]]:
+    """Every run of n words of the text."""
+    words = re.findall(r"\w+", text.lower())
+    return {tuple(words[i : i + n]) for i in range(len(words) - n + 1)}
+
+
+def saved_answers(rag: list[dict], moe: list[dict], slides: list[dict]) -> str:
+    """The answers of both systems to the same questions, one question on each line, without quotes of the slides."""
     other, lines = {r["id"]: r for r in moe}, []
+    private = set().union(*(runs(s["text"]) for s in slides))
     for r in rag:
+        if private & (runs(r["answer_md"]) | runs(other[r["id"]]["answer_md"])):
+            continue
         line = {"id": r["id"]}
         for name, row in (("rag", r), ("moe", other[r["id"]])):
             line[name] = {
@@ -248,10 +260,13 @@ def main(argv=None) -> dict:
     ap.add_argument("--redteam-rag")
     ap.add_argument("--redteam-moe")
     ap.add_argument("--partial", metavar="REASON", help="development only: compare on the questions both answered")
+    ap.add_argument("--slides", default=str(ROOT / "data/corpus/lectures.jsonl"), help="development only")
     ap.add_argument("--out", default=str(ROOT / "results/final"))
     a = ap.parse_args(argv)
     if a.partial and a.split == "test":
         ap.error("--partial is for the development questions: the test needs every answer of both systems")
+    if a.split == "dev" and not Path(a.slides).is_file():
+        ap.error("the text of the slides is needed, to keep it out of the saved answers: see --slides")
     answers, left_out = (read(a.rag), read(a.moe)), {}
     if a.partial:
         *answers, left_out["partial"] = only_common(*answers, a.partial)
@@ -265,7 +280,7 @@ def main(argv=None) -> dict:
     (out / f"{a.split}.md").write_text(markdown(d, a.split), encoding="utf-8")
     (out / f"{a.split}.svg").write_text(figure(d), encoding="utf-8")
     if a.split == "dev":
-        (out / "dev_answers.jsonl").write_text(saved_answers(*answers), encoding="utf-8")
+        (out / "dev_answers.jsonl").write_text(saved_answers(*answers, read(a.slides)), encoding="utf-8")
     return d
 
 

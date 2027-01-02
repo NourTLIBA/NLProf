@@ -18,6 +18,13 @@ def rows(marks, kind="theory"):
     return [{**base, "id": f"Q{i}", "correct": bool(m), "score": float(m)} for i, m in enumerate(marks)]
 
 
+@pytest.fixture
+def slides(tmp_path):
+    path = tmp_path / "slides.jsonl"
+    path.write_text(json.dumps({"id": "L03-p004", "text": "One two three four\nfive six. " * 4}), encoding="utf-8")
+    return str(path)
+
+
 def test_counts_and_sign_of_the_difference():
     d = final.results(rows([1, 1, 1, 0]), rows([1, 0, 0, 0]))
     assert (d["both_right"], d["only_rag"], d["only_moe"], d["neither"]) == (1, 2, 0, 1)
@@ -35,11 +42,11 @@ def test_different_questions_are_refused():
         final.results(rows([1, 1]), rows([1]))
 
 
-def test_a_partial_run_is_compared_on_the_common_questions(tmp_path):
+def test_a_partial_run_is_compared_on_the_common_questions(tmp_path, slides):
     for name, marks in (("a", [1, 0]), ("b", [0, 0, 1, 1])):
         text = "\n".join(json.dumps(r) for r in rows(marks))
         (tmp_path / f"{name}.jsonl").write_text(text, encoding="utf-8")
-    files = ["--rag", f"{tmp_path}/a.jsonl", "--moe", f"{tmp_path}/b.jsonl", "--out", str(tmp_path)]
+    files = ["--rag", f"{tmp_path}/a.jsonl", "--moe", f"{tmp_path}/b.jsonl", "--out", str(tmp_path), "--slides", slides]
     d = final.main(["--split", "dev", *files, "--partial", "The machine stopped."])
     assert (d["rag"]["n"], d["moe"]["n"], d["moe"]["right"]) == (2, 2, 0)
     text = (tmp_path / "dev.md").read_text(encoding="utf-8")
@@ -48,13 +55,25 @@ def test_a_partial_run_is_compared_on_the_common_questions(tmp_path):
         final.main(["--split", "test", *files, "--partial", "The machine stopped."])
 
 
-def test_files_are_written(tmp_path):
+def test_an_answer_that_quotes_a_slide_is_not_saved(slides):
+    a, b = rows([1, 1, 1]), rows([1, 1, 1])
+    a[0]["answer_md"] = "The slide says: one two three four five six one two three four five SIX."
+    b[1]["answer_md"] = "One two three four five six one two three four five, and no more."
+    saved = [json.loads(line)["id"] for line in final.saved_answers(a, b, final.read(slides)).splitlines()]
+    assert saved == ["Q1", "Q2"]
+
+
+def test_the_slides_are_needed_for_the_saved_answers(tmp_path):
+    with pytest.raises(SystemExit):
+        final.main(["--split", "dev", "--rag", "a", "--moe", "b", "--slides", f"{tmp_path}/none.jsonl"])
+
+
+def test_files_are_written(tmp_path, slides):
     for name, marks in (("a", [1, 0]), ("b", [0, 0])):
         text = "\n".join(json.dumps(r) for r in rows(marks))
         (tmp_path / f"{name}.jsonl").write_text(text, encoding="utf-8")
-    final.main(
-        ["--split", "dev", "--rag", f"{tmp_path}/a.jsonl", "--moe", f"{tmp_path}/b.jsonl", "--out", str(tmp_path)]
-    )
+    files = ["--rag", f"{tmp_path}/a.jsonl", "--moe", f"{tmp_path}/b.jsonl", "--out", str(tmp_path)]
+    final.main(["--split", "dev", *files, "--slides", slides])
     assert "**1 of 2 (50%)** | **0 of 2 (0%)**" in (tmp_path / "dev.md").read_text(encoding="utf-8")
     saved = (tmp_path / "dev_answers.jsonl").read_text(encoding="utf-8")
     assert len(saved.splitlines()) == 2 and "slide" not in saved

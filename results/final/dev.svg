@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 340" font-family="Arial, Helvetica, sans-serif" font-size="13" fill="#17252a">
+<title>Share of right answers by type of question</title>
+<rect x="150" y="8" width="12" height="12" fill="#0f5c63"/>
+<text x="168" y="19">A: RAG</text>
+<rect x="260" y="8" width="12" height="12" fill="#d08a2e"/>
+<text x="278" y="19">B: MoE</text>
+<text x="140" y="58" text-anchor="end" font-weight="bold">All questions</text>
+<rect x="150" y="36" width="313.1" height="16" fill="#0f5c63"/>
+<text x="469.1" y="49">75% (41/55)</text>
+<rect x="150" y="55" width="297.8" height="16" fill="#d08a2e"/>
+<text x="453.8" y="68">71% (39/55)</text>
+<text x="140" y="108" text-anchor="end">Derivation</text>
+<rect x="150" y="86" width="231.0" height="16" fill="#0f5c63"/>
+<text x="387.0" y="99">55% (11/20)</text>
+<rect x="150" y="105" width="210.0" height="16" fill="#d08a2e"/>
+<text x="366.0" y="118">50% (10/20)</text>
+<text x="140" y="158" text-anchor="end">Multiple choice</text>
+<rect x="150" y="136" width="420.0" height="16" fill="#0f5c63"/>
+<text x="576.0" y="149">100% (16/16)</text>
+<rect x="150" y="155" width="393.8" height="16" fill="#d08a2e"/>
+<text x="549.8" y="168">94% (15/16)</text>
+<text x="140" y="208" text-anchor="end">Theory</text>
+<rect x="150" y="186" width="294.0" height="16" fill="#0f5c63"/>
+<text x="450.0" y="199">70% (7/10)</text>
+<rect x="150" y="205" width="294.0" height="16" fill="#d08a2e"/>
+<text x="450.0" y="218">70% (7/10)</text>
+<text x="140" y="258" text-anchor="end">Code: output</text>
+<rect x="150" y="236" width="420.0" height="16" fill="#0f5c63"/>
+<text x="576.0" y="249">100% (4/4)</text>
+<rect x="150" y="255" width="420.0" height="16" fill="#d08a2e"/>
+<text x="576.0" y="268">100% (4/4)</text>
+<text x="140" y="308" text-anchor="end">Code: debugging</text>
+<rect x="150" y="286" width="252.0" height="16" fill="#0f5c63"/>
+<text x="408.0" y="299">60% (3/5)</text>
+<rect x="150" y="305" width="252.0" height="16" fill="#d08a2e"/>
+<text x="408.0" y="318">60% (3/5)</text>
+<line x1="150" y1="30" x2="150" y2="334" stroke="#17252a"/>
+</svg>

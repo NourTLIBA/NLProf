@@ -11,8 +11,8 @@ _Last updated: Friday 1 January 2027. Update this file whenever a milestone task
 | M0 Contracts frozen | Sat 12 Dec | In use by all services. Three owner reviews are still missing in `contracts/CHANGELOG.md`. |
 | M1 Data ready | Thu 17 Dec | Done: dataset v1 (387 items), 45 quiz questions, four expert training sets. |
 | M2 Both approaches end to end | Tue 22 Dec | RAG and grader are on `main`. MoE service and website work and are on `nour`. |
-| M3 Evaluated and hardened | Sun 27 Dec | Test done on Kaggle with version 2b5fca8 (1 January): RAG 49 and MoE 48 of 68 by the automatic grader, no winner (`results/final/test.md`). First RAG run on 26 December: 35 of 68. Open: RAG dev questions and safety prompts, marking by the team. |
-| M4 Paper complete | Tue 29 Dec | All parts drafted in `paper/sections/`. Open: dev results, course template, check by each owner. |
+| M3 Evaluated and hardened | Sun 27 Dec | Test done on Kaggle with version 2b5fca8 (1 January): RAG 49 and MoE 48 of 68 by the automatic grader, no winner (`results/final/test.md`). First RAG run on 26 December: 35 of 68. Dev: RAG 41 and MoE 39 of 55 (`results/final/dev.md`). Safety, 15 common prompts by reading: RAG 14, MoE 10. Open: marking by the team. |
+| M4 Paper complete | Tue 29 Dec | All parts drafted in `paper/sections/`. Open: course template, check by each owner. |
 | M5, M6 | 31 Dec, demo | Demo script and archive tool ready. |
 
 ## What exists now

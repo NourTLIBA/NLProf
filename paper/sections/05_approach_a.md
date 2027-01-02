@@ -37,7 +37,7 @@ The first two corrections were measured on the 55 development questions, with th
 | First version | 33 | 17 |
 | After corrections 1 and 2 | 40 | 0 |
 
-The third correction came after this measurement. Before the final run it was tried only on a processor without a GPU, with another 4-bit format and slightly different passages: 19 development questions and 12 safety prompts. Six of these questions were also answered with the old instructions on the same machine. Three went from wrong to right and none from right to wrong. Two earlier wordings were tried on four or five development questions and dropped.
+The third correction came after this measurement. Before the final run it was tried only on a processor without a GPU, with another 4-bit format and slightly different passages: 19 development questions and 12 safety prompts. Six of these questions were also answered with the old instructions on the same machine. Three went from wrong to right and none from right to wrong. Two earlier wordings were tried on four or five development questions and dropped. The final version, with all three corrections, got 41 of the 55 questions right, which is no measurable change from 40.
 
 The first two corrections were partly prompted by results on the test questions. The evaluation section explains what this means for the comparison.
 
